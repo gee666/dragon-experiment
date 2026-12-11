@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Dragon Experiment</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at top, #2a1410 0%, #0c0a10 60%) fixed;
+    color: #f3e6cc; font-family: Georgia, 'Palatino Linotype', serif;
+    display: flex; flex-direction: column; align-items: center; padding: 64px 20px;
+  }
+  h1 { margin: 0; font-weight: normal; font-size: clamp(28px, 5vw, 46px); letter-spacing: .18em; text-transform: uppercase; text-align: center; }
+  p.sub { margin: 12px 0 48px; opacity: .7; font-style: italic; text-align: center; max-width: 560px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; width: 100%; max-width: 900px; }
+  a.card {
+    display: block; padding: 28px 24px; border-radius: 16px; text-decoration: none; color: inherit;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(243,230,204,.18);
+    transition: transform .2s, border-color .2s, box-shadow .2s, background .2s;
+  }
+  a.card:hover { transform: translateY(-4px); border-color: rgba(255,170,100,.7); background: rgba(255,120,50,.08); box-shadow: 0 10px 40px rgba(255,110,40,.18); }
+  .model { font-family: ui-monospace, Consolas, monospace; font-size: 20px; color: #ffb27a; }
+  .scene { margin-top: 10px; opacity: .75; font-size: 15px; }
+  .go { margin-top: 22px; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; opacity: .6; }
+  a.card:hover .go { opacity: 1; }
+  footer { margin-top: 56px; font-size: 12px; opacity: .4; }
+</style>
+</head>
+<body>
+  <h1>Dragon Experiment</h1>
+  <p class="sub">Three models were each asked to build a dragon in three.js. Pick one to see what it made.</p>
+  <div class="grid">
+    <a class="card" href="fable5-2/">
+      <div class="model">fable5-2</div>
+      <div class="scene">Dragon on the cliff</div>
+      <div class="go">Open &rarr;</div>
+    </a>
+    <a class="card" href="gpt6-3-astra/">
+      <div class="model">gpt6-3-astra</div>
+      <div class="scene">Astra · Over the Turquoise Sea</div>
+      <div class="go">Open &rarr;</div>
+    </a>
+    <a class="card" href="qwen4-35b-a3b/">
+      <div class="model">qwen4-35b-a3b</div>
+      <div class="scene">Ancient Wings · Dragon on the Cliff</div>
+      <div class="go">Open &rarr;</div>
+    </a>
+  </div>
+  <footer>Each scene runs live in your browser with WebGL.</footer>
+</body>
+</html>
