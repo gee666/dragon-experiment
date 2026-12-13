@@ -9,10 +9,13 @@ canvas:active{cursor:grabbing}nav{position:fixed;bottom:max(18px,env(safe-area-i
 nav.away:not(:hover):not(:has(:focus-visible)){opacity:0}
 button{color:inherit;display:grid;place-items:center;width:38px;height:38px;border:1px solid #fff0bc66;border-radius:50%;background:#05182883;backdrop-filter:blur(8px);cursor:pointer}
 svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}button:hover,button:focus-visible,button[aria-pressed=true]{background:#812f28;border-color:#ffd687}
+@media(pointer:coarse){nav.away:not(:hover):not(:has(:focus-visible)){opacity:.7}button{width:44px;height:44px}}
+@media(max-width:410px){#dragon-back{top:max(16px,env(safe-area-inset-top));bottom:auto!important}}
 p{position:fixed;inset:40% 10% auto;text-align:center;font:18px system-ui}
 </style></head><body>
-<canvas aria-label="A gold dragon with flowered wings in flight above the sea. Drag to turn, scroll to zoom, space to pause."></canvas>
+<canvas aria-label="A gold dragon with flowered wings in flight above the sea. Drag to turn, pinch or scroll to zoom, two fingers to pan, B to breathe fire, space to pause."></canvas>
 <nav aria-label="Playback and view">
+<button id="breath" title="Breathe fire (B)" aria-label="Breathe fire"><svg viewBox="0 0 20 20"><path d="M9 1c2 5-5 6-5 11a6 6 0 0 0 12 0c0-2-1-4-2-5 0 2-1 3-2 3 1-4-1-7-3-9Z"/><path d="M10 12q-5 5 0 6 4-1 0-6Z"/></svg></button>
 <button id="play" title="Pause (Space)" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12" stroke-width="3"/></svg></button>
 <button id="detail" title="Close view (D)" aria-label="Close view" aria-pressed="false"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.7"/><path d="M12 12l5.5 5.5M8 5v6M5 8h6"/></svg></button>
 <button id="home" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 20 20"><path d="M3 9a7 7 0 1 1 1 5M3 4v5h5"/></svg></button>
@@ -56,9 +59,9 @@ const scene=new T.Scene(), camera=new T.PerspectiveCamera(39,1,350,3600);
 const {sin,cos,sqrt,PI,abs,max,min,pow,exp}=Math,TAU=PI*2;
 let seed=523712;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const U={orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
+const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 const glBase=`
-uniform float clock,bolt,beat,rise;
+uniform float clock,bolt,beat,rise,breath;
 uniform vec2 frame,turn,orbit;
 uniform vec3 lens;
 float hash(vec2 p){
@@ -127,21 +130,27 @@ void main(){
 
 // The ocean is a perspective grid with trochoidal displacement and breaking ridges.
 const swell=`
-void wave(inout vec3 v,inout float foam, vec2 p,vec2 dir,float lengthW,float amp,float speed,float sharp){
- float f=dot(p,dir)*6.283185/lengthW+speed*clock;
- float s=sin(f);
- v.xz+=dir*amp*sharp*cos(f);v.y+=amp*s;
- foam+=s*amp*(6.283185/lengthW)*sharp;
+vec2 slope;
+float distanceZ;
+void wave(inout vec3 v,inout float foam,vec2 p,vec2 dir,float wavelength,float amplitude,float phase){
+ float k=6.283185/wavelength;
+ float f=dot(p,dir)*k-sqrt(9.81*k)*clock+phase;
+ // Filter out waves smaller than the distant grid cells.
+ float a=amplitude*(1.-smoothstep(5.,13.,distanceZ/wavelength));
+ v.xz+=dir*a*.76*cos(f);
+ v.y+=a*sin(f);
+ slope+=dir*k*a*cos(f);
+ foam+=.76*k*a*sin(f);
 }
-vec3 sea(vec2 p,out float foam){
- vec3 v=vec3(p.x,0.,p.y);foam=0.;
- p+=vec2(.61*sin(p.y*.75+p.x*.37+clock*.49),.69*sin(p.x*.62-clock*.52));
- wave(v,foam,p,vec2(.819,-.574),13.5,.89,1.77,1.09);
- wave(v,foam,p,vec2(-.48,-.877),8.1,.43,2.22,.81);
- wave(v,foam,p,vec2(.993,.12),5.2,.26,2.62,.82);
- wave(v,foam,p,vec2(-.89,-.456),3.37,.17,3.51,.76);
- wave(v,foam,p,vec2(.57,-.821),1.89,.092,4.4,.75);
- wave(v,foam,p,vec2(.954,-.30),.95,.042,5.7,.66);
+vec3 sea(vec2 p,float z,out float foam){
+ vec3 v=vec3(p.x,0.,p.y);foam=0.;slope=vec2(0.);distanceZ=z;
+ wave(v,foam,p,vec2(.36,-.933),19.4,.49,1.);
+ wave(v,foam,p,vec2(.71,-.704),12.7,.287,4.7);
+ wave(v,foam,p,vec2(-.16,-.987),8.3,.183,2.);
+ wave(v,foam,p,vec2(.52,-.854),5.45,.112,5.1);
+ wave(v,foam,p,vec2(.91,-.415),3.17,.052,.8);
+ wave(v,foam,p,vec2(-.46,-.888),2.26,.034,3.5);
+ wave(v,foam,p,vec2(.25,-.968),1.38,.018,1.6);
  return v;
 }
 vec4 projectSea(vec3 v){
@@ -151,42 +160,42 @@ vec4 projectSea(vec3 v){
 }
 `;
 layer(new T.PlaneGeometry(1,1,400,174),swell+`
-varying vec3 w;varying float crest;varying vec2 base;
+varying vec3 w;varying float crest;varying vec2 base,gradient;
 void main(){
  float z=9.5/(uv.y*max(1.16,3.52*horizon())+.001);
  vec2 local=vec2(position.x*z*1.53*frame.x/frame.y,z);
- base=heading()*(local-vec2(0,18))+vec2(-clock*4.,18);
- w=sea(base,crest);
+ base=heading()*(local-vec2(0,18))+vec2(-clock*1.65,18);
+ w=sea(base,z,crest);
+ gradient=transpose(heading())*slope/max(.48,1.-crest);
  vec3 v=w;v.xz=local+transpose(heading())*(w.xz-base);w=v;
  gl_Position=projectSea(v);
 }`,`
-varying vec3 w;varying float crest;varying vec2 base;
+varying vec3 w;varying float crest;varying vec2 base,gradient;
 void main(){
- vec3 N=normalize(cross(dFdx(w),dFdy(w)));if(N.y<0.)N=-N;
- vec2 q=base*vec2(1.,1.9)+vec2(.22,-.38)*clock;
- float broad=fb(.9*q);
- float curl=fb(q*3.9+3.*broad);
- float fine=n(q*19.+curl*4.);
- float h=crest*.57+w.y*.24+.35*(broad-.5)+.13*(curl-.5);
- float v=dot(N,vec3(-.61,.6,.52))*.5+.5;
- float l=clamp(.32+h*.48+v*.34-.24*N.z+.13*(curl-.5),0.,1.);
- vec3 col=mix(vec3(.003,.035,.119),vec3(.009,.27,.36),smoothstep(.06,.62,l));
- col=mix(col,vec3(.02,.71,.66),smoothstep(.5,.94,l));
- col+=vec3(.19,.31,.24)*smoothstep(.61,.97,l)*broad;
- float ripple=.47*broad+.35*curl+.18*fine;
- float u=gl_FragCoord.x/frame.x;
- float gold=exp(-abs(u-.56+.35*sin(orbit.x+.34)+N.x*.18)*10.)*smoothstep(.3,.83,ripple+.19*N.z);
- col=mix(col,vec3(1.,.74,.39),gold*.85);
- col+=vec3(.48,.28,.14)*exp(-abs(u-.57+.35*sin(orbit.x+.34)+N.x*.09)*11.)*smoothstep(17.,68.,w.z)*(.49+ripple);
- float surf=h+ripple*.7+.17*(curl-.5)+.125*(fine-.5);
- col=mix(col,vec3(.54,.92,.94),smoothstep(.74,.98,surf)*.81);
- col=mix(col,vec3(.96,1.,.93),smoothstep(.864,1.05,surf));
- col+=vec3(.51,.87,.87)*pow(smoothstep(.53,.82,ripple),3.)*.71;
- col+=vec3(.3,.45,.6)*bolt*.23;
- float fog=smoothstep(45.,255.,w.z);
- col=mix(col,vec3(.25,.59,.63)+vec3(.66,.17,.0)*exp(-abs(u-.56+.35*sin(orbit.x+.34))*6.),fog*.77);
- col*=1.-.15*pow(1.-gl_FragCoord.y/(frame.y*horizon()),2.);
- gl_FragColor=vec4(col+paper(),1.);
+ vec2 q=base*vec2(1.3,3.4)+clock*vec2(-.58,1.62);
+ float swirls=n(q*.68);
+ vec2 ripples=vec2(n(q+swirls),n(q*2.2+swirls*2.))-.5;
+ vec2 g=gradient+ripples*vec2(.14,.23)*(1.-smoothstep(14.,62.,w.z));
+ vec3 N=normalize(vec3(-g.x,1.,-g.y));
+ vec3 V=normalize(vec3(-w.x,4.55-w.y,-w.z));
+ vec3 R=reflect(-V,N);
+ float fresnel=.035+.965*pow(1.-clamp(dot(V,N),0.,1.),5.);
+ float sx=(.11-.35*sin(orbit.x+.34))/.965;
+ float glint=max(0.,dot(R,normalize(vec3(sx,.07,1.))));
+ float scatter=smoothstep(-.45,.95,w.y+.6*crest);
+ vec3 water=mix(vec3(.009,.105,.166),vec3(.012,.51,.52),scatter);
+ vec3 sky=mix(vec3(.94,.69,.52),vec3(.14,.55,.65),smoothstep(.0,.39,abs(R.y)));
+ sky=mix(sky,vec3(.025,.21,.30),smoothstep(.32,.94,R.y));
+ vec3 col=mix(water,sky,fresnel);
+ col+=vec3(1.,.64,.29)*(.24*pow(glint,40.)+1.12*pow(glint,740.));
+ float lace=n(q*3.+swirls*3.);
+ float foam=smoothstep(.33,.49,crest+.14*(swirls-.5)+.13*(lace-.5));
+ col=mix(col,vec3(.81,.96,.95),foam);
+ col+=vec3(.4,.69,.86)*bolt*(.18+fresnel*.4);
+ float haze=smoothstep(44.,260.,w.z);
+ float distant=n(gl_FragCoord.xy*vec2(.055,.8));
+ col=mix(col,vec3(.34,.54,.57)+vec3(.46,.12,.01)*exp(-abs(R.x-sx)*5.)+.09*(distant-.5),haze);
+ gl_FragColor=vec4(col+paper()*.35,1.);
 }`,-3);
 
 // White water lifts off the same moving ridges as the ocean surface.
@@ -202,11 +211,11 @@ void main(){
  float z=5.8+position.y*position.y*31.;
  float x=(position.x-.5)*z*1.12*frame.x/frame.y;
  float foam;
- vec2 base=heading()*vec2(x,z-18.)+vec2(-clock*4.,18);
- vec3 p=sea(base,foam);
+  vec2 base=heading()*vec2(x,z-18.)+vec2(-clock*1.65,18);
+  vec3 p=sea(base,z,foam);
  p.xz=vec2(x,z)+transpose(heading())*(p.xz-base);
- float crest=smoothstep(.7,1.22,foam+p.y*.41)*smoothstep(.0,.18,horizon());
- p.y+=(.16+.5*position.z)*sin(age*3.14159)*crest;
+  float crest=smoothstep(.35,.55,foam)*smoothstep(.0,.18,horizon());
+  p.y+=(.05+.16*position.z)*sin(age*3.14159)*crest;
  p.x+=.51*age*age;
  gl_Position=projectSea(p);
  gl_PointSize=clamp(48.*position.z/z*frame.y/900.,1.,4.2);
@@ -347,13 +356,33 @@ const atlas=new T.WebGLRenderTarget(2048,2048,{depthTexture:new T.DepthTexture(2
 const keyMatrix=new T.Matrix4().multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse);
 U.lightVP={value:keyMatrix};U.depthMap={value:null};
 const actors=[];
-const anim=`
+const flight=`
+mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 fly(vec3 p,inout vec3 N,float head){
+ float nod=head*(.07*sin(beat-.65)+.07*sin(clock*1.33));
+ p.xy=rot(nod)*(p.xy-vec2(301.,409.))+vec2(301.,409.);
+ p.y+=head*10.*sin(beat-1.);
+ N.xy=rot(nod)*N.xy;
+ float twist=head*(-.16+.18*sin(.91*clock));
+ p.xz=rot(twist)*(p.xz-vec2(306.,0.))+vec2(306.,0.);
+ N.xz=rot(twist)*N.xz;
+ p.z+=head*28.;
+ float bank=.064*sin(clock*1.5)+.047*cos(beat-.6);
+ p.xy=rot(bank)*(p.xy-vec2(481.,566.))+vec2(481.,566.);
+ N.xy=rot(bank)*N.xy;
+ float roll=.108*sin(clock*.87)+.063*sin(beat);
+ p.yz=rot(roll)*(p.yz-vec2(550.,0.))+vec2(550.,0.);
+ N.yz=rot(roll)*N.yz;
+ p-=vec3(507.,517.,0.);
+ p.xy+=vec2(22.*sin(.79*clock),rise);
+ return vec3(p.x,-p.y,p.z);
+}`;
+const anim=flight+`
 uniform float part;
 attribute vec3 dye;
 attribute float metal;
 varying vec3 vColor,vN,world,pos;
 varying float shine;
-mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 void main(){
  vec3 p=position,N=normal;
  bool wing=abs(part)==1.;
@@ -394,23 +423,7 @@ void main(){
   p.z+=tail*(135.*sin(clock*1.54-arc)+.58*(p.y-772.));
  }
  float head=(part==6.)?1.:(part==0.?(1.-smoothstep(389.,515.,p.y))*(1.-smoothstep(380.,444.,p.x)):0.);
- float nod=head*(.07*sin(beat-.65)+.07*sin(clock*1.33));
- p.xy=rot(nod)*(p.xy-vec2(301.,409.))+vec2(301.,409.);
- p.y+=head*10.*sin(beat-1.);
- N.xy=rot(nod)*N.xy;
- float twist=head*(-.16+.18*sin(.91*clock));
- p.xz=rot(twist)*(p.xz-vec2(306.,0.))+vec2(306.,0.);
- N.xz=rot(twist)*N.xz;
- p.z+=head*28.;
- float bank=.064*sin(clock*1.5)+.047*cos(beat-.6);
- p.xy=rot(bank)*(p.xy-vec2(481.,566.))+vec2(481.,566.);
- N.xy=rot(bank)*N.xy;
- float roll=.108*sin(clock*.87)+.063*sin(beat);
- p.yz=rot(roll)*(p.yz-vec2(550.,0.))+vec2(550.,0.);
- N.yz=rot(roll)*N.yz;
- p-=vec3(507.,517.,0.);
- p.xy+=vec2(22.*sin(.79*clock),rise);
- pos=vec3(p.x,-p.y,p.z);
+ pos=fly(p,N,head);
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  vColor=dye;shine=metal;vN=vec3(N.x,-N.y,N.z);world=position;
 }`;
@@ -458,6 +471,8 @@ void main(){
  col+=vec3(.16,.54,.74)*(.21+bolt)*max(0.,-N.x)*(.31+rim);
  col+=vec3(.98,.54,.16)*rim*.37*(.2+max(0.,N.y));
  col+=vec3(.035,.189,.19)*pow(max(-N.y,0.),5.)*.62;
+ float glow=smoothstep(0.,.18,breath)*(1.-smoothstep(1.25,1.82,breath));
+ if(part==6.)col+=vec3(1.6,.34,.035)*glow*exp(-length(world-vec3(165.,440.,0.))*.026);
  col=pow(max(vec3(.0),col),vec3(.52));
  gl_FragColor=vec4(col+paper()*.47,1.);
 }`;
@@ -806,10 +821,45 @@ for(let i=0;i<7;i++){
 const wingGeo=assemble(1);
 actor(wingGeo,-1);
 
+// The plume uses the skull's transform, including twist, bank and roll.
+const plume=layer(motes(1700),flight+`
+varying vec4 flame;
+void main(){
+ float age=fract(position.x+clock*1.45);
+ float life=smoothstep(0.,.14,breath-age*.65)*(1.-smoothstep(1.22,1.68,breath-age*.65));
+ float a=position.y*6.28318;
+ float r=sqrt(position.z);
+ float sparks=step(.90,r);
+ float tongue=sin(5.*a+age*7.-clock*6.);
+ age*=.86+.16*tongue+.24*sparks;
+ float width=4.+age*(38.+15.*sin(19.*age-14.*clock)+11.*tongue+29.*sparks);
+ float lateral=cos(a)*r*width+age*13.*sin(age*14.-clock*9.);
+ vec3 p=vec3(168.,438.,1.)+vec3(-.79,.62,0.)*(age*354.)
+       +vec3(.62,.79,0.)*lateral+vec3(0.,-age*age*43.,sin(a)*r*width);
+ vec3 N=vec3(0.);
+ gl_Position=projectionMatrix*viewMatrix*vec4(fly(p,N,1.),1.);
+ float heat=clamp(1.28-age*.74-r*.62+.13*tongue,0.,1.);
+ vec3 color=mix(vec3(1.,.09,.012),vec3(1.,.58,.045),smoothstep(.05,.55,heat));
+ color=mix(color,vec3(1.,1.,.76),smoothstep(.51,.9,heat));
+ float size=mix(11.+age*32.,6.,sparks);
+ gl_PointSize=max(1.,size*projectionMatrix[1][1]*frame.y*.5/gl_Position.w);
+ flame=vec4(mix(color,vec3(1.,.63,.16),sparks),life*(1.-smoothstep(.49,1.,fract(position.x+clock*1.45)))*(.48+.52*sparks));
+}`,`
+varying vec4 flame;
+void main(){
+ float f=max(0.,1.-4.*dot(gl_PointCoord-.5,gl_PointCoord-.5));
+ gl_FragColor=vec4(flame.rgb,flame.a*f*f);
+}`,3,true,{},true);
+let ignition=.75;
+function breathe(){
+ if(paused)pause();
+ ignition=time;wake();
+}
+document.getElementById('breath').onclick=breathe;
 const nav=document.querySelector('nav'),playBtn=document.getElementById('play'),closeBtn=document.getElementById('detail');
 let manual=false,dirty=true,lockedAz=0,lockedEl=0,autoAz=0,autoEl=0;
 function hold(){if(manual)return;lockedAz=autoAz;lockedEl=autoEl;manual=true}
-let paused=false,zoom=1,tx=0,ty=0,yaw=0,pitch=0,drag=null,fade,dt0=0,time=0;
+let paused=false,zoom=1,tx=0,ty=0,yaw=0,pitch=0,fade,dt0=0,time=0;
 function resize(){
  dirty=true;
  let ratio=min(window.devicePixelRatio||1,sqrt(2540000/(innerWidth*innerHeight)));
@@ -827,20 +877,50 @@ function reset(){manual=false;zoom=1;tx=ty=yaw=pitch=0;closeBtn.setAttribute('ar
 function detail(){if(zoom>1.2)reset();else{hold();lockedAz=-.3;lockedEl=.112; yaw=0;pitch=0;zoom=2.14;tx=353;ty=125;closeBtn.setAttribute('aria-pressed','true');wake()}}
 function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()}
 playBtn.onclick=pause;closeBtn.onclick=detail;document.getElementById('home').onclick=reset;document.getElementById('full').onclick=fullscreen;
-canvas.onpointerdown=e=>{hold();canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,tx,ty];wake()};
-canvas.onpointermove=e=>{if(!drag)return;
- let dx=(e.clientX-drag[0])/min(innerHeight,innerWidth),dy=(e.clientY-drag[1])/min(innerHeight,innerWidth);
- if((zoom>1.18&&e.pointerType==="touch")||e.shiftKey||e.buttons===2){tx=clamp(drag[4]+dx*1010,-500*zoom,500*zoom);ty=clamp(drag[5]+dy*1010,-520*zoom,520*zoom)}
- else {yaw=drag[2]+dx*4.6;pitch=clamp(drag[3]+dy*3.,-1.46,1.32)}};
-canvas.oncontextmenu=e=>e.preventDefault();canvas.onlostpointercapture=()=>drag=null;canvas.ondblclick=reset;
-canvas.onwheel=e=>{e.preventDefault();hold();let old=zoom;zoom=clamp(zoom*exp(-e.deltaY*.001),.74,3.9);
- let k=zoom/old,s=min(innerHeight*.000861,innerWidth*.000624);
- tx=tx*k+(1-k)*(e.clientX-innerWidth*.5)/s;ty=ty*k+(1-k)*(e.clientY-innerHeight*.5)/s;
- if(zoom<=1.04)tx=ty=0;closeBtn.setAttribute('aria-pressed',zoom>1.2);wake()};
-window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pause()}if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
+const pointers=new Map();
+function viewScale(){
+ return min(innerHeight*.000861,innerWidth*.000624)*(1-.13*abs(sin(pitch))-.07*abs(sin(yaw)));
+}
+// Keep the world point under the old midpoint under the new one.
+function moveLens(k,x,y,X=x,Y=y){
+ const next=clamp(zoom*k,.74,3.9),s=viewScale();
+ const recenter=next<zoom?clamp((next-1)/max(.0001,min(.3,zoom-1))):1;
+ k=next/zoom;zoom=next;
+ tx=clamp(tx*k+(X-x+(1-k)*(x-innerWidth/2))/s,-570*zoom,570*zoom);
+ ty=clamp(ty*k+(Y-y+(1-k)*(y-innerHeight/2))/s,-570*zoom,570*zoom);
+ if(zoom<1.3){tx*=recenter;ty*=recenter;}
+ closeBtn.setAttribute('aria-pressed',zoom>1.2);
+}
+canvas.onpointerdown=e=>{
+ if(pointers.size>=2)return;
+ hold();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);wake();
+};
+canvas.onpointermove=e=>{
+ const old=pointers.get(e.pointerId);if(!old)return;
+ pointers.set(e.pointerId,e);
+ const x=old.clientX,y=old.clientY,X=e.clientX,Y=e.clientY;
+ if(pointers.size===2){
+  const other=[...pointers.values()].find(p=>p.pointerId!==e.pointerId);
+  const a=other.clientX,b=other.clientY;
+  moveLens(max(8,Math.hypot(X-a,Y-b))/max(8,Math.hypot(x-a,y-b)),(x+a)/2,(y+b)/2,(X+a)/2,(Y+b)/2);
+ }else if(e.shiftKey||e.buttons===2)moveLens(1,x,y,X,Y);
+ else{
+  const size=min(innerHeight,innerWidth);
+  yaw-=(X-x)*4.6/size;
+  pitch=clamp(pitch+(Y-y)*3/size,-1.5-lockedEl,1.5-lockedEl);
+ }
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.ondblclick=e=>{if(e.pointerType!=='touch')reset()};
+canvas.onwheel=e=>{e.preventDefault();hold();moveLens(exp(-e.deltaY*.001),e.clientX,e.clientY);wake()};
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pause()}if(e.code==='KeyB'&&!e.repeat)breathe();if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
 let lastShadow=-1;
 function renderFrame(t){
- U.clock.value=t;
+  U.clock.value=t;
+  if(t-ignition>=8.4)ignition=t;
+  U.breath.value=t-ignition;
+  plume.visible=U.breath.value>=0&&U.breath.value<2.34;
  let phase=t*2.18+.26+.17*sin(t*1.34);
  U.beat.value=phase-.31*sin(phase);
  U.rise.value=17*cos(U.beat.value-.48)+18*sin(t*1.12)-7;

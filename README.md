@@ -1,0 +1,18 @@
+# Dragon Experiment
+
+[Open the gallery on GitHub Pages](https://gee666.github.io/dragon-experiment/)
+
+Three models were asked to build a dragon in Three.js. The gallery includes both Qwen attempts so you can compare them side by side in separate tabs.
+
+| Model | Live scene |
+| --- | --- |
+| Fable 5.2 | [Dragon on the cliff](https://gee666.github.io/dragon-experiment/fable5-2/) |
+| GPT 6.3 Astra | [Astra · Over the Turquoise Sea](https://gee666.github.io/dragon-experiment/gpt6-3-astra/) |
+| Qwen4 35B A3B | [First attempt](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b-first/) |
+| Qwen4 35B A3B | [After 24 hours of improvements](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b/) |
+
+## Astra controls
+
+Drag to rotate. Pinch or scroll to zoom. Pan with two fingers or hold Shift while dragging.
+
+Tap the flame button or press **B** to breathe fire. Press **Space** to pause or resume, **D** for a close view, **R** to reset the camera, and **F** for fullscreen.
