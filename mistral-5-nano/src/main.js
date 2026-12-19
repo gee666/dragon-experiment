@@ -71,5 +71,3 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
   if(innerWidth<700)camera.position.set(10,6.5,18);
 });
-import { dragonLightUniforms } from "./materials/dragonLight.js";
-window.__dbg = { scene, lights, renderer, materials, camera, controls, dragon, composer, dragonLightUniforms };

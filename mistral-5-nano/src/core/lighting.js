@@ -8,7 +8,7 @@ const SUN_DISTANCE = 30;                 // the shadow camera sits this far towa
 const SHADOW = { size: 2048, halfWidth: 9, near: 12, far: 52, bias: -.0004, normalBias: .04 };
 const SKY_FILL = { sky: 0x7d9fd6, ground: 0x4a3a2c, intensity: 2.4 };
 // Cool light from the open sky opposite the sun, so the dragon's shadowed side stays readable and blue.
-const RIM = { color: 0x8fb0e8, intensity: 3, position: [9, 7, 6] };
+const RIM = { color: 0x8fb0e8, intensity: 4.2, position: [9, 7, 6] };
 // Warm light bounced up from the sunlit rock below.
 const BOUNCE = { color: 0xc08a5c, intensity: .35, position: [2, -6, 5] };
 

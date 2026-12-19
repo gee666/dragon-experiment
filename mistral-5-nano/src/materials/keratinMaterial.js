@@ -13,7 +13,7 @@ import { WORLD_SCALE_BUMP } from './skinMaterial.js';
 import { addDragonLight } from './dragonLight.js';
 
 // Colour along the horn (linear): where it meets the skin, the ridged base, the middle, the worn tip.
-const TONE_STOPS = { root: [.06, .043, .026], base: [.2, .14, .08], mid: [.5, .4, .26], tip: [.78, .7, .54] };
+const TONE_STOPS = { root: [.03, .022, .015], base: [.075, .054, .035], mid: [.3, .24, .16], tip: [.66, .59, .45] };
 const TONE_KEYS = [[0, 0], [.1, 1], [.55, 2], [1, 3]];
 const TONES = [TONE_STOPS.root, TONE_STOPS.base, TONE_STOPS.mid, TONE_STOPS.tip];
 const GROWTH_BAND_DARK = .45;            // how dark the grooves between growth ridges get

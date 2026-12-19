@@ -3,12 +3,15 @@
 // running along the bones, creases fanning out from the wrist and a leathery grain.
 // Light passing through: a light (or the low sun glowing in the sky) that is behind the membrane as seen from the
 // camera shines through it deep red, only in the thin middle of each panel; near bones, body and edges, and along
-// vessels, folds and a fine capillary net, the skin stays dark. Lit from the front it is dark leather.
+// vessels, folds and a fine capillary net, the skin stays dark. Lit from the front it is dark leather. The cool sky
+// light from the camera side is dimmed as on the rest of the dragon (dragonLight.js), so sunlit skin does not wash
+// out pale pink. The membrane never shadows itself (SHADOW_TOWARD_SUN), so its far side still gets the light through.
 // Uses the per-vertex `membrane` attribute (dragon/wings/membrane.js): distance to the held edges, to the free
 // edges, and the panel coordinates c, s. Lengths below are in wing units.
 import * as THREE from 'three';
 import { SUN_GLOW_POSITION } from '../environment/sky.js';
 import { keyLightDirection } from '../environment/sun.js';
+import { dragonDirectLights } from './dragonLight.js';
 
 const BONE = { reach: .17, darken: .55, glowReach: .28 };   // darker skin near bones and the body; how far it stays too thick to glow
 const HEM = { width: .012, thickness: 1, tint: .45, color: '0.012, 0.008, 0.006', height: .0022 };
@@ -25,7 +28,7 @@ const CAPILLARIES = { scale: 55, width: [.9, .98], thickness: .3 };
 // Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most), a diffuse
 // share (the skin scatters the light that comes through it, so a panel glows whenever the light is on its far side),
 // the glow when the light is right behind (a narrow lobe) with a wider halo and a broad glow, and sky light.
-const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 3.2, 6.5', diffuse: .12, forward: 3.5, forwardPower: 220, halo: .25, haloPower: 24, glow: .6, glowPower: 3, sky: .04 };
+const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 3.2, 6.5', diffuse: .02, forward: 3.5, forwardPower: 220, halo: .2, haloPower: 24, glow: .45, glowPower: 3, sky: .01 };
 const BASE_LUMA = .033;                                     // mean linear brightness of the painted skin
 const MOTTLE_THROUGH = .5;                                  // how much of its mottling shows in the light coming through
 const SKY_SUN = { color: 0xffc890, intensity: 1.4 };
@@ -141,7 +144,7 @@ export function createWingMembraneMaterial(maps, chartSize) {
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <map_fragment>', SKIN)
       .replace('#include <normal_fragment_maps>', RELIEF)
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll(RE_DIRECT, LIGHT_THROUGH + RE_DIRECT))
+      .replace('#include <lights_fragment_begin>', dragonDirectLights(1).replaceAll(RE_DIRECT, LIGHT_THROUGH + RE_DIRECT))
       .replace('#include <lights_fragment_end>', SKY_LIGHT);
   };
   return material;

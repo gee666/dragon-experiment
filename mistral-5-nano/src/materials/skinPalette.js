@@ -5,13 +5,13 @@
 import { clamp, lerp } from '../lib/math.js';
 
 // Colours (sRGB 0..1), from the top of the back to the underside.
-export const TONE = { back: [.22, .19, .11], upper: [.31, .26, .15], flank: [.42, .33, .19], low: [.52, .4, .23] };
+export const TONE = { back: [.082, .102, .062], upper: [.13, .148, .088], flank: [.205, .198, .128], low: [.28, .25, .17] };
 const TONE_STOPS = [[0, TONE.back], [.3, TONE.upper], [.6, TONE.flank], [1, TONE.low]];
-export const BELLY = { plate: [.66, .5, .27], worn: [.76, .62, .4], tuck: [.3, .22, .12] };
-export const DUST = [.44, .4, .32];
-const GRIME = [.06, .05, .032];
-const SHEEN = [.62, .54, .34];          // worn, polished free edges
-const KEEL_WEAR = [.52, .45, .27];      // keels and ridges rubbed paler
+export const BELLY = { plate: [.37, .32, .228], worn: [.46, .42, .33], tuck: [.2, .172, .12] };
+export const DUST = [.4, .37, .3];
+const GRIME = [.05, .044, .03];
+const SHEEN = [.4, .37, .26];           // worn, polished free edges
+const KEEL_WEAR = [.34, .31, .2];       // keels and ridges rubbed paler
 
 // How much each effect changes a scale.
 const WEATHER = { crevice: .7, tuckGrime: .55, rimSheen: .2, keelWear: .45, dustInTuck: .6 };

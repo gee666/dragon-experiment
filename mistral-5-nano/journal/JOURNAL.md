@@ -192,3 +192,11 @@ Queued for the next task (user feedback): the joints between legs, wings, torso,
 
 Queued (user feedback): when the mouth opens there's no visible tongue, throat or detail inside; it reads as empty.
 
+After (with two mid-task corrections: "too light, glowing in shadow" and "pink band on the wing"): ![wide](shots/15-lookdev-after-wide.jpg) ![front](shots/15-lookdev-after-front.jpg)
+
+Current vs target: ![current](shots/12-cliff-after-wide.jpg) ![target](shots/15-target-concept.png)
+
+The default view moved clearly toward the target: a warm-lit gold chest and legs, glowing red wings, a dark cool shadow side, and contact shadows under the feet. Its first pass overshot (a light, glowing dragon), and one short correction fixed it. It found that the membranes were shadowing themselves, which blocked the transmitted light, and it diagnosed the elbow stub precisely (the rear membrane strips sweep in front of the elbow) without fixing it, because that was outside scope. The user rated the colour "perfect".
+
+Takeaway: **a generated target image plus "here are the 5 biggest differences" is the strongest prompt for global look and lighting work.** For overall look it beats both pure text and current-state screenshots. The model reports "how close to the target" honestly.
+
