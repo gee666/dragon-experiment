@@ -152,3 +152,9 @@ The cake became a broken granite crag with tilted slabs, cracks, lichen and grav
 
 **End of round 1 (all parts).** In the default view the scene now reads as a fantasy film still at a distance. Weakest now: the dragon reads dark and nearly silhouetted against the bright sky in the default view, the head and face lack drama at mid-distance, and the fire looks thin.
 
+## 13 Movement and actions (bug report + same style)
+
+Before: clicking the buttons changed only the status text; the dragon didn't move (![fire](shots/13-anim-before-fire.jpg)).
+
+> First, something is broken: I clicked Breathe fire / Flap wings / Roar, the status text changed each time, but the dragon did NOTHING. The buttons must always work right after loading. Then make the movement feel like a real, heavy, living animal: 1) idle breathing, weight shifts, slow look-around, blinks, tail flicks; 2) fire: inhale and rear back, lunge, thick turbulent white-yellow-to-red jet curling into smoke, lighting the face and rocks; 3) flap: heavy full-wing beats, body dips, membrane fills like a sail, dust blows; 4) roar: rear up, jaw wide, head shake, wings half-open, tail lash. Weight, anticipation, overshoot, no snapping.
+
