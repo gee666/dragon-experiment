@@ -190,3 +190,5 @@ Mid-task user feedback, passed on as written: the dragon became much lighter and
 
 Queued for the next task (user feedback): the joints between legs, wings, torso, head and neck move as rigid separate pieces. They need one continuous skin that stretches and relaxes over the joints as the parts move.
 
+Queued (user feedback): when the mouth opens there's no visible tongue, throat or detail inside; it reads as empty.
+
