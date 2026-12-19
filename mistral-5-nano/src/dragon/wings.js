@@ -1,7 +1,17 @@
 // Wings: arm and four finger bones with membranes stretched between them and down to the flank.
 import * as THREE from 'three';
-import { V3 } from '../lib/math.js';
+import { V3, keyed } from '../lib/math.js';
 import { tube, claw, skinBlob, curvePts } from '../lib/sweep.js';
+
+const WING_SCALE = 1.2;
+// Wing arm radii (side, depth) along the bone: a thick muscular root that tapers to a slim humerus, a knob at
+// the elbow, then the forearm.
+const ARM_WIDTH = [[0,.2],[.08,.19],[.18,.145],[.3,.105],[.42,.085],[.47,.105],[.6,.072],[.9,.06],[1,.075]];
+const ARM_DEPTH = [[0,.21],[.08,.2],[.18,.15],[.3,.11],[.42,.09],[.47,.11],[.6,.077],[.9,.065],[1,.08]];
+const ARM_RINGS = 52;
+// The body skin is welded around this stub at the arm root (see bodyJoints.js): ring index along the arm where
+// the stub ends, its radii as a fraction of the arm's, and the width of the blend into the body.
+const SHOULDER_STUB = { endRing: 11, inset: .88, blend: .34 };
 
 function makeMembrane(parent,material,rows=24,cols=18){
   const n=(rows+1)*(cols+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];
@@ -26,16 +36,18 @@ export function createWings(dragon, M) {
   const { limbSkin, clawMat, membraneMat } = M;
   const wingParts=[];
   function createWing(s){
-    const wing=new THREE.Group();wing.position.set(s*.4,2.6,.3);wing.scale.set(s*1.2,1.2,1.2);dragon.add(wing);
+    const wing=new THREE.Group();wing.position.set(s*.4,2.6,.3);wing.scale.set(s*WING_SCALE,WING_SCALE,WING_SCALE);dragon.add(wing);
     const root=V3(0,0,0),elbow=V3(.95,.32,-.78),wrist=V3(1.55,1.9,-.3);
     const fingers=[
       [wrist,V3(2.5,2.75,-.45),V3(3.6,3.3,-.75)],
       [wrist,V3(2.7,1.95,-.8),V3(4.0,1.7,-1.25)],
       [wrist,V3(2.4,1.0,-1.05),V3(3.3,.2,-1.7)],
       [wrist,V3(1.95,.45,-1.2),V3(2.3,-.6,-1.9)]];
-    tube(wing,[V3(-.2,-.08,.05),root,V3(.5,.1,-.48),elbow,V3(1.3,1.05,-.62),wrist],
-      [[0,.15],[.1,.19],[.28,.14],[.42,.095],[.47,.11],[.6,.075],[.9,.06],[1,.075]],
-      [[0,.16],[.1,.21],[.28,.15],[.42,.1],[.47,.12],[.6,.08],[.9,.065],[1,.08]],limbSkin,{rings:52,radial:14,up:V3(0,1,0)});
+    const arm=[V3(-.2,-.08,.05),root,V3(.5,.1,-.48),elbow,V3(1.3,1.05,-.62),wrist];
+    tube(wing,arm,ARM_WIDTH,ARM_DEPTH,limbSkin,{rings:ARM_RINGS,radial:14,up:V3(0,1,0)});
+    const armPts=curvePts(arm,ARM_RINGS-1),stubT=SHOULDER_STUB.endRing/(ARM_RINGS-1);
+    const stubRadius=t=>Math.min(keyed(ARM_WIDTH,t),keyed(ARM_DEPTH,t))*WING_SCALE*SHOULDER_STUB.inset;
+    const shoulder={object:wing,a:armPts[0],b:armPts[SHOULDER_STUB.endRing],ra:stubRadius(0),rb:stubRadius(stubT),blend:SHOULDER_STUB.blend};
     const fk=[[0,.06],[.1,.05],[.45,.03],[.5,.036],[.56,.028],[1,.005]];
     for(const f of fingers)tube(wing,f,fk,fk,limbSkin,{rings:30,radial:10,up:V3(0,0,1)});
     skinBlob(wing,wrist,[.1,.1,.1],limbSkin);
@@ -44,7 +56,7 @@ export function createWings(dragon, M) {
     for(let k=0;k<3;k++)makeMembrane(wing,membraneMat).userData.set(edges[k],edges[k+1],wrist,.34,.1);
     makeMembrane(wing,membraneMat).userData.set(edge([wrist,V3(.8,1.1,.05),V3(.1,.15,.05)]),edge([wrist,elbow,root]),elbow,0,.03);
     // plagio: the rear membrane from the last finger to the flank, re-stretched every frame.
-    wingParts.push({wing,s,plagio:makeMembrane(wing,membraneMat),edgeA:edges[3],root,elbow,wrist});
+    wingParts.push({wing,s,plagio:makeMembrane(wing,membraneMat),edgeA:edges[3],root,elbow,wrist,shoulder});
   }
   createWing(-1);createWing(1);
 

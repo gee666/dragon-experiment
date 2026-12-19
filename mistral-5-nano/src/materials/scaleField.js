@@ -13,6 +13,7 @@ const POWER_WEIGHT = .62;             // power-diagram weight (fraction of the r
 const SPLAT_REACH = 2.4;              // a seed competes for pixels within this many radii
 const GROOVE = { min: .0009, ratio: .06 };   // half width of the seams between scales
 const ANISOTROPY = 8;
+const CANDIDATE_GRID = [720, 260];     // default dart-throwing candidate grid (along u, over half of v)
 
 // Positions of the surface on a coarse grid and the length of one unit of u and v there.
 function sampleMetric(position) {
@@ -37,9 +38,9 @@ function sampleMetric(position) {
 }
 
 // Variable-radius dart throwing. layout(u, v, point) -> { r, kind }; fixed seeds are placed first.
-function spreadSeeds(metric, layout, fixed, salt) {
-  // Candidates on a fine grid, denser where the wanted scales are small; big ones are tried first.
-  const candidates = [], CU = 720, CV = 260;
+function spreadSeeds(metric, layout, fixed, salt, [CU, CV]) {
+  // Candidates on a fine grid (CU x CV), denser where the wanted scales are small; big ones are tried first.
+  const candidates = [];
   for (let i = 0; i < CU; i++) for (let j = 0; j < CV; j++) {
     const u = (i + hash3(i, j, salt)) / CU, v = (j + hash3(j, i, salt + 1)) / CV * .5;
     const { r, kind } = layout(u, v, metric.point(u, v)), area = metric.lu(u, v) / CU * metric.lv(u, v) / CV * .5;
@@ -68,17 +69,20 @@ function spreadSeeds(metric, layout, fixed, salt) {
   return seeds;
 }
 
-// Mirror copies across v = 0 and v = .5 so seams line up on the midlines.
+// Mirror copies across v = 0 and v = .5 so seams line up on the midlines. A seed lying on a midline is its own
+// mirror there and gets no copy (a duplicate would make its whole cell a seam).
 function withMirrors(seeds) {
-  return seeds.flatMap(s => [s, { ...s, v: -s.v }, { ...s, v: 1 - s.v }]);
+  return seeds.flatMap(s => [s, ...[{ ...s, v: -s.v }, { ...s, v: 1 - s.v }].filter(m => m.v !== s.v)]);
 }
 
 // paint(cell, out) fills and returns out = [r, g, b, height, roughness], colour in 0..1 sRGB.
-// cell = { seed, d1, r, edge, groove, u, v } is reused between pixels: seed is the scale the pixel
-// belongs to (with its layout `kind` and surface `point`), d1 the distance to its centre, edge the distance to its seam.
-export function makeScaleField({ width, height, position, layout, fixedSeeds = [], paint, salt = 1 }) {
+// cell = { seed, other, d1, r, edge, groove, u, v } is reused between pixels: seed is the scale the pixel
+// belongs to (with its layout `kind` and surface `point`), other the neighbour across the nearest seam, d1 the
+// distance to the seed's centre, edge the distance to the seam.
+// candidateGrid: finer grids fill surfaces with many small scales more evenly (slower).
+export function makeScaleField({ width, height, position, layout, fixedSeeds = [], paint, salt = 1, candidateGrid = CANDIDATE_GRID }) {
   const metric = sampleMetric(position);
-  const placed = spreadSeeds(metric, layout, fixedSeeds, salt);
+  const placed = spreadSeeds(metric, layout, fixedSeeds, salt, candidateGrid);
   for (const p of placed) p.point = metric.point(clamp(p.u, 0, 1), clamp(p.v, 0, .5));
   const seeds = withMirrors(placed);
   const rows = height / 2, n = width * rows;
@@ -103,10 +107,10 @@ export function makeScaleField({ width, height, position, layout, fixedSeeds = [
     }
   });
   const color = new Uint8Array(width * height * 4), surface = new Uint8Array(width * height * 4);
-  const out = [0, 0, 0, 0, 0], cell = { seed: null, d1: 0, r: 1, edge: 1, groove: 1, u: 0, v: 0 };
+  const out = [0, 0, 0, 0, 0], cell = { seed: null, other: null, d1: 0, r: 1, edge: 1, groove: 1, u: 0, v: 0 };
   for (let y = 0; y < rows; y++) for (let x = 0; x < width; x++) {
     const k = y * width + x, u = (x + .5) / width, v = (y + .5) / height, s = seeds[bestId[k]];
-    cell.u = u; cell.v = v; cell.seed = s || null;
+    cell.u = u; cell.v = v; cell.seed = s || null; cell.other = seeds[secondId[k]] || null;
     if (!s) { cell.d1 = 0; cell.r = 1; cell.edge = 1; cell.groove = 1; }
     else {
       const du = (u - s.u) * lu[k], dv = (v - s.v) * lv[k], o = seeds[secondId[k]];

@@ -2,6 +2,14 @@
 import { V3 } from '../lib/math.js';
 import { tube, claw, skinBlob } from '../lib/sweep.js';
 
+// Stubs at the leg roots the body skin is welded around (see bodyJoints.js): from the root a, radius ra, to b,
+// radius rb, kept inside the leg; blend is how far the weld spreads over the body. x is for the +x side.
+const LEG_STUBS = [
+  { a: [.4, 2.2, .62], b: [.6, 1.8, .52], ra: .28, rb: .27, blend: .2 },     // fore leg
+  { a: [.35, 1.95, -1.55], b: [.62, 1.6, -1.47], ra: .38, rb: .4, blend: .22 }, // hind leg
+];
+
+// Returns the stubs of both sides, for the body to weld around.
 export function createLegs(dragon, M) {
   const { limbSkin, clawMat } = M;
   function toe(parent,base,dir,len,r,clawSize){
@@ -28,4 +36,5 @@ export function createLegs(dragon, M) {
     for(let k=0;k<3;k++){const yaw=(k-1)*.32+s*.1,dir=V3(Math.sin(yaw),0,Math.cos(yaw));toe(dragon,foot.clone().addScaledVector(dir,.08),dir,.38,.09,.055);}
     const back=V3(-s*.35,0,-1).normalize();toe(dragon,foot.clone().addScaledVector(back,.08),back,.2,.055,.035);
   }
+  return [-1, 1].flatMap(s => LEG_STUBS.map(j => ({ ...j, a: V3(s * j.a[0], j.a[1], j.a[2]), b: V3(s * j.b[0], j.b[1], j.b[2]) })));
 }

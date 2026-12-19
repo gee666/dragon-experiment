@@ -1,0 +1,81 @@
+// Anatomy under the body skin: chest and shoulder muscles, the shoulder blades, faint ribs, the waist, the
+// haunches, the neck muscles and skin folds at the neck base and in the armpits.
+// Features are sculpt brushes (lib/sculpt.js) placed by spine parameter ti (0..NC-1, see bodyCtrl) and angle
+// around the body (0 = spine, PI = belly midline); they are converted to surface distances (along the spine,
+// around the section) so radii and amounts are in world units. All features are mirrored left/right.
+import { clamp, fbm, spline1, smoothstep } from '../lib/math.js';
+import { sculptAt } from '../lib/sculpt.js';
+
+const PI = Math.PI;
+const SKIN_LUMPS = { amount: .014, scale: 1.6 };   // low, irregular unevenness everywhere
+const RIB_PERIOD = .17, FOLD_PERIOD = .085, ARMPIT_FOLD_PERIOD = .07;
+const RIB_SLANT = .45;                              // ribs sweep back towards the belly
+const ARC_SAMPLES = 2000;
+const FOLD_AREA = 1.3;                              // fold mask reaches a little beyond each fold feature
+const RELIEF_LIMIT = [.72, 1.4];                    // relief never shrinks or grows a section by more than this
+
+// [ti, angle] paths, radius and amount in world units.
+const FEATURES = [
+  // Chest: two heavy pectorals either side of a breastbone furrow over a deep keel, a crease where they end on the ribcage.
+  { path: [[8.4, 2.8], [8.1, 2.4], [7.9, 2.05]], radius: .27, amount: .13, taper: [1, .55] },
+  { path: [[7.35, PI], [8.65, PI]], radius: .08, amount: -.045 },
+  { path: [[7.9, PI], [8.55, PI]], radius: .26, amount: .07 },
+  { fold: true, path: [[7.62, 2.95], [7.58, 2.25]], radius: .055, amount: -.03 },
+  // Shoulders: the mass over each fore leg root, the shoulder blade rolling under the skin with a hollow behind
+  // it, and the big wing muscle the wing arm grows out of.
+  { path: [[8.45, 1.35], [8.05, 1.7]], radius: .22, amount: .1 },
+  { path: [[7.65, .38], [7.95, .85], [8.2, 1.3]], radius: .12, amount: .075, taper: [.6, 1] },
+  { path: [[7.4, .5], [7.85, 1.4]], radius: .08, amount: -.04 },
+  { path: [[8.35, .55], [7.95, .72]], radius: .26, amount: .12 },
+  // The neck widens into the shoulders over trapezius-like slopes.
+  { path: [[9.4, .72], [8.7, .78], [8.15, .55]], radius: .2, amount: .08, taper: [.5, 1] },
+  // Ribcage, faint ribs on the flank, the waist tucked in before the hips.
+  { path: [[7.3, 1.5], [7.9, 1.85]], radius: .35, amount: .05 },
+  { path: [[6.75, 1.45], [7.75, 1.55]], radius: .32, amount: .02, waves: { axis: [RIB_SLANT, 1, 0], freq: 2 * PI / RIB_PERIOD } },
+  { path: [[6.55, 1.25], [6.55, 2.5]], radius: .26, amount: -.085 },
+  { path: [[6.2, PI], [6.95, PI]], radius: .26, amount: -.07 },
+  // Haunches over the hind leg roots, the hip bone ridge, a dip in the back between ribs and hips.
+  { path: [[6.15, .95], [5.95, 1.45]], radius: .26, amount: .11 },
+  { path: [[6.4, .45], [5.85, .55]], radius: .1, amount: .035 },
+  { path: [[6.45, 0], [6.85, 0]], radius: .16, amount: -.035 },
+  // Neck: rope-like muscles low on the sides and along the back of the neck, a groove between them.
+  { path: [[8.7, 2.3], [9.4, 2.05], [10.4, 1.92], [11.3, 1.88]], radius: .085, amount: .048, taper: [1.3, .6] },
+  { path: [[8.9, .62], [10, .55], [11.3, .6]], radius: .09, amount: .042, taper: [1.2, .7] },
+  { path: [[9, 1.35], [10.5, 1.3], [11.4, 1.3]], radius: .05, amount: -.025 },
+  // Skin folds on the inside of the neck bend (back and sides of the neck base) and in each armpit.
+  { fold: true, path: [[8.6, .3], [9.45, .45]], radius: .16, amount: .018, waves: { axis: [-.3, 1, 0], freq: 2 * PI / FOLD_PERIOD } },
+  { fold: true, path: [[8.7, 1.0], [9.3, 1.25]], radius: .12, amount: .014, waves: { axis: [-.5, 1, 0], freq: 2 * PI / FOLD_PERIOD } },
+  { fold: true, path: [[7.95, 1.85], [7.72, 2.25]], radius: .05, amount: -.035 },
+  { fold: true, path: [[7.92, 1.9], [7.7, 2.35]], radius: .1, amount: .014, waves: { axis: [1, .6, 0], freq: 2 * PI / ARMPIT_FOLD_PERIOD } },
+  // Groin crease in front of each hind leg.
+  { fold: true, path: [[6.35, 1.75], [6.45, 2.2]], radius: .05, amount: -.03 },
+];
+
+// Relief per vertex (radius multiplier), crease depth (for shading the hollows) and fold mask (0..1, where the skin
+// folds and wants small scales), for rings at rest parameters ringRestT and `radial` steps around.
+// curve is the rest spine; bodyW/bodyH are the rest half-width and half-depth per control point.
+export function anatomyRelief(ringRestT, radial, curve, bodyW, bodyH) {
+  const nc = bodyW.length, lengths = curve.getLengths(ARC_SAMPLES);
+  const arcAt = ti => { const f = ti / (nc - 1) * ARC_SAMPLES, k = Math.min(ARC_SAMPLES - 1, Math.floor(f)); return lengths[k] + (lengths[k + 1] - lengths[k]) * (f - k); };
+  const meanRadius = ti => (spline1(bodyW, ti) + spline1(bodyH, ti)) * .5;
+  const toSurface = ([ti, a]) => [a * meanRadius(ti), arcAt(ti), 0];
+  const features = FEATURES.map(f => ({ ...f, path: f.path.map(toSurface) }));
+  const foldAreas = features.filter(f => f.fold).map(f => ({ path: f.path, radius: f.radius * FOLD_AREA, amount: 1 }));
+  const rings = ringRestT.length, n = rings * (radial + 1), relief = new Float32Array(n), crease = new Float32Array(n), folds = new Float32Array(n);
+  for (let i = 0; i < rings; i++) {
+    const ti = ringRestT[i], w = spline1(bodyW, ti), h = spline1(bodyH, ti), mr = (w + h) * .5, s = arcAt(ti);
+    // The tail is left smooth; anatomy fades in towards the hips.
+    const on = smoothstep(4.6, 5.4, ti);
+    for (let j = 0; j <= radial; j++) {
+      const a = j / radial * 2 * PI, signed = a > PI ? a - 2 * PI : a;
+      const r = Math.hypot(w * Math.sin(a), h * Math.cos(a));
+      const lumps = SKIN_LUMPS.amount * fbm(Math.cos(a) * SKIN_LUMPS.scale, Math.sin(a) * SKIN_LUMPS.scale, s * SKIN_LUMPS.scale);
+      const d = on * sculptAt(features, signed * mr, s, 0) + lumps * mr;
+      const k = i * (radial + 1) + j;
+      relief[k] = clamp(1 + d / r, RELIEF_LIMIT[0], RELIEF_LIMIT[1]);
+      crease[k] = Math.max(0, -d);
+      folds[k] = Math.min(1, on * sculptAt(foldAreas, signed * mr, s, 0));
+    }
+  }
+  return { relief, crease, folds };
+}

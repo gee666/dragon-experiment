@@ -1,15 +1,19 @@
-// All dragon materials (skin, mouth, horn, claws, teeth, eyes, wing membrane) and their textures.
+// Dragon materials (limb skin, mouth, horn, claws, teeth, eyes, wing membrane) and their textures.
 import * as THREE from 'three';
-import { random } from '../lib/random.js';
+import { random, skipRandom } from '../lib/random.js';
 import { TAU } from '../lib/math.js';
 import { canvasTexture } from './canvasTexture.js';
 import { makeScaleMaps } from './scaleMaps.js';
 import { createEyeMaterial } from './eyeMaterials.js';
 
+// The body skin used to be a canvas map drawn here from the shared random sequence; it is painted per surface now
+// (bodySkin.js, no random numbers). Its draws are skipped so the limb, membrane and eye textures stay as they were.
+const OLD_BODY_MAP_DRAWS = 270000;
+
 export function createDragonMaterials(renderer, environment) {
-  const bodyMaps=makeScaleMaps(renderer,true),limbMaps=makeScaleMaps(renderer,false);
-  const skinMaterial=m=>new THREE.MeshPhysicalMaterial({map:m.color,bumpMap:m.height,bumpScale:2.4,roughnessMap:m.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.28,clearcoatRoughness:.42});
-  const bodySkin=skinMaterial(bodyMaps),limbSkin=skinMaterial(limbMaps);
+  skipRandom(OLD_BODY_MAP_DRAWS);
+  const limbMaps=makeScaleMaps(renderer);
+  const limbSkin=new THREE.MeshPhysicalMaterial({map:limbMaps.color,bumpMap:limbMaps.height,bumpScale:2.4,roughnessMap:limbMaps.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.28,clearcoatRoughness:.42});
   const mouthMat=new THREE.MeshPhysicalMaterial({color:0x5b1d1a,roughness:.38,clearcoat:.5,side:THREE.DoubleSide});
   const tongueMat=new THREE.MeshPhysicalMaterial({color:0x7d3330,roughness:.35,clearcoat:.6});
   const throatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.BackSide});
@@ -45,5 +49,5 @@ export function createDragonMaterials(renderer, environment) {
         #include <opaque_fragment>`);
   };
 
-  return { bodySkin, limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, eyeMat, membraneMat, membraneUniforms };
+  return { limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, eyeMat, membraneMat, membraneUniforms };
 }

@@ -27,8 +27,9 @@ export function frames(pts,upHint){
 // uScale sets how many texture repeats along the path fit one perimeter length (keep it equal to vrep for square texels).
 // uv(t,a) -> [u,v] replaces that mapping with a custom one (e.g. a texture painted for this one surface).
 // Faces for which mouth(t,a) is true get mouthMaterial (second material group).
+// orient(points) -> {T,U,S} replaces the rotation-minimising frames (e.g. to pin which side is up).
 // The returned mesh has userData.build(points) to re-sweep it along a new path (used for animation).
-export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null}){
+export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null,orient=null}){
   const rings=pts.length,stride=radial+1,count=rings*stride;
   const pos=new Float32Array(count*3),uv=new Float32Array(count*2),col=new Float32Array(count*3).fill(1);
   const skinIdx=[],mouthIdx=[];
@@ -44,7 +45,7 @@ export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,ma
   mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
   const off=[];
   function build(points,first){
-    const F=frames(points,up);let along=0;
+    const F=orient?orient(points):frames(points,up);let along=0;
     for(let i=0;i<rings;i++){
       const t=i/(rings-1),p=points[i];let perim=0;
       for(let j=0;j<=radial;j++){

@@ -1,10 +1,11 @@
 // Assembles the dragon. Build order matters (scene graph order), keep it as is.
 import * as THREE from 'three';
-import { createBody, bodyCtrl, NC } from './body.js';
+import { createBody, bodyCtrl, NC, RINGS, RADIAL, ringRestT } from './body.js';
 import { createSpines } from './spines.js';
 import { createLegs } from './legs.js';
 import { createWings } from './wings.js';
 import { createHead, createHeadDetails } from './head/index.js';
+import { createBodySkin } from '../materials/bodySkin.js';
 
 export function createDragonGroup(scene) {
   const dragon=new THREE.Group();dragon.position.set(0,.12,.15);scene.add(dragon);
@@ -12,11 +13,16 @@ export function createDragonGroup(scene) {
 }
 
 export function createDragon(dragon, M) {
-  const bodyParts=createBody(dragon, M);
+  const bodyParts=createBody(dragon);
   const { updateSpikes }=createSpines(dragon, M, bodyParts);
-  createLegs(dragon, M);
+  const legStubs=createLegs(dragon, M);
   const { wingParts, updateWingMembranes }=createWings(dragon, M);
-  const { head, jaw, placeHead, updateHead }=createHead(dragon, M, bodyParts);
+  // Weld the body around the limb roots, then paint its skin for the finished surface.
+  for(const stub of [...legStubs,...wingParts.map(w=>w.shoulder)])bodyParts.addJoint(stub);
+  bodyParts.body.userData.build(bodyParts.bodyPath(0));
+  const bodySkin=createBodySkin({ body:bodyParts.body, RINGS, RADIAL, ringRestT, folds:bodyParts.folds, jointDistance:bodyParts.jointDistance });
+  bodyParts.body.material=bodySkin;
+  const { head, jaw, placeHead, updateHead }=createHead(dragon, { ...M, bodySkin }, bodyParts);
   const { blinkEyes, fireOrigin }=createHeadDetails(M, { head, jaw });
   return {
     group:dragon, bodyCtrl, NC, ...bodyParts, updateSpikes,

@@ -75,3 +75,9 @@ Before: ![wide](shots/06-torso-before-wide.jpg) ![close](shots/06-torso-before-c
 
 > Task: the dragon's NECK and TORSO. What bothers me: 1) belly plates look like a clean orange plastic accordion hose (should vary, overlap like roof tiles, be worn, blend into the sides); 2) one tiny identical scale pattern everywhere like chain mail (should be armor scales on spine and shoulders, medium on flanks, small in folds, colour variation); 3) no anatomy under the skin (chest muscles, shoulder blades, faint ribs, waist, skin folds); 4) upper wing bone sticks out of the back like a separate sausage (should grow out of a muscular shoulder); 5) neck plugged into the body like a tube; 6) neck plates look like stacked rings, the neck should look powerful.
 
+After: ![wide](shots/06-torso-after-wide.jpg) ![close](shots/06-torso-after-close.jpg)
+
+Belly plates are now staggered, worn tiles that narrow up the throat. The body has its own scale map with keeled spine scutes, and it found and fixed a real bug on its own: the body cross-section was rotated 40°, so the spines and belly band sat off-centre. New problems: the body scales now look like cobblestone paving next to the old fine fish-scale texture on the legs and wing arm, so there's a hard texture seam at every limb join. The muscle sculpting barely reads at viewing distance. Again, the model predicted every one of these weaknesses in its report.
+
+Takeaway: improving one part at a time creates mismatch seams between parts. A "unify the skin" pass is needed after the parts.
+
