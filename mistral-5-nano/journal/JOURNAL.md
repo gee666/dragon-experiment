@@ -178,3 +178,11 @@ After: ![close](shots/14-face2-after-close.jpg) ![roar](shots/14-face2-after-roa
 
 The horns became brown keratin, the face plates are drier with bevelled edges, the head is olive instead of black, and the mouth is dark red. It found a real bug: the throat shader never compiled, which caused the pink hole. The visible change is smaller than in round 1. Material-only prompts give diminishing returns at viewing distance. The teeth now read as bright white thorns.
 
+## 15 Look development against a target image (new style: a generated paint-over)
+
+Experiment: instead of describing the goal only in words, I generated a photoreal paint-over of the current default view (gpt-image, using the current screenshot as the composition reference) and gave the model current vs target side by side.
+
+Current: ![current](shots/12-cliff-after-wide.jpg) Target: ![target](shots/15-target-concept.png)
+
+> Make the DRAGON in the default view look like the target picture... The target is a direction, not something to copy pixel by pixel. Biggest differences: 1) the current dragon is a murky black-olive shape; the target is sunlit gold-bronze with a rim light and a cool but coloured shadow side; 2) target scales read individually at distance, current skin turns to mush; 3) target wings glow red-orange with veins, current wings are flat purple-brown sheets; 4) target horns are big warm ivory; 5) target feet grip with contact shadows.
+
