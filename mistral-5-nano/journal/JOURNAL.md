@@ -69,3 +69,9 @@ This was the biggest per-iteration jump so far. All seven complaints were addres
 
 Takeaway: **numbered, purely visual complaints + a reference screenshot of the current state + "compare from the same view"** is far stronger than "add much more detail". Describe what it looks like now and what real creatures look like, and leave the how to the model.
 
+## 06 Neck and torso (same style: numbered visual complaints + two reference shots)
+
+Before: ![wide](shots/06-torso-before-wide.jpg) ![close](shots/06-torso-before-close.jpg)
+
+> Task: the dragon's NECK and TORSO. What bothers me: 1) belly plates look like a clean orange plastic accordion hose (should vary, overlap like roof tiles, be worn, blend into the sides); 2) one tiny identical scale pattern everywhere like chain mail (should be armor scales on spine and shoulders, medium on flanks, small in folds, colour variation); 3) no anatomy under the skin (chest muscles, shoulder blades, faint ribs, waist, skin folds); 4) upper wing bone sticks out of the back like a separate sausage (should grow out of a muscular shoulder); 5) neck plugged into the body like a tube; 6) neck plates look like stacked rings, the neck should look powerful.
+
