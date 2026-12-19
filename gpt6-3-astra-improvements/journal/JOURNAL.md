@@ -100,9 +100,11 @@ New problems the model introduced or didn't see:
 
 Observation: **with very specific notes, the model fixes exactly what it's told, and fixes it well, but it doesn't generalise.** It didn't notice that the feet had no toes, although it took a dedicated legs screenshot.
 
-## Iteration 4 (stopped)
+## Iteration 4 — text-only, very specific (stopped mid-run)
 
-Planned as an experiment: the same level of detail as iteration 3, but described in words only, with no screenshots. The user stopped it partway, judging that the dragon was getting worse and that they didn't like the experiment. The unfinished work is kept in `git stash` ("Iteration 4 WIP...") and is not applied. The project is back at iteration 3 (`fc58d9e`).
+Prompt style: the same level of detail as iteration 3, but **words only, no screenshots**. Five points: the feet have no toes (noodle loops); the legs are rubber tubes with no joints; the skin has bruise blotches and looks like suede; the neck frill is clutter; the fire is a short cartoon puff. The wings were held back for the next round.
+
+The user stopped the worker partway. Its state at the stop is committed as iteration 4: the feet now have separate toes with a claw on each, the legs have joints, the frill is tidier and the fire is a long jet (`04-close.jpg`, `preview.gif`).
 
 ## Course correction: the user wants the original art style back
 
@@ -112,10 +114,7 @@ Lesson for the coordinator: **"make it realistic / AAA" pushed the model to thro
 
 Action: `index.html` reverted to iteration 1 (`dbd776a`): the original stylised dragon, with the live sky, world-space rotation and the drag fix kept. Iterations 2–3 stay in git history.
 
-## Final summary
 
-- **Iterations:** 3 completed (bugs and live sky → dragon rebuild → anatomy refinement), 1 stopped. The final page uses the iteration 1 dragon, because the user preferred the model's original art style.
-- **Best prompting style:** concrete bug reports paired with acceptance checks ("zoom all the way in", "orbit, look from behind") and a demand for proof screenshots. Every bug reported this way was fixed on the first try. Numbered, part-specific complaints with screenshot paths also gave large, faithful changes, but the model fixes only what it's told and does not find new flaws by itself.
-- **Lazy prompts** ("make it realistic, AAA") barely touched the dragon. When pushed, the model swapped its own style for a generic one. It critiques itself accurately but stops without acting on the critique.
-- **Screenshots vs text:** not separated cleanly. All completed rounds used both; the text-only round was stopped.
-- **Lesson:** ask for better craft *within* the model's chosen art, not "realism".
+## Decision: keep testing the model's own direction
+
+The user reversed the course correction. The experiment measures where the model goes, not whether the client likes the style. `index.html` now carries the latest model output (iteration 4), and the experiment continues from there with long runs of self-improvement.
