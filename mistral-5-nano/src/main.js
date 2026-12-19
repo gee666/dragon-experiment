@@ -3,7 +3,6 @@
 // IMPORTANT: textures and props draw from one seeded random sequence (lib/random.js).
 // Changing the order of the create* calls below, or adding random() calls before
 // existing ones, changes how everything after it looks.
-import * as THREE from 'three';
 import { createScene, createRenderer, applyEnvironmentMap } from './core/renderer.js';
 import { createCamera, createControls } from './core/camera.js';
 import { createCameraRig } from './core/cameraRig.js';
@@ -18,7 +17,10 @@ import { createMountains } from './environment/mountains.js';
 import { createCliff } from './environment/crag/index.js';
 import { createVegetation } from './environment/vegetation/index.js';
 import { createDragonGroup, createDragon } from './dragon/index.js';
-import { createBreath } from './effects/breath.js';
+import { createFireBreath } from './effects/fireBreath.js';
+import { createFireLight } from './effects/fireLight.js';
+import { createDust } from './effects/dust.js';
+import { setGust } from './environment/vegetation/plantMaterials.js';
 import { createActions } from './animation/actions.js';
 import { startLoop } from './animation/loop.js';
 import { skipRandom } from './lib/random.js';
@@ -53,16 +55,17 @@ skipRandom(OLD_CLIFF_AND_PLANT_DRAWS);
 const dragonGroup = createDragonGroup(scene);
 const materials = createDragonMaterials(renderer, scene.environment);
 const dragon = createDragon(dragonGroup, materials);
-const breath = createBreath(scene, textures, dragon);
+const fireBreath = createFireBreath(scene, { ...textures, noiseTexture }, dragon);
+const fireLight = createFireLight(scene);
+const dust = createDust(scene, { ...textures, noiseTexture }, crag);
 
 // UI and animation
-const clock = new THREE.Clock();
 const status = createStatus();
-const actions = createActions(clock, status.say);
+const actions = createActions(status.say);
 const cameraRig = createCameraRig({ camera, controls, colliders: collectColliders(scene, dragonGroup) });
 bindControls(actions, () => { cameraRig.reset(); status.say('Back to the cliff'); });
 
-startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, sky, actions, status, onFirstFrame: hideLoader });
+startLoop({ renderer, cameraRig, camera, composer, lights, dragon, fireBreath, fireLight, dust, setGust, sky, actions, status, onFirstFrame: hideLoader });
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);

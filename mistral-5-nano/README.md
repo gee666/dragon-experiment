@@ -39,8 +39,8 @@ src/
   materials/               procedural textures (rock, glow, smoke, scales) and dragon materials
   environment/             sun, sky and clouds, air (haze, valley mist), terrain out to the horizon, cliff, vegetation
   dragon/                  body, spines, legs, wings, head, headDetails (eyes, horns); index.js assembles them
-  effects/breath.js        fire and smoke particles, mouth light
-  animation/               action timing, per-frame dragon pose, render loop
+  effects/                 fire breath (flame and smoke particles), firelight, wingbeat dust
+  animation/               idle motion, the actions (keyframe tracks), pose smoothing, per-frame dragon pose, render loop
   ui/                      status line, buttons/keyboard, loader
   lib/                     seeded random, math/noise helpers, geometry and sweep helpers
 ```

@@ -18,6 +18,15 @@ export const fbm=(x,y,z)=>vnoise(x,y,z)*.55+vnoise(x*2.1+5.2,y*2.1,z*2.1)*.28+vn
 export const gauss=(x,c,w)=>{const q=(x-c)/w;return Math.exp(-q*q);};
 export const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 export const smoothstep=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+// Critically damped follow of `target` (stable for any dt). state: { value, velocity }, changed in place; smoothTime is
+// roughly the time to reach the target. Returns the new value.
+export function smoothDamp(state,target,smoothTime,dt){
+  const omega=2/Math.max(1e-4,smoothTime),x=omega*dt,decay=1/(1+x+.48*x*x+.235*x*x*x);
+  const change=state.value-target,temp=(state.velocity+omega*change)*dt;
+  state.velocity=(state.velocity-omega*temp)*decay;
+  state.value=target+(change+temp)*decay;
+  return state.value;
+}
 // Point at s (0..1) on the 2D cubic Bezier p0..p3 (each [x, y]).
 export function bezier2(p0,p1,p2,p3,s){
   const r=1-s,a=r*r*r,b=3*r*r*s,c=3*r*s*s,d=s*s*s;

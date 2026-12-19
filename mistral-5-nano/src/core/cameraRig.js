@@ -1,5 +1,6 @@
 // Mouse-wheel zoom toward the point under the pointer, smoothed over a few frames, plus collision so the
-// orbiting camera never ends up inside the dragon or under the cliff. Orbit dragging stays with OrbitControls.
+// orbiting camera never ends up inside the dragon or under the cliff. Orbit and pan dragging stay with OrbitControls;
+// a pan slides camera and target together, so it skips collision and the view never jumps toward an occluder.
 // Zooming only slides the camera; it never turns it, and the camera stays put once the zoom has settled.
 import * as THREE from 'three';
 import { resetView } from './camera.js';
@@ -13,6 +14,7 @@ const MIN_SURFACE_DISTANCE = .3;     // closest the camera gets to the point bei
 const MOVED_EPSILON = 1e-12;         // squared distance below which the camera counts as not moved
 
 const _ndc = new THREE.Vector2(), _ray = new THREE.Ray(), _offset = new THREE.Vector3(), _forward = new THREE.Vector3();
+const _targetBefore = new THREE.Vector3();
 
 export function createCameraRig({ camera, controls, colliders }) {
   const collision = createCameraCollision(colliders);
@@ -68,7 +70,11 @@ export function createCameraRig({ camera, controls, colliders }) {
     const movedElsewhere = camera.position.distanceToSquared(placed) > MOVED_EPSILON;
     if (movedElsewhere) wanted.copy(camera.position);
     camera.position.copy(wanted);
+    _targetBefore.copy(controls.target);
     controls.update();
+    if (controls.target.distanceToSquared(_targetBefore) > MOVED_EPSILON) {
+      wanted.copy(camera.position); placed.copy(camera.position);
+    }
     if (pendingZoom !== 0) {
       const step = pendingZoom * (1 - Math.exp(-ZOOM_RESPONSE * dt));
       pendingZoom -= step;

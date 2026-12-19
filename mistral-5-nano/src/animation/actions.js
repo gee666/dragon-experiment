@@ -1,18 +1,43 @@
-// The three triggered actions. Each one stores its start time; the animation loop reads them.
-export function createActions(clock, say) {
-  const state={flapStart:-10,fireStart:-10,roarStart:-10};
-  function flap(){state.flapStart=clock.getElapsedTime();say('Wings unfurling');}
-  function fire(){state.fireStart=clock.getElapsedTime();say('Ember breath');}
-  function roar(){state.roarStart=clock.getElapsedTime();state.fireStart=clock.getElapsedTime()+.18;say('A low, rolling roar');}
-  return { state, flap, fire, roar };
-}
+// The three triggered actions. A button or key only records the request; the animation loop starts it on its next
+// frame, stamped with the loop's own animation time. (Start times taken from a separate clock drift away from the
+// loop's time while the page loads or sits in a background tab, and the actions then never play.)
+// A new action takes over from one still running: the old one hands over smoothly instead of being cut off.
+import { smoothstep } from '../lib/math.js';
+import { fireAction } from './fireAction.js';
+import { flapAction } from './flapAction.js';
+import { roarAction } from './roarAction.js';
 
-// Durations and envelopes of the actions at time t.
-export function actionPhase(state, t) {
-  const fireT=t-state.fireStart,fireActive=fireT>=0&&fireT<3.1;
-  const roarT=t-state.roarStart,roaring=roarT>=0&&roarT<1.8;
-  const flapT=t-state.flapStart;let flapA=0,env=0;
-  if(flapT>=0&&flapT<2.8){const p=flapT/2.8;env=Math.sin(p*Math.PI);flapA=Math.sin(p*Math.PI*4)*.6*env;}
-  const lunge=fireActive?Math.min(1,fireT*3)*Math.min(1,(3.1-fireT)*3):0,rear=roaring?Math.sin(Math.min(1,roarT/1.8)*Math.PI):0;
-  return { fireActive, roaring, roarT, flapA, env, lunge, rear };
+const HANDOVER = .45;                 // seconds an interrupted action takes to fade out
+const TAKE_OVER = { rise: .3, fall: .9 };   // how quickly an action takes the head and body from the idle motion
+
+export function createActions(say) {
+  const running = [];
+  let requested = null;
+  const request = action => () => { requested = action; say(action.message); };
+
+  // Called once per frame, first thing, with the loop's animation time.
+  function update(time) {
+    if (requested) {
+      for (const r of running) r.stop = Math.min(r.stop, time);
+      running.push({ action: requested, start: time, stop: Infinity });
+      requested = null;
+    }
+    for (let i = running.length - 1; i >= 0; i--) {
+      const r = running[i];
+      if (time - r.start > r.action.duration || time - r.stop > HANDOVER) running.splice(i, 1);
+    }
+  }
+
+  // Adds the running actions into pose and cues. Returns how much of the head and body they claim (0..1).
+  function apply(pose, cues, time) {
+    let claim = 0;
+    for (const r of running) {
+      const t = time - r.start, weight = r.stop === Infinity ? 1 : 1 - smoothstep(r.stop, r.stop + HANDOVER, time);
+      r.action.sample(pose, cues, t, weight, time);
+      claim = Math.max(claim, weight * smoothstep(0, TAKE_OVER.rise, t) * (1 - smoothstep(r.action.duration - TAKE_OVER.fall, r.action.duration, t)));
+    }
+    return claim;
+  }
+
+  return { flap: request(flapAction), fire: request(fireAction), roar: request(roarAction), update, apply };
 }

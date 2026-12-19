@@ -158,3 +158,11 @@ Before: clicking the buttons changed only the status text; the dragon didn't mov
 
 > First, something is broken: I clicked Breathe fire / Flap wings / Roar, the status text changed each time, but the dragon did NOTHING. The buttons must always work right after loading. Then make the movement feel like a real, heavy, living animal: 1) idle breathing, weight shifts, slow look-around, blinks, tail flicks; 2) fire: inhale and rear back, lunge, thick turbulent white-yellow-to-red jet curling into smoke, lighting the face and rocks; 3) flap: heavy full-wing beats, body dips, membrane fills like a sail, dust blows; 4) roar: rear up, jaw wide, head shake, wings half-open, tail lash. Weight, anticipation, overshoot, no snapping.
 
+Mid-task the user reported two problems: "the page freezes after 10 seconds" and "right-click pan stopped working". I passed both on as plain symptom reports plus "make sure it doesn't regress, and state in your report that you tested X, Y, Z". The model compared against the committed build, found a single root cause (the first click made one pose value invalid, so every frame threw an error, which also killed pan) and confirmed that the committed version was clean. It also found why the buttons did nothing: two different clocks.
+
+After: ![fire](shots/13-anim-after-fire.jpg) ![flap](shots/13-anim-after-flap.jpg) ![roar](shots/13-anim-after-roar.jpg)
+
+A real billowing fire jet lighting the face and wings orange, a deep raised-wing flap, and a head-thrown-back roar with the mouth wide open. Idle motion is non-looping. My own check: 60 fps over a minute of back-to-back actions, no console errors, and pan, orbit and zoom work before and after actions and after reset. Model-reported weaknesses: the first metre of flame is a smooth tube, the legs can't bend so the rear is mostly neck, and the wings swing as rigid pieces.
+
+Coordinator side note: I added right-drag pan myself at the user's request (camera.js, cameraRig.js, hint text).
+

@@ -2,7 +2,7 @@
 // The cross-section is an ellipse per ring, shaped by the anatomy relief (muscles, ribs, folds) and welded
 // smoothly around the roots of the legs and wings (bodyJoints.js). Rebuilt every frame by the animation.
 import * as THREE from 'three';
-import { TAU, V3, gauss, spline1, keyed } from '../lib/math.js';
+import { TAU, V3, gauss, spline1, keyed, smoothstep } from '../lib/math.js';
 import { sweep, frames } from '../lib/sweep.js';
 import { anatomyRelief } from './bodyAnatomy.js';
 import { createJoints } from './bodyJoints.js';
@@ -29,6 +29,8 @@ const RING_SPACING=[[0,.055],[3,.07],[7,.08],[10.2,.065],[11.3,.032],[16.06,.03]
 const SPACING_STEPS=4000;
 const UP=V3(0,1,0);
 const BREATH_CENTRE=13.6,BREATH_WIDTH=1.1;
+// Tensed neck muscles thicken the neck between these spine parameters (eased in and out), by `swell` at full tension.
+const NECK_TENSION={rise:[14.6,15.4],fall:[17,17.8],swell:.07};
 const TIP_ROUNDING=4;                   // rings over which the tail tip closes
 const SHAPE_POWER=[.86,.92];            // flattening of the ellipse's sides and of its top and bottom
 const BELLY_FLATTEN=.94;                // the underside is a little flatter than the back
@@ -107,10 +109,13 @@ export function createBody(dragon) {
   const mound=spineMounds();
   // Live control points; the animation moves these, then calls bodyPath() + body.userData.build().
   const ctrlNow=bodyCtrl.map(c=>V3(c[0],c[1],c[2]));
-  function bodyPath(breath=0){
+  // breath: chest and belly swell (fraction of their size); tension: 0..1, neck muscles bunched.
+  function bodyPath(breath=0,tension=0){
     const curve=new THREE.CatmullRomCurve3(ctrlNow,false,'centripetal'),pts=[];
+    const { rise, fall, swell }=NECK_TENSION;
     for(let i=0;i<RINGS;i++){
-      const tp=curve.getUtoTmapping(ringU[i]),ti=tp*(NC-1),chest=1+breath*gauss(ti,BREATH_CENTRE,BREATH_WIDTH),tip=Math.min(1,Math.sqrt(i/TIP_ROUNDING));
+      const tp=curve.getUtoTmapping(ringU[i]),ti=tp*(NC-1),tip=Math.min(1,Math.sqrt(i/TIP_ROUNDING));
+      const chest=1+breath*gauss(ti,BREATH_CENTRE,BREATH_WIDTH)+tension*swell*smoothstep(rise[0],rise[1],ti)*(1-smoothstep(fall[0],fall[1],ti));
       ringT[i]=ti;ringW[i]=spline1(bodyW,ti)*chest*tip;ringH[i]=spline1(bodyH,ti)*chest*tip;pts.push(curve.getPoint(tp));
     }
     return pts;

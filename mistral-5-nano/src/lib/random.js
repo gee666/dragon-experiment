@@ -15,3 +15,5 @@ export function seededRandom(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// A number in [lo, hi) drawn from the sequence `next` (one of the private sequences above).
+export const randomBetween = (next, [lo, hi]) => lo + (hi - lo) * next();

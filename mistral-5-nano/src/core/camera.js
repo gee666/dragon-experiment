@@ -18,7 +18,9 @@ export function createControls(camera, renderer) {
   controls.target.copy(homeTarget);
   controls.enableDamping = true;
   controls.dampingFactor = 0.055;
-  controls.enablePan = false;
+  controls.enablePan = true;
+  controls.screenSpacePanning = true;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.minDistance = MIN_ORBIT_RADIUS;
   controls.maxDistance = MAX_ORBIT_RADIUS;
   controls.minPolarAngle = 0.25;
