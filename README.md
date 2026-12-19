@@ -2,7 +2,7 @@
 
 [Open the gallery on GitHub Pages](https://gee666.github.io/dragon-experiment/)
 
-Three models were asked to build a dragon in Three.js. The gallery includes both Qwen attempts so you can compare them side by side in separate tabs.
+Four models were asked to build a dragon in Three.js. The gallery includes both Qwen attempts so you can compare them side by side in separate tabs.
 
 | Model | Live scene |
 | --- | --- |
@@ -10,6 +10,7 @@ Three models were asked to build a dragon in Three.js. The gallery includes both
 | GPT 6.3 Astra | [Astra · Over the Turquoise Sea](https://gee666.github.io/dragon-experiment/gpt6-3-astra/) |
 | Qwen4 35B A3B | [First attempt](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b-first/) |
 | Qwen4 35B A3B | [After 24 hours of improvements](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b/) |
+| Mistral 5 Nano | [Emberwing · First attempt](https://gee666.github.io/dragon-experiment/mistral-5-nano-first/) |
 
 ## Astra controls
 
