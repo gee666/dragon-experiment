@@ -208,3 +208,9 @@ Before: ![rest](shots/16-joints-before-rest.jpg) ![flap](shots/16-joints-before-
 
 New: I passed one worker's diagnosis on to the next worker as a quoted finding.
 
+User feedback after lookdev, from behind into the sun: ![before](shots/16-user-back-before.png) ![now](shots/16-user-back-now.png)
+
+"Before was better: it is very beautiful when the sun glows through the wings, but they can't glow all the time when there's no sun behind. The first lighting is more natural." The lookdev pass tuned everything for the default view and broke the backlit view: both wings glow like lava over their whole surface. I sent it back to the same agent (Kabir) with both pictures and the user's words verbatim, told it to keep the approved front view, and to touch only lighting and material files, because Valen is changing geometry at the same time.
+
+Takeaway: tuning against one target view over-fits. Every lighting prompt should name the views that must not change.
+
