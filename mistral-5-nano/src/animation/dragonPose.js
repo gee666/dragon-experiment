@@ -16,9 +16,9 @@ export function poseDragon(d, t, { fireActive, roaring, roarT, flapA, env, lunge
   d.head.rotation.set(.34+.03*Math.sin(t*.8)-.12*lunge-.45*rear,.3+.07*Math.sin(t*.45)-.12*lunge,.03*Math.sin(t*.37)+(roaring?.04*Math.sin(roarT*11):0));
   d.placeHead(pts[pts.length-1]);
   const jawOpen=fireActive?.42+.05*Math.sin(t*18):roaring?.55*rear+.05*Math.sin(roarT*20):.02+.015*Math.sin(t*1.7);
-  d.jaw.rotation.x=lerp(d.jaw.rotation.x,jawOpen,.2);
+  d.jaw.rotation.x=lerp(d.jaw.rotation.x,jawOpen,.2);d.updateHead();
   const bp=t%5.3,blink=bp<.22?Math.sin(bp/.22*Math.PI):0;
-  for(const l of d.lids){l.upperLid.rotation.x=.12+blink*.95;l.lowerLid.rotation.x=-blink*.35;}
+  d.blinkEyes(blink);
   for(const w of d.wingParts)w.wing.rotation.set(-.08*env,w.s*(.03+.03*Math.sin(t*.9)-.3*env),w.s*(-.06+flapA+.025*Math.sin(t*1.1)+.08*rear));
   d.updateWingMembranes();
 }

@@ -28,3 +28,15 @@ One subagent split the file into a Vite project (`src/` with core, materials, en
 
 Side note from the user: the lazy prompt made the model change the design on its own (biped to quadruped, new face). It takes direction, but it also makes its own artistic calls when the prompt leaves room.
 
+## 03 Head (medium-lazy, with a screenshot)
+
+Before: ![before](shots/02-restructured-closeup.jpg)
+
+> Your task: refine the dragon's HEAD only. Add much more detail and make it more realistic, like a creature from a high-end film or AAA game. Smooth out any hard seams where shapes meet. Keep the overall dragon design. Here is a close-up of how it looks now: (screenshot path). Look at it. Check your work in the browser with close-up screenshots of the head from the front, the side and 3/4 views, and during the fire and roar animations.
+
+After: ![3/4](shots/03-head-3q.jpg) ![front](shots/03-head-front.jpg)
+
+The model did a lot (10 new files, brow ridges, wrapped eyelids, mouth webs, horn sockets, neck-to-skull blend) and listed its weak spots accurately. On screen the change is modest at normal viewing distance: the silhouette is more sculpted, but the teeth still read as an evenly spaced white comb, and the face scales are uniform. The work is real, but most of it is too small to see. Also, the camera won't zoom close enough to inspect the head.
+
+Takeaway: "add much more detail" makes it add a lot of micro-detail that doesn't show at viewing distance. Prompts need to name the visible, big-picture problems.
+

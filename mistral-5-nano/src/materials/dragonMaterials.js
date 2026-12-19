@@ -11,10 +11,11 @@ export function createDragonMaterials(renderer) {
   const bodySkin=skinMaterial(bodyMaps),limbSkin=skinMaterial(limbMaps);
   const mouthMat=new THREE.MeshPhysicalMaterial({color:0x5b1d1a,roughness:.38,clearcoat:.5,side:THREE.DoubleSide});
   const tongueMat=new THREE.MeshPhysicalMaterial({color:0x7d3330,roughness:.35,clearcoat:.6});
-  const throatMat=new THREE.MeshBasicMaterial({color:0x0d0303});
+  const throatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.BackSide});
+  const mouthLiningMat=new THREE.MeshPhysicalMaterial({color:0x4a1715,roughness:.42,clearcoat:.4,side:THREE.BackSide});
   const hornMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,metalness:0,clearcoat:.2,clearcoatRoughness:.45});
   const clawMat=new THREE.MeshPhysicalMaterial({color:0x17130f,roughness:.25,clearcoat:.8,clearcoatRoughness:.2});
-  const toothMat=new THREE.MeshPhysicalMaterial({color:0xd9cdaa,roughness:.32,clearcoat:.5});
+  const toothMat=new THREE.MeshPhysicalMaterial({color:0xe6dcc0,vertexColors:true,roughness:.32,clearcoat:.5});
   const nostrilMat=new THREE.MeshStandardMaterial({color:0x080605,roughness:.9});
 
   const eyeTexture=canvasTexture(renderer,256,(ctx,s)=>{
@@ -54,5 +55,5 @@ export function createDragonMaterials(renderer) {
         #include <opaque_fragment>`);
   };
 
-  return { bodySkin, limbSkin, mouthMat, tongueMat, throatMat, hornMat, clawMat, toothMat, nostrilMat, eyeMat, membraneMat, membraneUniforms };
+  return { bodySkin, limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, nostrilMat, eyeMat, membraneMat, membraneUniforms };
 }
