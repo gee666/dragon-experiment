@@ -1,5 +1,6 @@
 // Eye material: a fiery slit-pupil iris that glows faintly, seen through a glossy clear coat. The iris is
-// drawn with a parallax offset, as if it sat deep behind the cornea, so the eye looks deep from any angle.
+// drawn with a parallax offset, as if it sat deep behind the cornea, so the eye looks deep from any angle. The top
+// of the eye lies in the shadow of the brow.
 import * as THREE from 'three';
 import { random } from '../lib/random.js';
 import { TAU, hash3 } from '../lib/math.js';
@@ -15,6 +16,7 @@ const LIMBUS = { start: .76, color: 'rgba(4,1,0,.85)' };
 const IRIS_GLOW = .45;
 const EYE_REFLECTION = .8;              // strength of the environment in the clear coat: catchlights
 const IRIS_DEPTH = .28;                  // how deep the iris sits behind the cornea, in eye radii
+const BROW_SHADOW = { amount: .4, from: .1, to: .85 };   // the brow shades the top of the eye (eye-local height)
 
 function paintIris(ctx, s) {
   const c = s / 2, g = ctx.createRadialGradient(c, c, 0, c, c, c);
@@ -58,8 +60,10 @@ function addIrisParallax(shader) {
     .replace('#include <map_fragment>', `
       vec3 irisRay = normalize(vIrisPos - vIrisCamera);
       vec2 irisUv = vIrisPos.xy * .5 + .5 + irisRay.xy / max(.35, abs(irisRay.z)) * ${IRIS_DEPTH.toFixed(3)} * .5 * smoothstep(.2, .8, vIrisPos.z);
-      diffuseColor *= texture2D(map, irisUv);`)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, irisUv).rgb;');
+      float browShade = 1. - ${BROW_SHADOW.amount.toFixed(3)} * smoothstep(${BROW_SHADOW.from.toFixed(3)}, ${BROW_SHADOW.to.toFixed(3)}, vIrisPos.y);
+      diffuseColor *= texture2D(map, irisUv);
+      diffuseColor.rgb *= browShade;`)
+    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= texture2D(emissiveMap, irisUv).rgb * browShade;');
 }
 
 export function createEyeMaterial(renderer, environment) {

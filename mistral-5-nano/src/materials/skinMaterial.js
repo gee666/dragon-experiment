@@ -7,7 +7,8 @@ import * as THREE from 'three';
 const MAX_SLOPE = 3;                    // steepest relief, height per unit across the skin
 const LOOK = { metalness: 0, clearcoat: .06, clearcoatRoughness: .55, specularIntensity: .9, specularColor: 0xfff0dc };
 
-const BUMP = /* glsl */`
+// Replaces three.js's bump mapping chunk (bumpmap_pars_fragment); shared with the horn material.
+export const WORLD_SCALE_BUMP = /* glsl */`
 uniform sampler2D bumpMap;
 uniform float bumpScale;
 // Height change per screen pixel, from the height slope across the texture (central differences, one texel apart or
@@ -33,13 +34,14 @@ vec3 perturbNormalArb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirec
 }
 `;
 
-// maps: { color, surface } from makeScaleField; reliefDepth: world height of a full-range bump value.
-export function createSkinMaterial(maps, reliefDepth) {
+// maps: { color, surface } from makeScaleField; reliefDepth: world height of a full-range bump value;
+// look: overrides of the default finish (clear coat, specular) for drier or glossier skins.
+export function createSkinMaterial(maps, reliefDepth, look = {}) {
   const material = new THREE.MeshPhysicalMaterial({
-    ...LOOK, map: maps.color, bumpMap: maps.surface, bumpScale: reliefDepth, roughnessMap: maps.surface, roughness: 1, vertexColors: true,
+    ...LOOK, ...look, map: maps.color, bumpMap: maps.surface, bumpScale: reliefDepth, roughnessMap: maps.surface, roughness: 1, vertexColors: true,
   });
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <bumpmap_pars_fragment>', BUMP);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <bumpmap_pars_fragment>', WORLD_SCALE_BUMP);
   };
   return material;
 }

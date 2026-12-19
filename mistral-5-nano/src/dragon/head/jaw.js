@@ -6,6 +6,7 @@ import { sweep, curvePts } from '../../lib/sweep.js';
 import { makeHeadSurface, ringT, foldedAngle } from './surface.js';
 import { scuteKnobs, knobFeatures, JAW_SCUTE_ROWS } from './scutes.js';
 import { UPPER_FANG_Z, LOWER_FANG_Z } from './dentition.js';
+import { mouthShade, lipSeam } from './mouthShade.js';
 
 export const JAW_PIVOT = [0, -.045, -.07];   // hinge position inside the skull
 const JAW_Z0 = -.1, JAW_Z1 = 1.33;
@@ -43,6 +44,10 @@ const TONGUE_PATH = [[0,-.012,.08],[0,-.006,.4],[0,-.01,.72],[0,-.006,.95]];
 const TONGUE_WIDTH = [[0,.1],[.5,.092],[.85,.058],[1,.006]];
 const TONGUE_THICKNESS = [[0,.026],[.6,.02],[1,.005]];
 const BELLY_PALE = .22;              // the underside of the jaw is paler, like a reptile's throat
+// Inside the mouth (mouthShade.js): dark from the mouth corner to here along the jaw, gums round the tooth row, and
+// the floor darker under the tongue. The tongue darkens towards its root and on its underside.
+const MOUTH_BACK_T = [.12, .62], GUM_SHADE_SPREAD = .1, UNDER_TONGUE = [.15, .5];
+const TONGUE_BACK = [0, .7], TONGUE_UNDERSIDE = .6;
 
 const mouthAmount = t => smoothstep(MOUTH_T[0], MOUTH_T[1], t) * (1 - smoothstep(MOUTH_T[2], MOUTH_T[3], t));
 const isMouthFloor = (t, a) => foldedAngle(a) < JAW_MOUTH_ANGLE && mouthAmount(t) > .5;
@@ -81,7 +86,18 @@ function jawTint(t0, a) {
   const t = ringT(t0), c = Math.cos(a), disp = jawSurface.evaluate(t, a)[3];
   const cavity = clamp(1 + 3.5 * disp, .62, 1.18), belly = clamp(-c - .3, 0, 1) * BELLY_PALE;
   const m = (.92 + .12 * fbm(c * 2 + 4, Math.sin(a) * 2, t * 5)) * cavity;
-  return [m * (1 + belly), m * (1 + belly * .85), m * (1 + belly * .55)];
+  const skin = [m * (1 + belly), m * (1 + belly * .85), m * (1 + belly * .55)];
+  const phi = foldedAngle(a), open = smoothstep(.5, .7, mouthAmount(t)), inside = smoothstep(JAW_MOUTH_ANGLE, JAW_MOUTH_ANGLE - .08, phi) * open;
+  const seam = lerp(1, lipSeam(JAW_MOUTH_ANGLE - phi), open);
+  if (inside <= 0) return skin.map(v => v * seam);
+  const back = 1 - smoothstep(MOUTH_BACK_T[0], MOUTH_BACK_T[1], t);
+  const mouth = mouthShade(back * back, gauss(phi, GUM_ANGLE, GUM_SHADE_SPREAD), 1 - smoothstep(UNDER_TONGUE[0], UNDER_TONGUE[1], phi));
+  return mouth.map((v, k) => lerp(skin[k], v, inside) * seam);
+}
+
+function tongueTint(t, a) {
+  const back = 1 - smoothstep(TONGUE_BACK[0], TONGUE_BACK[1], t);
+  return mouthShade(back * back, 0, TONGUE_UNDERSIDE * smoothstep(.2, -.4, Math.cos(a)));
 }
 
 export function createJaw(head, M) {
@@ -94,7 +110,7 @@ export function createJaw(head, M) {
     mouth: (t0, a) => isMouthFloor(ringT(t0), a),
   });
   sweep(jaw, {
-    pts: curvePts(TONGUE_PATH, 39), radial: 24, material: M.tongueMat,
+    pts: curvePts(TONGUE_PATH, 39), radial: 24, material: M.tongueMat, tint: tongueTint,
     shape: (i, t, a) => {
       const s = Math.sin(a), c = Math.cos(a), groove = 1 - .35 * gauss(foldedAngle(a), 0, .25);
       return [s * keyed(TONGUE_WIDTH, t), c * keyed(TONGUE_THICKNESS, t) * (c > 0 ? groove : .6)];

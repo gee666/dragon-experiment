@@ -18,7 +18,7 @@ export function createSpines(dragon, M, { body, spineLayout }) {
   }));
   const meshes = Array.from({ length: VARIANTS }, (_, v) => {
     const members = spines.filter(s => s.variant === v);
-    const mesh = new THREE.InstancedMesh(createSpineBlade(v), M.hornMat, Math.max(1, members.length));
+    const mesh = new THREE.InstancedMesh(createSpineBlade(v), M.keratinMat, Math.max(1, members.length));
     mesh.count = members.length; mesh.castShadow = mesh.receiveShadow = true; dragon.add(mesh);
     members.forEach((s, slot) => { s.mesh = mesh; s.slot = slot; });
     return mesh;

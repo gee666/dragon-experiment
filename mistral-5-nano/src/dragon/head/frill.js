@@ -1,6 +1,6 @@
 // Cheek frill: broad, back-curved spines fanning out behind the jaw hinge from a raised cheek crest,
 // joined by webs of skin with a scalloped free edge, plus one spine on each side of the lower jaw.
-// The spines are rooted inside the head like the horns, and their roots take on the skin colour.
+// The spines are rooted inside the head like the horns and made of the same keratin.
 import * as THREE from 'three';
 import { lerp, V3 } from '../../lib/math.js';
 import { curvePts } from '../../lib/sweep.js';
@@ -15,8 +15,7 @@ const SPINES = [
 ];
 const JAW_SPINE = { path: [[.2,-.15,.05],[.29,-.21,-.08],[.35,-.28,-.2],[.37,-.34,-.3]], radius: .045 };
 const SPINE_FLAT = .45;                  // blades are thin across the fan and wide within it
-const ROOT_TINT = [.06, .05, .03], TIP_TINT = [.24, .19, .13];
-const spineTint = t => { const k = Math.pow(t, 2); return ROOT_TINT.map((c, n) => lerp(c, TIP_TINT[n], k)); };
+const SPINE_MATURITY = .7;              // frill spines are younger horn than the main horns: their tips stay browner
 
 const WEB_ROWS = 16, WEB_COLUMNS = 10, WEB_SAMPLES = 40;
 const WEB_REACH = [.9, .66];            // how far up the spines the web reaches: at a spine, and midway between two
@@ -51,10 +50,10 @@ export function createFrill(head, jaw, M) {
   for (const side of [-1, 1]) {
     const mirror = path => path.map(([x, y, z]) => [x * side, y, z]);
     const lines = SPINES.map(s => {
-      horn(head, mirror(s.path), { radius: s.radius, flat: SPINE_FLAT, rings: false, tint: spineTint }, M.hornMat);
+      horn(head, mirror(s.path), { radius: s.radius, flat: SPINE_FLAT, rings: false, maturity: SPINE_MATURITY }, M.keratinMat);
       return spineLine(mirror(s.path));
     });
     for (let k = 0; k < lines.length - 1; k++) web(head, lines[k], lines[k + 1], M.membraneMat);
-    horn(jaw, mirror(JAW_SPINE.path), { radius: JAW_SPINE.radius, flat: SPINE_FLAT, rings: false, tint: spineTint }, M.hornMat);
+    horn(jaw, mirror(JAW_SPINE.path), { radius: JAW_SPINE.radius, flat: SPINE_FLAT, rings: false, maturity: SPINE_MATURITY }, M.keratinMat);
   }
 }

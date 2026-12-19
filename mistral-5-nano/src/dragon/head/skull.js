@@ -5,7 +5,8 @@
 import { lerp, clamp, V3, fbm, keyed, gauss, bezier2, smoothstep, TAU } from '../../lib/math.js';
 import { sweep } from '../../lib/sweep.js';
 import { makeHeadSurface, ringT, foldedAngle } from './surface.js';
-import { eyeSocketScale } from './eyeSocket.js';
+import { eyeSocketScale, EYE_POSITION } from './eyeSocket.js';
+import { mouthShade, lipSeam } from './mouthShade.js';
 import { scuteKnobs, knobFeatures, SKULL_SCUTE_ROWS } from './scutes.js';
 import { nostrilFeatures, NOSTRIL_BOSS } from './nostril.js';
 import { LOWER_FANG_Z } from './dentition.js';
@@ -35,6 +36,11 @@ const PALATE_RUGAE = .004, PALATE_RUGAE_FREQ = 70;
 const FANG_NOTCH = { radius: .022, amount: -.02 };
 const SNOUT_PINCH = { width: .03, radius: .035 };   // the snout narrows where the lower fang passes it
 const NAPE_SHADE = .22, NAPE_SHADE_T = [.07, .24];  // back of the head darkens towards the neck tone
+// The heavy brow shades the top of the eye socket; the whole socket is a little darker.
+const BROW_SHADE = { amount: .5, reach: [.085, .16], lift: [-.02, .05] };
+const SOCKET_SHADE = { amount: .2, reach: [.08, .13] };
+// Inside the mouth (mouthShade.js): dark from the mouth corner to here along the skull, gums round the tooth row.
+const MOUTH_BACK_T = [.4, .76], GUM_SHADE_SPREAD = .1, MIDLINE_ANGLE = 2.65;
 
 const SKULL_FEATURES = [
   // Heavy brow overhanging the eye, the socket rim under it and a bony knob at its back corner.
@@ -106,13 +112,26 @@ export const skullSurface = makeHeadSurface({
   ...SKULL_SURFACE, features: [...SKULL_FEATURES, ...knobFeatures(skullKnobs), ...nostrilFeatures(baseSkull)],
 });
 
-// Darker in grooves and sockets, lighter on ridges; darker towards the neck.
+// Shade of the brow over the eye socket at a skull point (1 = none).
+function eyeShade(x, y, z) {
+  const d = Math.hypot(Math.abs(x) - EYE_POSITION[0], y - EYE_POSITION[1], z - EYE_POSITION[2]);
+  const brow = (1 - smoothstep(BROW_SHADE.reach[0], BROW_SHADE.reach[1], d)) * smoothstep(BROW_SHADE.lift[0], BROW_SHADE.lift[1], y - EYE_POSITION[1]);
+  return (1 - BROW_SHADE.amount * brow) * (1 - SOCKET_SHADE.amount * (1 - smoothstep(SOCKET_SHADE.reach[0], SOCKET_SHADE.reach[1], d)));
+}
+
+// Darker in grooves and sockets, lighter on ridges; darker towards the neck and under the brow. Inside the mouth,
+// the mouth shading takes over just past the lip edge.
 function skullTint(t0, a) {
-  const t = ringT(t0), c = Math.cos(a), disp = skullSurface.evaluate(t, a)[3];
+  const t = ringT(t0), c = Math.cos(a), [x, y, z, disp] = skullSurface.evaluate(t, a);
   const cavity = clamp(1 + 3.5 * disp, .62, 1.18);
   const nape = 1 - NAPE_SHADE * clamp((NAPE_SHADE_T[1] - t) / (NAPE_SHADE_T[1] - NAPE_SHADE_T[0]), 0, 1);
-  const m = (.92 + .12 * fbm(c * 2, Math.sin(a) * 2, t * 5)) * cavity * nape;
-  return [m, m, m];
+  const m = (.92 + .12 * fbm(c * 2, Math.sin(a) * 2, t * 5)) * cavity * nape * eyeShade(x, y, z);
+  const phi = foldedAngle(a), open = smoothstep(.5, .7, mouthAmount(t)), inside = smoothstep(PALATE_ANGLE, PALATE_ANGLE + .08, phi) * open;
+  const seam = lerp(1, lipSeam(phi - PALATE_ANGLE), open);
+  if (inside <= 0) return [m * seam, m * seam, m * seam];
+  const back = 1 - smoothstep(MOUTH_BACK_T[0], MOUTH_BACK_T[1], t);
+  const mouth = mouthShade(back * back, gauss(phi, GUM_ANGLE, GUM_SHADE_SPREAD), smoothstep(MIDLINE_ANGLE, Math.PI, phi));
+  return mouth.map(v => lerp(m, v, inside) * seam);
 }
 
 export function createSkull(head, M) {

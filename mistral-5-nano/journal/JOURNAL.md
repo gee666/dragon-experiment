@@ -174,3 +174,7 @@ Before: ![face](shots/14-face2-before.jpg) ![roar](shots/13-anim-after-roar.jpg)
 
 > 1) horns, cheek spikes and spines look like smooth grey-blue plastic; want layered keratin, ivory to dark brown, growth ridges, grain, chips; 2) snout plates look like soft black rubber with the same wet highlight everywhere; want dry, hard, bony, crisp edges, pits, dust; 3) the head reads pure black while the neck is bronze-green; share the scheme; 4) the roar mouth is a flat bright pink toy hole; want dark, wet, deep red-purple, gums, textured tongue; 5) keep the eye, but seat it with a wet rim and brow shadow. Plus a standing regression check: buttons, orbit, pan, zoom.
 
+After: ![close](shots/14-face2-after-close.jpg) ![roar](shots/14-face2-after-roar.jpg)
+
+The horns became brown keratin, the face plates are drier with bevelled edges, the head is olive instead of black, and the mouth is dark red. It found a real bug: the throat shader never compiled, which caused the pink hole. The visible change is smaller than in round 1. Material-only prompts give diminishing returns at viewing distance. The teeth now read as bright white thorns.
+
