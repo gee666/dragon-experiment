@@ -710,7 +710,7 @@ sun.position.set(-775,1150,885);sun.lookAt(0,0,0);sun.updateMatrixWorld();
 sun.layers.set(1);
 const atlas=new T.WebGLRenderTarget(3072,3072,{depthTexture:new T.DepthTexture(3072,3072,T.UnsignedIntType)});
 const keyMatrix=new T.Matrix4().multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse);
-U.lightVP={value:keyMatrix};U.depthMap={value:null};
+U.lightVP={value:keyMatrix};U.depthMap={value:null};U.caster={value:atlas.texture};
 const actors=[];
 const flight=`
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -742,6 +742,66 @@ attribute vec3 vaneData;
 varying vec3 vane;
 varying vec3 vColor,vN,world,pos;
 flat varying float shine;
+// The elbow leads the recovering hand. Integrating the rotated links
+// keeps the long bones inextensible through the stroke.
+float joint(float s,float pivot,float smoothing){
+ float d=s-pivot;
+ return .5*(d+sqrt(d*d+smoothing*smoothing));
+}
+vec3 flap(vec3 p,float side){
+ float phase=beat+.094*side*sin(.76*clock);
+ float drive=sin(phase-.26),fold=smoothstep(.02,.98,-drive);
+ // The distal phalanges spread on the power stroke. Their hinge line is
+ // staggered across the hand; the skin and its vessels inherit the bend.
+ float digit=smoothstep(-550.,-177.,p.y);
+ float knuckle=608.+119.*sin(3.14159*digit)+59.*digit;
+ float lever=joint(p.x-knuckle,0.,16.);
+ float curl=(.197*fold-.102*drive)*(.91-1.8*digit);
+ p.xy+=vec2(cos(curl)-1.,sin(curl))*lever;
+ p.z+=lever*.081*sin(phase-1.09-digit*.79);
+ float s=-p.y,span=clamp(s/590.,0.,1.);
+ float humerus=1.34-.49*cos(phase+.32)-.246*fold;
+ float radius=1.13-.708*cos(phase-.11)-.19*fold;
+ float hand=1.39-.91*cos(phase-.52)+.261*fold;
+ float tip=1.54-.91*cos(phase-.988)+.24*fold;
+ float e=joint(s,147.,22.),w=joint(s,327.,21.),k=joint(s,465.,33.);
+ vec2 arm=rot(-humerus)*vec2(e-s,0.)+rot(-radius)*vec2(w-e,0.)+
+          rot(-hand)*vec2(k-w,0.)+rot(-tip)*vec2(-k,0.);
+ float angle=mix(humerus,radius,smoothstep(111.,179.,s));
+ angle=mix(angle,hand,smoothstep(291.,358.,s));
+ angle=mix(angle,tip,smoothstep(412.,516.,s));
+ float trailing=smoothstep(487.,986.,p.x);
+ float chord=clamp((p.x-421.-.66*max(0.,s-361.))/530.,0.,1.);
+ float load=sin(phase-.62-.58*span);
+ float lag=trailing*(41.-117.*load+17.*fold);
+ float airfoil=sin(chord*3.14)*(-41.-22.*drive);
+ // Delay the trailing edge and twist the fingers into the oncoming air.
+ float twist=trailing*.33*sin(phase-.56);
+ float flutter=trailing*(5.*sin(7.*clock-s*.034)+2.4*sin(12.*clock-s*.062+p.x*.018));
+ float pitch=lag+airfoil+flutter;
+  // Rotate thickness locally. The broad web takes its angle across a
+  // longer span, keeping adjacent fingers from crossing at the knuckles.
+  float plane=mix(humerus,radius,smoothstep(18.,255.,s));
+  plane=mix(plane,hand,smoothstep(186.,470.,s));
+  plane=mix(plane,tip,smoothstep(355.,644.,s));
+  arm+=rot(-angle)*vec2(0.,p.z);
+  arm+=rot(twist-plane)*vec2(-trailing*(33.+31.*drive),pitch);
+  // Unfurl the distal flight surface and let the trailing hand fall
+  // behind the wrist once the lift stroke runs out.
+  arm.y+=span*(85.+47.*drive-57.*fold)+trailing*33.;
+  arm.x+=trailing*27.*sin(phase-.91);
+ float reach=smoothstep(8.,314.,s);
+ float elbow=smoothstep(5.,138.,s)*(1.-smoothstep(169.,329.,s));
+ p.x+=elbow*(26.*fold-13.*drive)-reach*(5.+33.*drive-34.*fold);
+ p.x-=trailing*(48.*fold+31.*sin(phase-1.14));
+ float root=(1.-smoothstep(2.,129.,s))*smoothstep(387.,529.,p.x)*(1.-smoothstep(553.,674.,p.x));
+ p.y=mix(550.+arm.x,596.+arm.x*.37,root);
+ float spanZ=mix(51.+arm.y,26.+arm.y*.31,root);
+ float inner=12.+83.*smoothstep(555.,775.,p.x);
+ float overlap=spanZ-inner;
+ p.z=side*(inner+.5*(overlap+sqrt(overlap*overlap+169.)));
+ return p;
+}
 void main(){
  vec3 p=position,N=normal;
  vane=vaneData;
@@ -752,7 +812,7 @@ void main(){
  }
  if(part==6.){
   // Neck frills tense outward on inhalation and trail the head turn.
-  float frill=smoothstep(283.,341.,p.x)*smoothstep(316.,375.,p.y);
+  float frill=smoothstep(267.,341.,p.x)*smoothstep(316.,375.,p.y);
   p.z+=sign(p.z)*frill*(16.*gape()+4.*sin(clock*3.1-p.y*.061));
   p.y+=frill*(4.6*sin(beat-.049*p.x)+.08*(p.y-376.)*gape());
  }
@@ -770,43 +830,11 @@ void main(){
   N=cos(angle)*N-sin(angle)*cross(axis,N)+(1.-cos(angle))*dot(axis,N)*axis;
  }
  if(abs(part)==1.){
-  float s=-p.y*.93,span=clamp(s/586.,0.,1.);
-  // Extension on the power stroke, bent elbow and folded wrist on recovery.
-  float phase=beat+.087*part*sin(clock*1.53);
-  float recover=.5-.5*sin(phase);
-  float shoulder=1.26-.59*cos(phase+.2);
-  float elbow=1.024-.735*cos(phase-.19);
-  float wrist=1.28-.77*cos(phase-.64)+.27*recover;
-  float tip=1.46-1.04*cos(phase-1.03)+.22*recover;
-  // Smooth transitions between the four span segments.
-  float v1=s-143.,v2=s-317.,v3=s-462.;
-  float f1=.5*(v1+sqrt(v1*v1+490.));
-  float f2=.5*(v2+sqrt(v2*v2+676.));
-  float f3=.5*(v3+sqrt(v3*v3+1100.));
-  vec2 axis=rot(-shoulder)*vec2(f1-s,0.)+rot(-elbow)*vec2(f2-f1,0.)
-           +rot(-wrist)*vec2(f3-f2,0.)+rot(-tip)*vec2(-f3,0.);
-  float a=mix(shoulder,elbow,smoothstep(116.,170.,s));
-  a=mix(a,wrist,smoothstep(288.,347.,s));
-  a=mix(a,tip,smoothstep(415.,509.,s));
-  float chord=clamp((p.x-408.-max(0.,s-325.)*1.17)/472.,0.,1.14);
-  float pressure=sin(phase-.35-span*.51);
-  float lag=chord*smoothstep(5.,223.,p.x-360.);
-  // The web lags the digit bones, then cups on the upward return.
-  float bend=lag*(29.-96.*pressure+17.*cos(phase-1.4));
-  float camber=sin(chord*3.14)*(-37.-18.*pressure);
-  float ripple=lag*(4.*sin(clock*7.-.033*s)+1.6*sin(clock*10.-.083*s));
-  vec2 yz=axis+rot(-a)*vec2(0.,p.z+camber+bend+ripple);
-  // Pin the medial edge of the patagium inside the moving rib cage.
-  float root=(1.-smoothstep(3.,113.,s))*smoothstep(372.,482.,p.x)*(1.-smoothstep(548.,676.,p.x));
-  p.y=mix(555.+yz.x,594.+yz.x*.44,root);
-  float spanZ=mix(47.+yz.y,29.+yz.y*.35,root);
-  // Keep separation at the free edge without flattening the cross section.
-  float inner=9.+64.*smoothstep(535.,705.,p.x);
-  float overlap=spanZ-inner;
-  p.z=part*(inner+.5*(overlap+sqrt(overlap*overlap+256.)));
-  p.x-=s*(.145+.194*sin(phase-.62));
-  p.x-=lag*63.*recover;
-  N.yz=rot(-a)*N.yz;N.z*=part;
+  vec3 a=normalize(cross(N,abs(N.z)>.92?vec3(0.,1.,0.):vec3(0.,0.,1.)));
+  vec3 b=cross(N,a);
+  vec3 q=flap(p,part);
+  N=normalize(cross(flap(p+.64*a,part)-q,flap(p+.64*b,part)-q))*part;
+  p=q;
  }else if(part==0.||abs(part)==2.||abs(part)==4.){
   // The brush field supplies continuous weights from pelvis to knee.
   float leg=part==0.?(metal==10.?clamp(vane.z,0.,1.):0.):1.;
@@ -814,9 +842,9 @@ void main(){
   float limb=sign(p.z)*(hind?4.:2.);
   vec2 farOffset=limb<0.?(hind?vec2(43.,-21.):vec2(-36.,12.)):vec2(0.);
   vec2 anchor=hind?vec2(550.,618.):vec2(348.,573.);
-  vec2 joint=hind?vec2(516.,676.)+farOffset*.43:vec2(395.,637.)+farOffset*.6;
-  vec2 heel=vec2(659.,700.)+farOffset;
-  vec2 palm=(hind?vec2(671.,773.):vec2(291.,700.))+farOffset;
+  vec2 joint=hind?vec2(511.,679.)+farOffset*.43:vec2(401.,643.)+farOffset*.6;
+  vec2 heel=vec2(658.,692.)+farOffset;
+  vec2 palm=(hind?vec2(684.,773.):vec2(288.,704.))+farOffset;
   float phase=beat-.54+limb*.217;
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
   float upper=((hind?-.073:.042)+.106*sin(phase)+.059*sin(clock*1.4+limb))*w;
@@ -849,6 +877,16 @@ void main(){
   p.y+=tail*(27.*sin(clock*2.35-arc)+12.*sin(beat-arc*.71));
   p.x+=tail*19.*sin(clock*1.65-arc);
   p.z+=tail*(95.*sin(clock*1.54-arc)+.23*(p.y-772.));
+  if(part==0.&&metal==10.&&position.x<535.&&position.y<664.){
+   float side=sign(position.z);
+   float w=smoothstep(35.,146.,abs(position.z))*smoothstep(433.,507.,position.y)
+          *(1.-smoothstep(563.,660.,position.y))*(1.-smoothstep(450.,535.,position.x));
+   vec3 bind=vec3(position.x,51.-abs(position.z),position.y-550.);
+   vec3 n=vec3(N.x,-side*N.z,N.y);
+   vec3 q=flap(bind,side);
+   N=normalize(mix(N,normalize(flap(bind+n,side)-q),w));
+   p=mix(p,q,w);
+  }
  }
  float head=(part>=6.)?1.:(part==0.?(1.-smoothstep(389.,515.,p.y))*(1.-smoothstep(380.,444.,p.x)):0.);
  pos=fly(p,N,head);
@@ -861,22 +899,45 @@ varying vec3 vColor,vN,world,pos;
 flat varying float shine;
 uniform float part;
 uniform mat4 lightVP;
-uniform sampler2D depthMap;
-float occlusion(vec3 N){
+uniform sampler2D depthMap, caster;
+float occlusion(vec3 N,out float transmitted){
+ transmitted=0.;
  vec3 st=(lightVP*vec4(pos+N*.79,1.)).xyz*.5+.5;
  if(any(greaterThan(abs(st.xy-.5),vec2(.499))))return 1.;
  // Subtexel tent weights keep a shadow edge continuous under magnification.
  vec2 samplePos=st.xy*3072.-.5;
  ivec2 tile=ivec2(floor(samplePos));
  vec2 f=fract(samplePos);
- float light=0.,weight=0.;
+ float light=0.,weight=0.,distant=0.;
  for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++){
   vec2 r=f-vec2(i,j);
   float w=max(0.,2.125-dot(r,r)*.63);
   float z=texelFetch(depthMap,tile+ivec2(i,j),0).x;
-  light+=w*smoothstep(-.00036,.00046,z+.00048-st.z);
+  float lit=smoothstep(-.00036,.00046,z+.00048-st.z);
+  light+=w*lit;
+  distant+=w*smoothstep(.003,.009,st.z-z);
+  transmitted+=w*(1.-lit)*texelFetch(caster,tile+ivec2(i,j),0).r;
   weight+=w;
  }
+ // Preserve nearby occlusion under scales and tendons. For a blocker
+ // high above the flank, integrate a wider cone of the storm light.
+ if(shine==10.||shine==11.||shine==13.){
+  vec2 d=vec2(1.,0.);
+  float soft=0.,scatter=0.;
+  for(int k=0;k<40;k++){
+   float radius=sqrt((float(k)+.5)/40.);
+   vec2 tap=st.xy+d*(radius*.0105);
+   float gap=st.z-textureLod(depthMap,tap,0.).r;
+   float hit=smoothstep(.0025+.006*radius,.005+.031*radius,gap);
+   soft+=hit;
+   scatter+=hit*textureLod(caster,tap,0.).r;
+   d=mat2(-.737369,.67549,-.67549,-.737369)*d;
+  }
+  // Remove distant blockers from the contact term to avoid counting them twice.
+  light=min(weight,light+distant)*(1.-soft*.025);
+  transmitted=scatter/40.*weight;
+ }
+ transmitted/=weight;
  return light/weight;
 }
 // Jittered cellular distance in bind space. The first two distances
@@ -905,7 +966,8 @@ void main(){
  if(dot(surf,V)<0.)surf=-surf;
  if(dot(N,surf)<0.)N=-N;
  bool sail=shine==3.,horn=shine==2.,wet=shine==4.||shine==7.;
- N=normalize(mix(N,surf,sail?.83:abs(part)==1.?.46:.16));
+ float sculpted=shine==10.?smoothstep(.0,.7,-vane.z):0.;
+ N=normalize(mix(N,surf,sail?.44:.135+.46*sculpted));
  float pits=turbulence(1.92*world)-.5;
  float grain=turbulence(world*.65+pits*.49)-.5;
  float patina=turbulence(.087*world+.33*grain)-.5;
@@ -926,9 +988,9 @@ void main(){
   armor=(1.-smoothstep(-.65,.66,vane.y))*(1.-leg);
   armor*=.97+.135*stain;
   float neck=1.-smoothstep(142.,225.,vane.x);
-  float joint=world.x<469.?637.:679.;
+  float joint=world.x<469.?643.:683.;
   float muscle=leg*exp(-pow((world.y-joint+36.)/37.,2.));
-  armor+=.43*muscle;
+  armor+=.37*muscle;
   armor*=.86+.14*sin(vane.x*.145+patina);
   float z=abs(world.z);
   foldDir=world.y+.28*world.x+.27*z+1.9*patina;
@@ -936,8 +998,8 @@ void main(){
   compression+=.48*neck*(1.-belly);
   fold=pow(.5+.5*sin(1.21*foldDir+1.72*sin(.13*world.x)),3.);
  }else if(shine==11.||shine==12.){
-  armor=shine==11.?.54:.13;
-  compression=.31+.56*exp(-pow((vane.x-.437)*18.,2.));
+  armor=shine==11.?.46:.17;
+  compression=shine==11.?.13+.53*vane.y:.076;
   foldDir=world.y+.24*world.x+2.8*patina;
   fold=pow(.5+.5*sin(1.3*foldDir),4.);
  }else if(face){
@@ -952,23 +1014,34 @@ void main(){
  float scaleEdge=1.-smoothstep(.012,.106,largeGap);
  float bevel=clamp(1.-c.x,0.,1.);
  float rough=.456+.17*grain+.13*patina;
- float oc=1.,pigment=1.;
+ float oc=1.,pigment=1.,dermalLight=1.;
  // Bind-space micro-normals, independent of screen-space derivative quads.
  vec3 bump=vec3(grain,turbulence(.69*world+6.7)-.5,turbulence(.85*world-17.3)-.5)*.26;
  float across=0.,along=0.;
  if(sail){
+  // Veins and pigment are defined in physical bind space. The entire
+  // sheet shares a grain, with no re-start at the digit boundaries.
   float u=vane.x,v=vane.y;
-  vec2 uv=vec2(u*23.+vane.z*12.,v*7.);
-  float fibril=fb(uv*vec2(.52,13.)+1.7*patina);
-  float veins=1.-smoothstep(.0,.06,abs(fb(uv*1.82+.45*grain)-.5));
-  float flank=smoothstep(.0,.18,min(v,1.-v));
-  oc*=.47+.53*flank;
-  float crease=sin(v*68.+u*17.+patina*5.);
-  float fringe=1.-smoothstep(.74,.99,u+.084*patina+.045*grain);
-  pigment*=max(.19,.68+.4*fibril+.77*stain+.49*patina-.25*veins+.072*crease);
-  pigment*=.58+.42*fringe;
-  bump*=.76;across=crease*.057;
-  rough=.64;
+  vec3 q=world*.044;
+  float warp=turbulence(q*.62+stain*.38);
+  float tissue=turbulence(q*1.23+warp*.68);
+  float capillary=1.-smoothstep(.012,.051,abs(turbulence(q*3.62+tissue*.71)-.5));
+  float flank=smoothstep(.0,.071,min(v,1.-v));
+  oc*=.78+.22*flank;
+  float cuff=smoothstep(.827,.984,u+.043*patina+.061*(warp-.5));
+  float freckle=smoothstep(.659,.852,tissue+.16*grain);
+  // A denser margin and irregular capillary network silhouette against
+  // the transmitted light. Break broad color into warm and cool tissue.
+  float collagen=fb(world.xy*vec2(.086,.127)+patina*.44);
+  float mesh=1.-smoothstep(.004,.079,abs(collagen-.47));
+  float branches=smoothstep(.57,.83,tissue+.34*patina);
+  float pigmentBand=smoothstep(.46,.78,warp+.215*patina);
+  float mottled=.91+.42*stain+.31*patina-.115*capillary-.23*freckle;
+  dermalLight=mottled*(1.-.21*mesh*branches-.28*pigmentBand);
+  pigment*=dermalLight;
+  pigment*=1.-.32*cuff;
+  bump*=.78;
+  rough=.556;
  }else if(horn){
   float grooves=sin(vane.y*113.+vane.x*4.+grain*3.);
   float ring=cos(vane.x*vane.z*6.283+patina*1.45);
@@ -987,11 +1060,11 @@ void main(){
    pigment*=1.+ridge*mix((.23*bevel-.53*crack)*detail,.23-.78*scaleEdge-.26*plates.x,armor);
    pigment*=1.-.57*compression*fold;
    bump+=vec3(.025,.21,.045)*compression*sin(foldDir*1.21)*sqrt(fold);
-   rough-=.098*armor;
+   rough-=.096*armor;
    if(shine==10.){
-    float stripe=sin(world.y*1.06+.39*abs(world.z)+.58*world.x+.93*patina);
-    float digit=leg*smoothstep(0.,26.,world.y-(world.x<458.?673.:743.));
-    pigment*=1.-.36*digit*pow(.5+.5*stripe,6.);
+    float stripe=sin(world.y*.83+.28*abs(world.z)+.53*world.x+.92*patina);
+    float digit=leg*smoothstep(0.,26.,world.y-(world.x<469.?673.:740.));
+    pigment*=1.-.25*digit*pow(.5+.5*stripe,6.);
     bump+=digit*vec3(.072,.165,.046)*stripe;
    }
    if(belly>0.){
@@ -1019,7 +1092,8 @@ void main(){
  slope+=du*(along/max(1e-6,length(du)))+dv*(across/max(1e-6,length(dv)));
  N=normalize(N-clamp(slope,vec3(-.328),vec3(.328))*sign(det));
  vec3 L=normalize(vec3(-.48,.71,.55)),H=normalize(V+L);
- float sun=occlusion(N);
+ float throughWing;
+ float sun=occlusion(N,throughWing);
  float nl=max(.0,dot(N,L)),nv=clamp(dot(V,N),.001,1.);
  float edge=pow(1.-nv,3.);
  vec3 dye=max(vColor,vec3(.001));
@@ -1033,15 +1107,27 @@ void main(){
   float contour=a+.093*patina+.045*grain;
   float phase=(l+.00028*l*l)*.082-2.62*a+.38*sin(l*.046)+.34*patina;
   float rib=cos(phase)+.19*cos(2.*phase+.72);
-  float bar=smoothstep(.16,.34,rib-.85*contour-.26)* (1.-smoothstep(.06,.64,contour));
-  vec3 back=mix(vec3(.212,.174,.125),vec3(.79,.434,.159),flank);
+  float bar=smoothstep(.135,.38,rib-.85*contour-.26)* (1.-smoothstep(.06,.64,contour));
+  vec3 back=mix(vec3(.24,.166,.082),vec3(.81,.407,.139),flank);
   back=mix(back,vec3(.17,.128,.087),.74*bar);
   float pinstripe=1.-smoothstep(.015,.09,abs(contour-.263-.091*sin(phase)));
   back+=vec3(.21,.17,.078)*pinstripe;
   vec3 throat=mix(vec3(.744,.495,.248),vec3(.967,.799,.523),smoothstep(.47,.95,contour));
   back=mix(back,throat,belly);
   vec3 limb=mix(vColor*.97,vec3(.212,.166,.102),.17*smoothstep(.27,.8,scaleEdge));
-  dye=mix(back,limb,smoothstep(.0,.83,leg));
+  float extensor=abs(world.z);
+  float elbow=world.x<469.?643.:681.;
+  float band=world.y-elbow+(extensor-80.)*.41;
+  float tendon=sin(band*.178+world.x*.099);
+  limb*=1.+.093*tendon*smoothstep(-39.,-14.,band);
+  float ventral=smoothstep(54.,94.,extensor);
+  limb*=mix(vec3(1.13,1.12,1.08),vec3(.96,.91,.85),ventral);
+  float scaleBand=smoothstep(.35,.68,sin(.137*band+.04*extensor+.35*patina));
+  limb*=1.-.135*scaleBand*smoothstep(16.,57.,band);
+  dye=mix(back,limb,smoothstep(.05,.98,leg));
+  float attachment=smoothstep(42.,153.,abs(world.z))*smoothstep(0.,.88,-vane.z);
+  dye=mix(dye,mix(vec3(.345,.182,.097),vec3(.724,.398,.15),
+     smoothstep(525.,591.,world.y)),attachment);
   float tip=smoothstep(1160.,1420.,l)*(1.-leg);
   dye=mix(dye,vec3(.278,.184,.108),tip*.7);
  }else if(shine==13.){
@@ -1050,14 +1136,13 @@ void main(){
   dye=mix(dye,vec3(.204,.119,.058),.72*(1.-smoothstep(2.,8.,abs(line)))*smoothstep(172.,214.,world.x));
   dye+=vec3(.17,.135,.058)*exp(-abs(line-9.)*.42);
  }else if(shine==11.||shine==12.){
-  // Retain the wing pigmentation in its own bind coordinates.
-  vec3 s=vec3(world.xy,abs(world.z));
-  float stripe=sin(.098*s.x+.043*s.y+.084*s.z+2.46*stain+.95*patina);
-  float rosette=turbulence(.057*s+stain)*.56+.31*stripe+.46*patina;
-  float dark=smoothstep(.29,.65,rosette);
-  float gold=1.-smoothstep(.035,.24,rosette);
-  dye*=1.-dark*vec3(.43,.58,.43);
-  dye+=gold*vec3(.138,.105,.038);
+  vec3 s=world;
+  float flex=smoothstep(.03,.82,vane.x);
+  float ridge=.5+.5*sin(.073*(s.x-s.y)+1.7*stain);
+  float back=smoothstep(-23.,22.,s.z);
+  dye*=mix(vec3(.56,.57,.65),vec3(1.13,1.05,.91),back)*(.88+.152*ridge);
+  if(shine==12.)dye=mix(dye,vec3(.78,.527,.288),.245*flex);
+  if(shine==11.)dye+=vec3(.1,.053,.015)*smoothstep(.57,.85,mottling);
  }
  if(reptile){
   // Mineral flecks are locked to individual scale centers.
@@ -1065,7 +1150,7 @@ void main(){
   float speckle=hash(floor(tile.xy+.5)+floor(tile.z+.5)*vec2(43.,107.));
   float fine=1.-smoothstep(.6,2.4,max(length(dFdx(world)),length(dFdy(world))));
   dye*=1.+.23*fine*(speckle-.5);
-  dye+=vec3(.20,.158,.071)*smoothstep(.935,.99,speckle)*fine*(1.-belly);
+  dye+=vec3(.085,.064,.026)*smoothstep(.915,.99,speckle)*fine*(1.-belly);
   rough=clamp(rough-.066+.08*crack,.272,.55);
  }else if(skin || shine<.95){
   float stripe=smoothstep(.52,.97,mottling);
@@ -1098,6 +1183,9 @@ void main(){
  // Warm transmission through the web, grading into opaque tendon.
  vec3 sunset=sunDirection();
  float rim=max(0.,dot(N,sunset));
+ // A membrane blocks hard specular light but lets a soft amber fill
+ // fall onto the flank below it. Bone and skin cast opaque shadows.
+ col+=throughWing*base*vec3(1.,.55,.236)*(.34+.86*nl);
  if(!sail&&!wet){
   vec3 rimLight=normalize(vec3(.45,.76,-.38));
   col+=vec3(1.,.54,.206)*pow(max(0.,dot(N,rimLight)),3.2)*(.073+base*.64+edge*.9);
@@ -1106,19 +1194,29 @@ void main(){
  col+=vec3(1.,.52,.189)*pow(rim,3.)*(.09+1.57*base+.89*edge);
  col+=vec3(.46,.81,1.)*(edge*.27+bolt)*max(0.,-N.x)*(.24+max(0.,N.y));
  if(sail){
-  float u=vane.x,v=vane.y;
+  float u=vane.x;
   float through=pow(max(0.,dot(-V,sunset)),4.);
-  float thin=pow(max(.0,sin(v*3.14159)),.73)*smoothstep(.16,.87,u);
-  float marbling=smoothstep(.34,.89,mottling+.1*grain);
-  float rays=pow(abs(sin(v*19.+2.1*sin(7.*u+vane.z)+2.*patina)),7.);
-  pigment*=1.-.27*marbling-.15*rays;
-  col*=1.-.29*marbling-.12*rays;
-  vec3 tint=vec3(1.,.134,.021);
-  col+=tint*pigment*(.032+thin*(.081+.325*through+.18*max(0.,-dot(N,L))));
-  col*=.73+.38*turbulence(world*.073+grain*.39);
+  float thickness=turbulence(world*.021+.53*stain);
+  float thin=smoothstep(.13,.92,u)*(.45+.45*thickness+.16*patina);
+  float window=smoothstep(.15,.49,min(vane.y,1.-vane.y)+patina*.24);
+  thin*=.63+.41*window;
+  vec3 tint=vec3(1.,.188,.035);
+  col+=tint*pigment*(.019+thin*(.16+.72*through+.27*max(0.,-dot(N,L))));
+  col+=vec3(.151,.039,.014)*smoothstep(.71,1.1,dermalLight)*thin;
+  col*=.82+.31*turbulence(world*.079+grain*.31);
  }
  col*=oc;
- if(shine==6.)col=mix(col,vec3(.14,.038,.015),.66);
+ if(shine==6.)col=mix(col,vec3(.13,.028,.011),.54);
+ if(shine==16.){
+  float swell=clamp(cos(vane.y*3.14159),.0,1.);
+  col=col*.76+vec3(.084,.047,.028)*(.14+swell*.84)*(.52+bevel-.46*crack);
+ }
+ if(shine==10.||shine==2.)col+=vec3(.049,.121,.17)*base*max(.0,-N.y);
+ if(shine==11.||shine==12.){
+  // Warm light scattered from the membrane softens the tendon shadows.
+  col+=base*vec3(.32,.266,.191)*(.36+.64*max(0.,-N.y))+
+       vec3(.021,.006,.002)*(1.-sun);
+ }
  if(shine==5.){
   float side=sign(world.z);
   vec3 axis=normalize(vec3(.912,-.258,side*.318));
@@ -1173,7 +1271,13 @@ function actor(g,part){
  const obj=layer(g,anim,tissue,0,false,{part:{value:part}});
  obj.layers.enable(1);
  const depth=new T.ShaderMaterial({vertexShader:obj.material.vertexShader,uniforms:obj.material.uniforms,
- fragmentShader:'void main(){gl_FragColor=vec4(1.);}',colorWrite:false,side:T.DoubleSide});
+ fragmentShader:`
+  flat varying float shine;
+  varying vec3 vane;
+  void main(){
+   float pass=shine==3.?.19+.24*sin(vane.y*3.14159):0.;
+   gl_FragColor=vec4(pass,0.,0.,1.);
+  }`,side:T.DoubleSide});
  actors.push({obj,depth,regular:obj.material})
 }
 function assemble(part){
@@ -1211,12 +1315,6 @@ function loft(ps,paint,n=80,m=28,kind=.42){
  }
  function point(l,a,h=0){
   let [p,y,z]=frameAt(l);
-  if(kind===11){
-   const t=l/len;
-   const tension=sin(3*a+1.3*t)+.4*cos(a*5-3*t);
-   const wrinkle=exp(-pow((t-.445)*18,2))*sin(l*1.19+2*cos(a));
-   h+=p[3]*(.064*tension+.026*cos(6*a-2*t))+.99*wrinkle;
-  }
   return add(p,add(mul(y,(p[3]+h)*sin(a)),mul(z,((p[4]||p[3]*.92)+h)*cos(a))))
  }
  surface(n,m,(t,v)=>point(t*len,(v-.25)*TAU),paint,kind);
@@ -1235,6 +1333,7 @@ const center=Array.from({length:131},(_,i)=>axial(i/130));
 const arc=[0];
 for(let i=1;i<center.length;i++)arc.push(arc[i-1]+Math.hypot(...sub(center[i],center[i-1])));
 function trunkUV(p,w){
+ w=max(0,w);
  const [x,y,z]=p;
  let l=0,best=1e9,a=0,r=0,dx=0,dy=0,dz=0;
  for(let i=1;i<center.length;i++){
@@ -1257,11 +1356,21 @@ function trunkUV(p,w){
  const tab=sin(.415*l+.24*arcAcross+.56*sin(.162*l));
  const tile=cos(.51*arcAcross+.084*l+.51*sin(.19*l))*tab;
  const keel=1.21*tile+.34*sin(.85*l+.42*arcAcross);
- const joint=x<450?632:686;
+ const joint=x<469?643:683;
  const creased=w*(exp(-pow((y-joint)/16,2))+.82*exp(-pow((y-joint-62)/12,2)));
  const wrinkle=creased*sin(.86*y+.245*x+.24*side+sin(x*.097));
  const tendon=w*exp(-pow((y-joint+25)/38,2))*sin(.175*x+.031*y+.11*side);
- p[2]+=Math.sign(z)*(1.0*wrinkle+1.52*tendon);
+ // Follow the straight extensor plane down to the wrist. Raise the
+ // paired cords only along its outer margins, not around the whole bone.
+ const far=z<0;
+ const hind=x>469;
+ const shaftX=x-(far?hind?43:-36:0),shaftY=y-(far?hind?-21:12:0);
+ const station=hind?shaftY-695:393-shaftX;
+ const across=hind?shaftX-658-.34*station:shaftY-643-.31*station;
+ const extensor=w*clamp((station-6)/16)*clamp(((hind?74:102)-station)/15)
+                 *clamp((side-(hind?85:100))/10);
+ const cords=1.4*exp(-pow((across-5)*.38,2))+1.23*exp(-pow((across+4)*.44,2));
+ p[2]+=Math.sign(z)*(wrinkle+1.52*tendon+extensor*cords);
  p[0]+=.48*wrinkle;
  const phase=(l+(.85-a)*8+1.3*sin(z*.078+l*.03))/14.5;
  // Shallow transverse folds molded into the throat, not attached panels.
@@ -1273,10 +1382,13 @@ function trunkUV(p,w){
  const low=clamp((y-joint+7)/75);
  const outside=clamp((side-45)/64);
  const shin=clamp((y-joint+18)*.018);
- let limb=tone('c28a47','83441d',clamp(.74*outside-.16*low));
- limb=tone(limb,'432f1f',clamp((y-end+26)/54)*.85);
+ let limb=tone('c89350','754220',clamp(.86*outside-.14*low));
+ const shaft=hip?clamp((x-529)/130):clamp((397-x)/95);
+ const carved=cos((side-.05*x)*.17+(hip?.037:-.019)*y);
+ limb=shade(limb,1+.144*carved*(.45+.55*shaft)+extensor*(.146*cords-.12));
+ limb=tone(limb,'322b22',clamp((y-end+31)/56)*.84);
  const ridge=clamp((.58+.42*cos(side*.11+x*.061))*(1-.4*shin));
- limb=tone(limb,'d89138',ridge*.31);
+ limb=tone(limb,'cd8135',ridge*.28);
  return [limb,l,a];
 }
 // Shoulder/elbow/carpus and hip/stifle/hock are separate lever arms.
@@ -1284,11 +1396,11 @@ function trunkUV(p,w){
 function limb(hind,side){
  const far=side<0,dx=far?(hind?43:-36):0,dy=far?(hind?-21:12):0;
  const points=hind?
-  [[558,598,27,49],[551,619,50,43],[533,646,68,36],[516,676,77,22],
-   [551,685,79,21],[588,690,81,23],[629,696,84,14],[659,700,88,13],
-   [664,730,91,10],[669,759,93,11],[671,773,94,15]]:
-  [[335,541,48,34],[344,571,74,38],[367,605,92,29],[395,637,100,18],
-   [368,651,104,21],[337,665,107,15],[301,681,109,11],[291,700,111,14]];
+  [[558,598,27,46],[551,619,50,43],[533,646,68,34],[511,679,77,22],
+   [551,684,79,19],[581,686,81,22],[625,690,84,13],[658,692,88,14],
+   [666,720,91,10],[676,752,93,9.5],[684,773,94,15.5]]:
+  [[335,541,48,34],[344,571,74,38],[369,606,93,28],[401,643,101,19],
+   [363,653,105,19],[333,663,107,14],[296,673,109,12.6],[288,704,111,15]];
  return points.map(([x,y,z,r],i)=>{
   const t=clamp(i/(hind?7:5));
   return [x+dx*t,y+dy*t,z*side,r];
@@ -1302,11 +1414,11 @@ function footFrame(anchor,side,hind){
  function toe(i){
   const hallux=i===2;
   const reach=hallux?.74:i===0?1.12:i<0?.91:.86;
-  const spread=hallux?-.31:i*.49;
+  const spread=hallux?-.26:i*.54;
   return (l,h,s=0)=>local(
    hallux?-9-l*reach:11+l*reach,
    (hallux?7:14)+h*reach+(i===1?2:0),
-   (hallux?-6:i*17)+spread*l+s);
+   (hallux?-7:i*18)+spread*l+s);
  }
  return {local,toe,scale};
 }
@@ -1322,26 +1434,27 @@ function sculptLimb(stroke,hind,side){
   // Quadriceps, kneecap and the bony head of the tibia.
   run([at(0,-41,1,25,16),at(1,-24,-1,18,27),at(2,-10,0,17,22),at(3,-4,-7,10,13)],12);
   run([at(0,26,6,15,24),at(1,21,8,15,27),at(2,18,7,15,24),at(3,8,0,14,11)],10);
-  run([at(3,-10,-6,8,12),at(3,-13,2,9,11),at(3,-4,11,8,8)],3.4);
+  run([at(3,-10,-6,10,13),at(3,-13,2,11,12),at(3,-4,11,9,9)],3.4);
   // The calf lies above the shin. Parallel tendon and heel sit proud of the hock.
   run([at(4,-17,-1,11,11),at(5,-12,-7,9,17),at(6,-9,-5,7,9),at(7,6,-6,4,5)],5);
   run([at(3,4,12,9,8),at(4,7,13,9,7),at(6,-6,9,5,5),at(7,0,7,4,4)],3);
   run([at(6,11,-8,2,6),at(7,10,-8,1,9),at(7,10,1,0,7)],3);
-  run([at(7,1,1,8,7),at(8,3,-2,8,4),at(9,4,0,9,3),at(10,4,0,11,6)],2.8);
-  run([at(7,-6,2,5,5),at(8,-6,1,6,3.5),at(10,-6,0,7,5)],2.4);
+  run([at(7,2,1,10,7),at(8,6,-2,8,4.5),at(9,5,0,8,4.1),at(10,5,0,11,6)],2.8);
+  run([at(7,-6,2,6,6),at(8,-6,1,8,4.1),at(9,-5,1,6,4),at(10,-6,0,8,6)],2.4);
  }else{
   // Deltoid, biceps and extensor mass taper to the olecranon.
   run([at(0,0,9,22,25),at(1,-9,5,13,26),at(2,-9,5,11,19),at(3,-11,0,7,10)],10);
   run([at(1,12,2,12,21),at(2,9,-4,12,20),at(3,7,-5,6,11)],7);
   run([at(3,5,-4,5,13),at(3,15,0,5,10),at(3,7,8,7,10)],3);
   run([at(3,0,5,8,10),at(4,2,7,10,13),at(5,0,8,7,7),at(6,1,6,4,4)],4);
-  run([at(4,-4,-4,12,10),at(5,-3,-3,12,6),at(6,-2,0,9,4),at(7,-6,-2,9,5)],3);
-  run([at(6,2,0,7,7),at(6,-3,3,9,7),at(7,0,0,7,8)],2.5);
+  run([at(4,-4,-4,15,10),at(5,-3,-4,13,6),at(6,-2,0,9,4),at(7,-6,-2,9,5)],3);
+  run([at(6,8,-2,7,7),at(6,-4,2,9,8.6),at(6,-2,8,8,5),at(7,0,0,7,7)],2.5);
+  run([at(6,-2,-4,0,8),at(6,-7,-2,-1,7),at(6,-8,6,0,5)],2.5);
  }
  const {local,toe,scale}=footFrame(ps.at(-1),side,hind);
  const knuckle=(p,r)=>[...p,r*scale];
  // Broad compressed metacarpal arch with a substantial heel.
- run([knuckle(local(-4,9,-12),12),knuckle(local(2,12,0),15),knuckle(local(-4,10,12),12)],6);
+ run([knuckle(local(-5,10,-14),13),knuckle(local(2,13,0),16.4),knuckle(local(-5,10,14),13)],6);
  for(let i=-1;i<=2;i++){
   const f=toe(i),r=i===2?.85:1;
   const point=(l,h,d)=>knuckle(f(l,h),d*r);
@@ -1360,7 +1473,11 @@ function bodySculpt(){
   const muscle=(points,r,w=0)=>stroke(points.map(([x,y,z,d])=>[x,y,z*s,d]),r,w);
   // Trapezius and paired flight muscles run from spine to the wing root.
   muscle([[310,494,21,31],[350,525,49,49],[399,541,60,58],[456,563,56,44],[508,581,36,28]],23);
-  muscle([[331,516,57,29],[357,536,87,44],[389,544,92,40],[434,584,65,28]],15);
+  // Proximal flight muscle in a spread bind pose. Negative brush
+  // weights mark the shoulder insertion, positive weights the walking legs.
+  muscle([[335,533,37,26],[356,550,68,47],[392,556,101,49],[431,564,130,42],
+          [454,568,151,28],[470,571,163,17]],17,-1);
+  muscle([[342,573,47,26],[375,582,88,34],[421,590,121,26],[451,583,145,21]],14,-1);
   muscle([[304,454,23,14],[304,504,29,22],[310,549,36,28],[337,589,43,30]],15);
   muscle([[335,562,31,36],[342,602,37,40],[380,630,28,38],[442,622,36,22]],22);
   // Long flank planes overlap the hip. The lower thigh narrows at the knee.
@@ -1375,6 +1492,7 @@ for(let i=3;i<125;i++){
  const p=center[i],r=p[3],d=unit(sub(center[i+1],center[i-1])),up=unit(cross(d,Z));
  if(i%2===0&&(r>24||r<14))continue;
  const h=clamp(r/30,.08,1)*(i<24?29:i<60?27:31)*(.57+.62*rand());
+ if(i<10)continue;
  const tip=(s,t)=>add(p,add(mul(d,s*h),mul(up,r*.82+t*h)));
  horn([tip(0,0),tip(.17,.42),tip(.55,.87),tip(1.06,1.15)],min(12,r*.3),hide,i%4===1?'ab6c38':basalt);
  if(i>19&&r>12)for(const side of [-1,1]){
@@ -1392,10 +1510,18 @@ for(const side of [-1,1])for(const hind of [false,true]){
  const {local,toe,scale}=footFrame(ps.at(-1),side,hind);
  // Plantar pads wrap the underside. Their flattened lobes merge into the toe bases.
  function pad(at,f,h,s,rx,ry,rz){
-  surface(28,16,(u,v)=>at(f+rx*cos(u*TAU)*sin(v*PI),h+ry*cos(PI*v),s+rz*sin(u*TAU)*sin(v*PI)),
-    (u,v)=>tone('211e19','664634',.27+.58*v),16);
+  // The heel has a wide bilobed back and three softer digital lobes.
+  const heel=rx>12;
+  surface(44,22,(u,v)=>{
+   const phi=u*TAU,r=sin(v*PI),lobe=heel?.094*cos(3*phi)-.071*cos(5*phi):.041*cos(3*phi);
+   const across=sin(phi)*r;
+   const split=heel?.31*exp(-74*across*across)*max(0,-cos(phi)):0;
+   const X=r*cos(phi)*(1+lobe-split);
+   const Y=cos(v*PI)*(1+lobe*.56-split*.6);
+   return at(f+rx*X,h+ry*Y,s+rz*across*(1+lobe-.19*X));
+  },(u,v)=>tone('2c2117','805035',.29+.28*cos(v*PI)+.1*cos(u*TAU*3)),16);
  }
- pad(local,-1,22,0,13,8.5,17.6);
+ pad(local,-1,22.3,0,16.6,9.6,19.1);
  for(let i=-1;i<=2;i++){
   const f=toe(i),r=i===2?.78:i===0?1.07:.95;
   pad(f,16,12,0,9,4.4,7.5*r);
@@ -1501,14 +1627,14 @@ horn([[263,361,21],[293,349,37],[317,330,49],[350,322,69]],13,basalt,sand);
 // One continuous swept cheek fan. Its ribs share a gently curved root
 // along the jaw hinge, rather than radiating independently into the neck.
 const rays=[
- [[247,361,26],[277,356,36],[311,346,44],[354,329,51]],
- [[249,372,30],[280,372,42],[315,370,51],[350,359,57]],
- [[252,383,32],[279,386,44],[312,395,51],[338,394,55]],
- [[256,394,27],[278,402,36],[301,414,44],[321,429,48]]
+ [[243,359,26],[271,353,37],[311,348,44],[347,329,51]],
+ [[242,368,29],[267,371,42],[313,367,51],[360,354,59]],
+ [[245,379,29],[278,385,44],[315,391,53],[348,383,58]],
+ [[252,391,27],[278,402,36],[303,411,45],[323,416,48]]
 ].map(path);
 for(let i=0;i<3;i++){
  const fin=(t,v)=>{
-  let u=t*(.93-.088*sin(PI*v));
+  let u=t*(.94-.078*sin(PI*v));
   const p=lerp(rays[i](u),rays[i+1](u),v);
   p[2]+=sin(PI*v)*(3.5+.91*sin(5*PI*v+u*3))*sin(PI*u);
   return p;
@@ -1519,8 +1645,8 @@ for(let i=0;i<3;i++){
 }
 for(let i=0;i<rays.length;i++){
  const f=rays[i];
- tube(f,t=>.12+(5.4-i*.51)*pow(1.-t,.87),
-   (t,v)=>tone('502c16','deaf65',.18+.68*t+.12*cos(TAU*v)),36,12,2);
+ tube(f,t=>.12+(4.5-i*.51)*pow(1.-t,.82),
+   (t,v)=>tone('573319','c27837',.16+.57*t+.08*cos(TAU*v)),36,12,2);
 }
 duplicateBack(faceStart);
 assemble(6);
@@ -1569,73 +1695,134 @@ for(let s of [-1,1])surface(32,22,(u,v)=>{
 },(u,v)=>tone('541221','b65444',.55+.39*cos(PI*v*2)),7);
 surface(22,20,(u,v)=>[226+9*sin(v*PI),402+v*17,41*(u-.5)],'a01b0e',7);
 assemble(8);
-// In the bind pose the wing lies along -Y; Z measures camber.
-// Every panel and vessel samples the same two articulated finger curves.
-const fingers=[
- [[396,-314,6],[433,-392,8],[534,-482,4],[668,-556,-8],[802,-631,-28]],
- [[396,-314,6],[474,-374,14],[605,-425,6],[762,-466,-14],[924,-498,-38]],
- [[396,-314,6],[499,-344,18],[644,-362,12],[814,-362,-11],[979,-324,-45]],
- [[396,-314,6],[511,-312,23],[664,-291,18],[825,-236,-5],[961,-144,-48]],
- [[396,-314,6],[499,-278,29],[628,-222,24],[760,-126,2],[850,-16,-38]],
- [[396,-314,6],[474,-248,28],[555,-166,31],[635,-64,14],[690,7,-12]],
- [[396,-314,6],[445,-237,18],[478,-145,13],[497,-54,11],[546,0,0]],
- [[396,-314,6],[432,-238,7],[458,-146,0],[409,-62,1],[354,1,0]]
+// Wing bind coordinates: +X aft, -Y outboard, Z through the airfoil.
+// The forward-folding forearm ends in a broad carpus, not a common hub.
+// Each row describes a different metacarpal and three finger segments.
+const hand=[
+ [[429,-422,17],[498,-496,15],[607,-548,4],[746,-556,-16],[890,-591,-64]],
+ [[461,-391,18],[584,-441,25],[732,-456,7],[882,-409,-20],[1002,-318,-55]],
+ [[469,-348,19],[606,-359,22],[757,-307,16],[848,-192,-19],[932,-99,-38]],
+ [[449,-295,17],[571,-249,20],[670,-166,8],[709,-63,-10],[759,34,-21]]
 ];
-const bones=fingers.map(path);
-for(let i=0;i<7;i++){
- const a=bones[i],b=bones[i+1];
- const sail=(t,v,h=0)=>{
-  const arch=sin(PI*v),sag=pow(max(0,arch),.76);
-  const ragged=.013*sin(v*16.+i)+.007*sin(31*v+2*i)+.0037*sin(63*v+.6*i);
-  const recession=(i===6?0:i===5?.065:.115+ragged*.62)*sag;
-  const u=t-pow(t,3)*recession;
-  let p=lerp(a(u),b(u),v);
-  let tension=sin(3*PI*v+.57*sin(u*7))*sin(u*PI);
-  p[2]+=h+(i===6?8:23)*arch*sin(u*2.2)+3.7*tension*arch+
-       1.45*sin(v*PI*12+u*6)*arch*(1.-u)+1.65*arch*sin(21*v)*pow(u,8);
-  return p;
+// A smooth joint has a short bend radius and relatively straight shafts.
+const fingers=hand.map(ps=>{
+ const curve=path(ps);
+ return t=>{
+  const u=clamp(t)*4,k=min(3,Math.floor(u));
+  return lerp(curve(t),lerp(ps[k],ps[k+1],u-k),.51);
  };
- surface(78,48,sail,(u,v)=>{
-  const blood=clamp(.13+.63*u+.18*sin(PI*v)+.058*sin(i*3.1));
-  return tone('341827',i%2?'b74825':'c05024',blood);
- },3,i+1);
- // The trailing ligament is continuous between fingertips.
- tube(t=>sail(1,t),t=>1.3+.9*pow(cos(PI*t),4),hide,66,6);
- for(let j=0;j<13;j++){
-  const start=.08+j*.061,side=j%2,bend=.14+rand()*.31;
-  const vein=(t,offset=0)=>sail(start+t*.177,side+(1-2*side)*(bend*t+.013*sin(11*t+j)+offset),.06);
-  tube(t=>vein(t),t=>.69*(1-t)+.13,'913927',16,5,6);
-  for(let k=1;k<=2;k++)tube(t=>vein(.205*k+t*.48,.092*t*k),t=>.29*(1-t)+.04,'762827',9,4,6);
+});
+// Sculpt shoulder, humerus, flexors, radius/ulna and the bases of
+// the four digits as a single volume. Leave a deep crook at the elbow.
+function flightArm(){
+ const {stroke,build}=sculpt([253,-505,-73],[581,74,113],1.82);
+ stroke([[385,-46,6,26],[410,-67,11,33],[448,-95,16,37],[483,-127,21,31],[509,-152,20,23]],7);
+ stroke([[401,-61,21,21],[423,-82,31,27],[448,-101,38,26],[487,-139,40,15]],14);
+ stroke([[410,-58,-5,17],[447,-83,-4,27],[501,-134,3,19]],11);
+ stroke([[495,-140,26,19],[519,-154,21,20],[524,-167,17,12]],7);
+ stroke([[503,-153,18,24],[466,-194,22,27],[418,-240,23,22],[378,-294,19,15],[357,-336,17,22]],8);
+ // Paired cords stand out above and below the thinner central bone.
+ stroke([[493,-168,36,14],[460,-203,40,14],[412,-253,39,8],[377,-304,31,7],[362,-329,24,10]],6);
+ stroke([[492,-153,1,13],[449,-194,1,13],[398,-251,7,7],[366,-312,7,8]],6);
+ stroke([[351,-324,14,19],[368,-351,15,25],[394,-377,13,26],[429,-421,17,18]],9);
+ stroke([[371,-340,13,23],[410,-352,11,27],[461,-350,12,19]],9);
+ stroke([[396,-375,12,22],[430,-391,16,21],[463,-392,16,17]],8);
+ stroke([[362,-328,12,18],[402,-309,18,19],[450,-295,17,15]],7);
+ for(let i=0;i<4;i++){
+  const f=fingers[i];
+  stroke([[...f(0),i?16:18],[...f(.057),i?13:16],[...f(.118),i?8:10]],6);
  }
+ stroke([[355,-332,20,17],[338,-347,26,14],[333,-364,32,10]],5);
+ build(([x,y,z])=>{
+  const t=clamp(-y/450);
+  const crease=exp(-pow((y+155)*.047,2))+.62*exp(-pow((y+337)*.047,2));
+  return [tone('673519','bb7436',.5+.23*cos(x*.081+y*.032)+.14*sin(z*.12)),t,crease];
+ },11);
 }
-// The humerus is sheathed in a contracting muscle, bifurcating into two
-// tendons along the ulna. Both are modeled in the same cross section.
-const wingArm=loft([[363,27,0,2,3],[362,-1,0,22,25],[370,-33,1,45,45],[390,-65,3,46,43],
- [424,-101,4,39,36],[456,-139,2,26,24],[455,-166,4,23,21],[440,-208,5,23,19],
- [418,-263,8,18,14],[399,-299,9,15,15],[397,-317,8,19,15],[410,-337,8,10],[423,-345,7,2]],
- (u,v)=>tone('4e2322','c86832',.416+.144*cos(v*TAU)+.14*cos(4*v*TAU+u*4)+.129*sin(u*17)),172,46,11);
-for(let k=0;k<4;k++){
- let l=167+k*32;
- const p=wingArm(l,PI/2,-4);
- horn([p,add(p,[-10,-10,2]),add(p,[-14,-28,7])],6.4,hide,basalt);
+flightArm();
+// Opposed thumb and elbow spur.
+horn([[335,-354,30],[330,-371,34],[331,-392,39],[342,-413,43],[353,-421,43]],12.7,'392217','d7b578',6);
+horn([[515,-148,25],[538,-156,31],[557,-176,35]],11,'562c16','b87c38',4);
+// Fluted, tapered digits. Shallow asymmetric swellings flank each joint;
+// chordwise flanges blend the tendon into the surrounding membrane.
+for(let i=0;i<hand.length;i++){
+ const axis=fingers[i];
+ const section=u=>{
+  const j1=exp(-pow((u-.46-i*.017)/.064,2)),j2=exp(-pow((u-.763)/.042,2));
+  return (.92-.81*u)*(i?11.8:17.7)+1.12+3.06*j1+1.6*j2;
+ };
+ surface(128,28,(t,v)=>{
+  let u=.024+.976*t,p=axis(u),d=unit(sub(axis(u+.002),axis(u-.002)));
+  const across=unit(cross(d,Z)),normal=unit(cross(across,d));
+  const a=TAU*v,r=section(u),fold=cos(a);
+  const root=1+.18*pow(fold,4)+.19*sin(u*PI);
+  const ligament=1+.102*cos(3*a+u*2)+.056*sin(5*a+2*u);
+  return add(p,add(mul(across,fold*r*root),mul(normal,sin(a)*r*ligament)));
+ },(u,v)=>tone('56291b','bb773d',.36+.22*cos(v*TAU*2.)+.22*u+.12*cos(14*u+i)),12,i);
+ const p=axis(1),dir=unit(sub(p,axis(.98)));
+ const point=(d,h)=>add(add(p,mul(dir,d)),[0,0,-h]);
+ horn([point(-7,0),point(4,1),point(i?16:30,7),point(i?22:45,15)],section(1)*1.36,'472416','c09a65',3);
 }
-horn([[395,-306,5],[378,-338,7],[379,-370,15],[396,-400,17],[416,-411,15]],15,basalt,sand,5);
-horn([[409,-318,12],[389,-337,31],[379,-365,42]],8,hide,basalt);
-for(let i=0;i<7;i++){
- const axis=bones[i];
- const radius=t=>(i===0?16.2:i===6?11:9.2)*pow(1.04-t,.87)*(1+.032*cos(7.65*PI*t))+1.15;
- // An elliptical webbed digit, flattened toward its trailing side.
- surface(96,24,(t,v)=>{
-  const p=axis(t),d=unit(sub(axis(t+.002),axis(t-.002)));
-  const b=unit(cross(d,Z)),a=unit(cross(b,d)),angle=TAU*v;
-  const r=radius(t);
-  const flange=1.25+.37*sin(PI*t)+.34*cos(2*angle);
-  const tendon=1+.13*sin(angle*3+.37*t)+.062*cos(angle*5);
-  return add(p,add(mul(b,cos(angle)*r*flange),mul(a,sin(angle)*r*tendon*.87)));
- },(t,v)=>tone('552429',i?'a75030':'cb793e',.12+.39*sin(v*TAU+.8)+.22*t+.25*cos(2*TAU*v)),12);
- let p=axis(1),dir=unit(sub(p,axis(.98)));
- const tip=(l,h)=>add(add(p,mul(dir,l)),[0,0,-h]);
- horn([p,tip(11,3),tip(i?19:39,12)],radius(1)*1.51,basalt,sand,3);
+// A small leading skin fold spans the shoulder and inner wrist.
+const leading=path([[361,-6,6],[407,-101,-3],[421,-154,-2],[373,-265,3],[353,-332,14]]);
+const inside=path([[361,-6,5],[435,-80,7],[506,-151,14],[424,-239,16],[353,-332,14]]);
+surface(72,22,(u,v)=>add(lerp(leading(u),inside(u),v),[0,0,-9*sin(PI*u)*sin(PI*v)]),
+ (u,v)=>tone('66301b','ac5225',sin(PI*v)),3,8);
+tube(leading,t=>2.7+3.1*sin(t*PI),'91552d',62,10,12);
+// A single tension surface between each pair of bones. Roots follow
+// the palm inboard of the knuckles; the last web runs to the pelvis.
+const flank=path([[397,-305,19],[459,-226,13],[514,-157,16],[522,-78,6],[549,-3,1]]);
+const shoulderSeam=path([[397,-305,19],[450,-213,23],[506,-154,19],[427,-75,13],[362,1,1]]);
+surface(109,32,(u,v)=>{
+ const q=lerp(shoulderSeam(u),flank(u),v);
+ q[2]+=8*sin(v*PI)*u;
+ return q;
+},(u,v)=>tone('69341f','964421',sin(PI*v)*u),3,9);
+const webs=[...fingers,flank];
+for(let i=0;i<4;i++){
+ const a=webs[i],b=webs[i+1];
+ const carpus=[[390,-383,13],[404,-362,12],[389,-315,11],[407,-284,13]][i];
+ const scallop=[.152,.081,.12,.114][i];
+ const membrane=(t,v)=>{
+  const arch=max(0,sin(PI*v)),belly=pow(arch,.72);
+  const nicks= .0026*sin(v*37+i*6)+.0016*sin(v*71.+i)+
+   .032*exp(-pow((v-.27-i*.115)*44,2))+
+   .011*exp(-pow((v-.51+i*.084)*69,2));
+  const u=t-pow(t,4)*(scallop+nicks)*belly;
+  const p=lerp(a(u),b(u),v);
+  let root=lerp(a(0),b(0),v);
+  const surfacePoint=add(p,mul(sub(carpus,root),arch*pow(1-u,3)));
+  // Unequal spans make unequal pockets. No periodic cross-membrane folds.
+  const depth=[27,37,33,24][i];
+  surfacePoint[2]+=arch*(depth*sin(PI*(.81*u+.079))+
+      2.7*sin(6.7*u+v*4.1+i)*sin(PI*u)+1.82*sin(17.*v+i)*pow(t,7));
+  return surfacePoint;
+ };
+ // Extend the web beneath the knuckles. The palm can rotate through
+ // the whole stroke without opening a triangular window between fingers.
+ surface(12,61,(t,v)=>lerp(membrane(0,v),[385,-348,16],t),
+  (t,v)=>tone('46201a','582917',sin(PI*v)),3);
+ surface(109,61,membrane,(u,v)=>{
+  const root=clamp(.128+u*.64+.12*sin(PI*v)-.027*i);
+  return tone('3b1915','b44319',root);
+ },3,i+1);
+ tube(v=>membrane(1,v),v=>1.13+.52*cos(PI*v)**2,'633120',82,6,6);
+ // Shallow branches grow from each margin. Curves stay in the fabric
+ // coordinate system through both the extension and the return stroke.
+ function vessel(u,v,du,dv,r,depth){
+  const seed=rand()*TAU;
+  const track=t=>[u+du*t+.009*sin(8*t+seed)*sin(PI*t),v+dv*t+.021*sin(t*5+seed)*sin(PI*t)];
+  tube(t=>membrane(...track(t)),t=>r*(1.-t*.94),'77321d',depth?23:12,4,6);
+  if(depth)for(const sign of [-1,1]){
+   const at=.23+rand()*.42;
+   const [x,y]=track(at);
+   vessel(x,y,du*.36+sign*.031,dv*(.33+.16*sign),r*.53,depth-1);
+  }
+ }
+ for(let k=0;k<13;k++){
+  const side=k%2;
+  vessel(.053+k*.058+rand()*.03,side,.056+.057*rand(),(1-2*side)*(.19+.21*rand()),.58+rand()*.6,2);
+ }
 }
 const wingGeo=assemble(1);
 actor(wingGeo,-1);
@@ -1643,7 +1830,7 @@ actor(wingGeo,-1);
 // Evaluate the jet from the throat out. Both the volume and incandescent
 // debris use this frame; the far end rises as the flame entrains air.
 const fireFrame=flight+`
-const float reach=1090.;
+const float reach=982.;
 const vec3 boxMin=vec3(0.,-.371,-.27),boxMax=vec3(1.,.219,.27);
 mat3 nozzle(out vec3 origin){
  vec3 mouth=vec3(228.,418.,0.),N=vec3(0.);
@@ -1687,45 +1874,45 @@ void main(){
  float depthScale=1./(end*gl_FragCoord.w);
  float begin=max(max(max(entry.x,entry.y),entry.z),350./depthScale);
  if(begin>=end)discard;
- float dt=(end-begin)/100.;
- float distanceAlongRay=begin+dt*(.31+.38*hash(gl_FragCoord.xy));
+ float dt=(end-begin)/136.;
+ float distanceAlongRay=begin+dt*(.415+.17*hash(gl_FragCoord.xy));
  float first=end,trans=1.;
  vec3 sum=vec3(0.);
- for(int i=0;i<100;i++){
+ for(int i=0;i<136;i++){
   vec3 p=cam+dir*distanceAlongRay;
   float t=p.x;
   vec2 lateral=p.yz-jetPath(t);
   float r=length(lateral);
-  float width=.014+.119*t+.021*smoothstep(.11,.51,t);
+  float width=.016+.115*t+.016*smoothstep(.11,.42,t);
   float front=smoothstep(.0,.12,breath-t*.49);
   if(r<width*1.84&&front>0.){
    // Fast axial flow, slower counter-rotating rolls at the shear layer.
    float shear=smoothstep(.17,1.2,r/width);
    float phase=t*29.-clock*21.;
-   float roll=.62*sin(phase)+.49*cos(.63*phase);
-   vec2 q=rot(roll)*lateral;
-   vec3 flow=vec3(t*8.8-clock*9.4,q*25.);
-   float billow=fireNoise(flow+vec3(.35*sin(phase),clock*.52,-clock*.46));
-   vec3 fold=vec3(billow,turbulence(flow.zxy*1.23),turbulence(flow.yzx*1.79));
-   float tongues=fireNoise(vec3(t*16.-clock*15.,lateral*48.)+fold*3.6);
-   float heat=fireNoise(flow*3.45+fold*4.6);
-   float turbulenceMix=(billow-.5)*2.17+(tongues-.5)*1.36+(heat-.5)*.82;
-   float instability=(.25+.75*smoothstep(.06,.32,t))*(.5+.69*shear);
-   float field=1.-r/width+instability*turbulenceMix+.092*sin(phase);
-   field-=.64*smoothstep(.54,.94,t)+.69*smoothstep(.84,1.,t);
-   float envelope=front*burning()*(1.-smoothstep(.935,1.,t));
-   float flame=smoothstep(-.034,.34,field);
-   float core=clamp(field+.39-.82*t+.63*(heat-.5),0.,1.);
-   vec3 color=mix(vec3(.62,.037,.003),vec3(1.45,.27,.007),smoothstep(.095,.53,core));
-   color=mix(color,vec3(2.,1.37,.48),smoothstep(.45,.838,core));
-   color=mix(color,vec3(2.,1.87,1.45),smoothstep(.85,1.,core)*(1.-smoothstep(.18,.44,t)));
-   // Extinction in the cooling tips and dim soot along the outer eddies.
-   float smoke=smoothstep(-.32,.13,field)*(1.-flame)*smoothstep(.26,.86,t);
-   float sigma=flame*(33.+98.*exp(-8.*t))+smoke*10.;
+   // The hot fuel stretches down the jet; cooler curls are shed from
+   // the slower boundary, where air mixes into the flame.
+   vec3 flow=vec3(t*12.1-clock*12.7,lateral*32.);
+   float billow=fireNoise(flow+vec3(.22*sin(phase),clock*.63,-clock*.39));
+   vec3 warp=vec3(billow,turbulence(flow.zxy*1.46),turbulence(flow.yzx*1.29))-.5;
+   vec3 slip=vec3(t*19.-clock*18.2,lateral*71.)+warp*2.4;
+   float tongues=fireNoise(slip+billow*4.);
+   float heat=fireNoise(flow*4.11+warp*3.7+tongues*2.);
+   float fold=(billow-.5)*1.68+(tongues-.5)*2.26+(heat-.5)*1.23;
+   float instability=(.32+.68*smoothstep(.02,.29,t))*(.46+.8*shear);
+   float field=1.-r/width+instability*fold+.046*sin(phase);
+   field-=.69*smoothstep(.45,.965,t)+.83*smoothstep(.77,1.,t);
+   float envelope=front*burning()*(1.-smoothstep(.925,1.,t));
+   float flame=smoothstep(.052,.44,field);
+   float core=clamp(.82*field+.486-.65*t+.41*(heat-.5),0.,1.);
+   vec3 color=mix(vec3(.58,.056,.009),vec3(1.51,.283,.013),smoothstep(.04,.505,core));
+   color=mix(color,vec3(1.99,1.21,.345),smoothstep(.44,.86,core));
+   color=mix(color,vec3(2.,1.9,1.38),smoothstep(.8,1.,core)*(1.-smoothstep(.105,.39,t)));
+   float smoke=smoothstep(-.23,.18,field)*(1.-flame)*smoothstep(.32,.91,t);
+   float sigma=flame*(24.+88.*exp(-7.*t))+smoke*12.;
    float alpha=1.-exp(-sigma*dt*envelope);
    float glow=max(0.,1.-r/(width*1.84));
    sum+=trans*(alpha*mix(vec3(.09,.049,.038),color,smoothstep(.015,.47,flame))
-      +vec3(1.,.255,.039)*glow*glow*dt*envelope*3.);
+      +vec3(1.,.244,.035)*glow*glow*dt*envelope*2.4);
    if(alpha>.007)first=min(first,distanceAlongRay);
    trans*=1.-alpha;
    if(trans<.008)break;
@@ -1846,7 +2033,8 @@ playBtn.onclick=pause;closeBtn.onclick=detail;document.getElementById('home').on
 const pointers=new Map();
 function framing(u,v){
  // Leave room for foreshortened wingtips when circling behind the tail.
- return .928-.12*abs(sin(v+.15))-.108*pow(max(0,sin(u)),2);
+ const tilt=abs(sin(v+.15));
+ return .915-.107*tilt-.105*tilt**4-.121*max(0,sin(u))-.066*max(0,-cos(u));
 }
 function viewScale(){
  return min(innerHeight*.000861,innerWidth*.000624)*framing(lockedAz+yaw,lockedEl+pitch);
@@ -1885,7 +2073,7 @@ canvas.oncontextmenu=e=>e.preventDefault();
 canvas.ondblclick=e=>{if(e.pointerType!=='touch')reset()};
 canvas.onwheel=e=>{e.preventDefault();holdCamera();moveLens(exp(-e.deltaY*.001),e.clientX,e.clientY);wake()};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();pause()}if(e.code==='KeyB'&&!e.repeat)breathe();if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
-let lastShadow=-1;
+let lastShadow=-1,blast=0;
 function renderFrame(t){
   U.clock.value=t;
   if(t-ignition>=8.4)ignition=t;
@@ -1893,7 +2081,7 @@ function renderFrame(t){
   jet.visible=plume.visible=U.breath.value>=0&&U.breath.value<2.56;
  let phase=t*1.87+.26+.26*sin(t*1.34);
  U.beat.value=phase-.49*sin(phase);
- U.rise.value=17*cos(U.beat.value-.48)+18*sin(t*1.12)-7;
+ U.rise.value=22*cos(U.beat.value-.49)+15*sin(t*1.12)-4;
  let cycle=t%12.6;
  U.bolt.value=.78*exp(-abs(cycle-4.15)*15)+.41*exp(-abs(cycle-4.41)*14)+.39*exp(-abs(cycle-10.73)*10);
  const w=canvas.width,h=canvas.height,d=1660;
@@ -1908,15 +2096,16 @@ function renderFrame(t){
  // Ease out on discharge, leaving manual camera framing to the viewer.
  const b=U.breath.value;
  const ease=x=>clamp(x)**2*(3-2*clamp(x));
- const blast=manual?0:ease((b+.48)/.96)*(1.-ease((b-2.28)/1.13));
- const mag=min(h*.000861,w*.000624)*framing(u,v)*(1-.134*blast);
+ const targetBlast=manual?0:ease((b+.53)/.93)*(1.-ease((b-2.28)/1.13));
+ blast=mix(blast,targetBlast,lastShadow<0?1:.106);
+ const mag=min(h*.000861,w*.000624)*framing(u,v)*(1-.152*blast);
  camera.aspect=w/h;
  camera.fov=2*Math.atan(h/(2*d*mag))*180/PI;
  camera.zoom=U.lens.value.x;
  camera.position.set(d*sin(u)*cos(v),d*sin(v),d*cos(u)*cos(v));
  camera.lookAt(0,0,0);
  const correction=clamp((1.56-w/h)*2)*94*cos(u)*min(1,1/U.lens.value.x);
- camera.setViewOffset(w,h,(-U.lens.value.y+correction-202*blast*cos(u))*mag,(-U.lens.value.z+11.)*mag,w,h);
+ camera.setViewOffset(w,h,(-U.lens.value.y+correction-231*blast*cos(u))*mag,(-U.lens.value.z+11.)*mag,w,h);
  camera.updateMatrixWorld();
  U.unproject.value.extractRotation(camera.matrixWorld).multiply(camera.projectionMatrixInverse);
  if(lastShadow!==t){
@@ -1939,7 +2128,7 @@ function loop(now){
  if(!paused)time+=dt;
  U.turn.value.lerp(new T.Vector2(yaw,pitch),1-exp(-dt*8));
  U.lens.value.lerp(new T.Vector3(zoom,tx,ty),1-exp(-dt*9));
- const next=[time,U.turn.value.x,U.turn.value.y,U.lens.value.x,U.lens.value.y,U.lens.value.z,autoAz,autoEl,manual?lockedAz:0,manual?lockedEl:0];
+ const next=[time,U.turn.value.x,U.turn.value.y,U.lens.value.x,U.lens.value.y,U.lens.value.z,autoAz,autoEl,blast,manual?lockedAz:0,manual?lockedEl:0];
  const moving=next.some((x,i)=>abs(x-previous[i])>.00002);
  if(canvas.width&&canvas.height&&(!paused||dirty||moving)){
   renderFrame(time);

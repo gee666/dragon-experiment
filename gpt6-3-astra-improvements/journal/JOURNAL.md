@@ -118,3 +118,16 @@ Action: `index.html` reverted to iteration 1 (`dbd776a`): the original stylised 
 ## Decision: keep testing the model's own direction
 
 The user reversed the course correction. The experiment measures where the model goes, not whether the client likes the style. `index.html` now carries the latest model output (iteration 4), and the experiment continues from there with long runs of self-improvement.
+
+## Iteration 5: finish iteration 4, then wings (Agnieszka, resumed after the stop)
+
+Prompt: finish the five text-only points from iteration 4 and check each one. Then the wings, with one screenshot (`04-close.jpg`), described from the client's point of view: "a folding paper fan or umbrella, ribs spreading from one point like spokes, membrane striped like corrugated cardboard, no arm, wrist or long fingers, thin and flat from behind; the flap should pull the animal through the air."
+
+### Result of iteration 5
+
+Client shots (rendered headless with a virtual clock): `05-wide.jpg`, `05-close.jpg`, `05-fire.jpg`, `05-side.jpg`, `05-rear.jpg`, `05-below.jpg`. Model proof: `05-model-*.jpg` (27 shots).
+
+- The wings are now real bat-style wings, with an arm, wrist and spread fingers (`05-model-wing.jpg`). This is the first time the wing reads as anatomy.
+- The feet have real toes and pads, and the legs have joints.
+- The fire is a long, sustained jet.
+- New problems: everything is the same orange-brown material (horns, claws, membrane and hide all look like one clay). From behind (`05-rear.jpg`) the wings look like a draped cloth cape. The close-up fire is a blown-out white blob. The tail is thin, like a rat's, with a sawblade of spikes. In close view the wing arm hangs in front of the chest like a third foreleg.
