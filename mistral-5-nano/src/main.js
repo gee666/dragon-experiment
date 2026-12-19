@@ -5,7 +5,9 @@
 // existing ones, changes how everything after it looks.
 import * as THREE from 'three';
 import { createScene, createRenderer, applyEnvironmentMap } from './core/renderer.js';
-import { createCamera, createControls, resetView } from './core/camera.js';
+import { createCamera, createControls } from './core/camera.js';
+import { createCameraRig } from './core/cameraRig.js';
+import { collectColliders } from './core/cameraCollision.js';
 import { createComposer } from './core/postprocessing.js';
 import { createLights } from './core/lighting.js';
 import { createSceneTextures } from './materials/sceneTextures.js';
@@ -49,9 +51,10 @@ const breath = createBreath(scene, textures, dragon);
 const clock = new THREE.Clock();
 const status = createStatus();
 const actions = createActions(clock, status.say);
-bindControls(actions, () => { resetView(camera, controls); status.say('Back to the cliff'); });
+const cameraRig = createCameraRig({ camera, controls, colliders: collectColliders(scene, dragonGroup) });
+bindControls(actions, () => { cameraRig.reset(); status.say('Back to the cliff'); });
 
-startLoop({ clock, controls, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame: hideLoader });
+startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame: hideLoader });
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);

@@ -40,3 +40,13 @@ The model did a lot (10 new files, brow ridges, wrapped eyelids, mouth webs, hor
 
 Takeaway: "add much more detail" makes it add a lot of micro-detail that doesn't show at viewing distance. Prompts need to name the visible, big-picture problems.
 
+## 04 Camera zoom (1 task, 3 rounds)
+
+> When I scroll to zoom in, it stops too far away... I want to be able to scroll in until the head fills most of the screen, and zoom in toward whatever is under the mouse pointer... dragging should still orbit nicely without the camera going inside the dragon or under the ground.
+
+Round 1 overbuilt it: collision BVH, a head-following camera, and per-frame collision against the animated body. Round 2: I reported drift, but I measured with the wrong coordinates because the screenshots are scaled down from 1864x893, so my report was misleading. The model said honestly that it couldn't reproduce the problem and hardened the code anyway. Round 3: I sent two screenshots of the real failure: the camera looked down from above, then three seconds later drifted on its own into the body (![a](shots/04-zoom-bug-a.jpg) ![b](shots/04-zoom-bug-b.jpg)). The model found both self-moving systems, removed them and simplified the zoom to "move straight toward the point under the cursor". Fixed:
+
+![head close-up](shots/04-head-closeup-before.jpg)
+
+Takeaways: the model tends to over-engineer when a requirement is open-ended ("orbit nicely without going inside"). Screenshots of the broken state plus an exact repro procedure got it to the root cause. It doesn't invent success: it says when it can't reproduce something.
+

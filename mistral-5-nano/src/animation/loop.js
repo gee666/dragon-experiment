@@ -4,12 +4,12 @@ import { actionPhase } from './actions.js';
 import { poseDragon } from './dragonPose.js';
 import { updateClouds } from '../environment/clouds.js';
 
-export function startLoop({ clock, controls, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame }) {
+export function startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame }) {
   let elapsed=0,firstFrame=true;
   const _lv=V3(0,0,0);
   function animate() {
     requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;const t=elapsed;
-    controls.update();
+    cameraRig.update(dt);
     const phase=actionPhase(actions.state,t);
     poseDragon(dragon,t,phase);
     if(phase.fireActive)breath.emitFire(dt);else breath.stopFire();

@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export const homeCamera = new THREE.Vector3(7.6, 4.3, 10.2);
 export const homeTarget = new THREE.Vector3(.6, 2.7, -.4);
+const MIN_ORBIT_RADIUS = .3;   // close-ups of eyes, teeth and claws; cameraRig keeps the camera out of surfaces
+const MAX_ORBIT_RADIUS = 29;
 
 export function createCamera() {
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 180);
@@ -16,8 +18,8 @@ export function createControls(camera, renderer) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.055;
   controls.enablePan = false;
-  controls.minDistance = 7;
-  controls.maxDistance = 29;
+  controls.minDistance = MIN_ORBIT_RADIUS;
+  controls.maxDistance = MAX_ORBIT_RADIUS;
   controls.minPolarAngle = 0.25;
   controls.maxPolarAngle = Math.PI * 0.54;
   controls.update();
