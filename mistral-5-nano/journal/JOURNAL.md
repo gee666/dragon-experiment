@@ -124,3 +124,9 @@ Before: ![back](shots/10-tail-before-back.jpg)
 
 > 1) the tail is short and stubby like a fat hose; should be long, thick at the hips, tapering to a whip; 2) lies dead flat; should drape over the rocks, part lifted, tip moving lazily like a cat's; 3) no ending; give it a memorable tip (spade, arrow blade, spike cluster); 4) back spines small and uniform like a saw blade; want big curved blades, largest over the shoulders and hips, growing out of the skin, horn material, weathered; 5) tail-hip join as one powerful muscle with scales and scutes continuing.
 
+After: ![wide](shots/10-tail-after-wide.jpg) ![side](shots/10-tail-after-side.jpg) ![back](shots/10-tail-after-back.jpg)
+
+The tail is now about 11 units long (it was a stub), drapes over a boulder fitted to the real rock heights, lifts at the end into a horn arrowhead spade, and sways like a cat's. The spines became sickle blades sized by region. It also optimised the per-frame body rebuild without being asked. Load time is creeping up (13 s).
+
+**State after one full round of parts:** the dragon itself is now decent. The environment (low-poly grey mountains, blob rocks, toy grass cards, flat cliff) is now the main thing keeping the image from looking real.
+

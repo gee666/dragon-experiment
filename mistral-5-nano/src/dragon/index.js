@@ -1,7 +1,8 @@
 // Assembles the dragon. Build order matters (scene graph order), keep it as is.
 import * as THREE from 'three';
-import { createBody, bodyCtrl, NC, RINGS, RADIAL, ringRestT } from './body.js';
+import { createBody, bodyCtrl, NC, HIPS, RINGS, RADIAL, ringRestT } from './body.js';
 import { createSpines } from './spines.js';
+import { createTailTip } from './tailTip.js';
 import { createLegs } from './legs/index.js';
 import { createWings } from './wings/index.js';
 import { createHead, createHeadDetails } from './head/index.js';
@@ -15,6 +16,7 @@ export function createDragonGroup(scene) {
 export function createDragon(dragon, M) {
   const bodyParts=createBody(dragon);
   const { updateSpikes }=createSpines(dragon, M, bodyParts);
+  const { updateTailTip }=createTailTip(dragon, M, bodyParts);
   const legStubs=createLegs(dragon, bodyParts);
   const { wingParts, updateWingMembranes }=createWings(dragon);
   // Weld the body around the limb roots, then paint its skin for the finished surface.
@@ -25,7 +27,7 @@ export function createDragon(dragon, M) {
   const { head, jaw, placeHead, updateHead }=createHead(dragon, { ...M, bodySkin }, bodyParts);
   const { blinkEyes, fireOrigin }=createHeadDetails(M, { head, jaw });
   return {
-    group:dragon, bodyCtrl, NC, ...bodyParts, updateSpikes,
+    group:dragon, bodyCtrl, NC, HIPS, ...bodyParts, updateSpikes, updateTailTip,
     wingParts, updateWingMembranes, head, jaw, placeHead, updateHead, blinkEyes, fireOrigin,
     membraneUniforms:M.membraneUniforms,
   };

@@ -7,11 +7,11 @@
 import { clamp, lerp, hash3, keyed, smoothstep, fbm, gauss } from '../lib/math.js';
 import { BELLY, skinTone } from './skinPalette.js';
 
-// By spine parameter ti (0 = tail tip, 12 = neck end, see bodyCtrl), world units.
-export const BELLY_HALF_WIDTH = [[0, .03], [2, .08], [4, .2], [5, .3], [6, .4], [7, .48], [7.8, .55], [8.4, .48], [9, .34], [10, .22], [11, .18], [12, .16]];
-const ROW_LENGTH = [[0, .03], [2, .05], [4, .085], [5.5, .12], [7, .14], [8, .15], [8.6, .13], [9.3, .095], [10.5, .075], [12, .07]];
+// By spine parameter ti (0 = tail tip, 12 = hips, 18 = neck end, see bodyCtrl), world units.
+export const BELLY_HALF_WIDTH = [[0, .022], [4, .06], [8, .15], [10, .23], [11, .3], [12, .4], [13, .48], [13.8, .55], [14.4, .48], [15, .34], [16, .22], [17, .18], [18, .16]];
+const ROW_LENGTH = [[0, .022], [4, .035], [8, .065], [10, .095], [11.5, .12], [13, .14], [14, .15], [14.6, .13], [15.3, .095], [16.5, .075], [18, .07]];
 // Half width of the middle scute as a fraction of the band's; at 1 or more the row is a single scute.
-const MIDDLE_SHARE = [[0, 1.2], [3, 1.2], [4.5, .62], [8.3, .5], [9.5, .72], [12, .78]];
+const MIDDLE_SHARE = [[0, 1.2], [8, 1.2], [10.5, .62], [14.3, .5], [15.5, .72], [18, .78]];
 const SIDE_WIDTH = .16;                 // most width of a side scute; wider flanks get more of them
 const ROW_JITTER = .3, SHARE_JITTER = .12;
 const ROW_BOW = .3;                     // rows sweep towards the head at the sides: offset = ROW_BOW * lateral^2
@@ -28,7 +28,7 @@ const EDGE_SOFT = .005;                 // the free edge rounds over in colour w
 // Look.
 const BRIGHTNESS_JITTER = .07;
 const WEAR = { lip: .5, rub: .55 };
-const CHEST_RUB = { from: [7.1, 7.5], to: [8.3, 8.75], width: .15 };   // where the chest drags on rock
+const CHEST_RUB = { from: [13.1, 13.5], to: [14.3, 14.75], width: .15 };   // where the chest drags on rock
 const GRIME = { scale: 3.5, amount: .35 };
 const ROUGH = { plate: .36, worn: .28, tuck: .78, grime: .25 };
 const FLANK_TONE = skinTone(0);         // the colour the scutes fade into at the band edge

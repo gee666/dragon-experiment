@@ -1,31 +1,44 @@
-// Dorsal spines follow the animated spine every frame.
+// Dorsal spines: a row of curved horn blades down the back and tail (spineLayout.js), each growing out of a skin
+// mound on the body's midline. A few blade variants share the work; every spine follows the animated body each frame.
 import * as THREE from 'three';
-import { lerp, clamp, V3, hash3 } from '../lib/math.js';
-import { ringAtArc, RADIAL } from './body.js';
+import { V3, hash3 } from '../lib/math.js';
+import { ringAt, RADIAL } from './body.js';
+import { createSpineBlade } from './spineBlade.js';
 
-// Spikes sit at even steps along the spine (arc fractions), sunk this far (fraction of the body depth) into the back.
-const SPIKE_COUNT = 53, SPIKE_ARC = [.0437, .952], SPIKE_SINK = .09;
+const VARIANTS = 3;
+const TILT = .12;              // blades lean back towards the tail by this angle (radians) on top of their own sweep
+const ROOT_SINK = .02;         // the skin line sits this far up the blade (fraction of the height)
+const WOBBLE = .06;            // random lean to the side (radians), so the row is not ruler straight
 
-export function createSpines(dragon, M, { body, ringH }) {
-  const spikeGeo=new THREE.ConeGeometry(.36,1,10,8);spikeGeo.translate(0,.5,0);
-  {const p=spikeGeo.attributes.position,cols=[];
-    for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)*.34);p.setZ(i,p.getZ(i)-.5*y*y);const k=Math.pow(clamp(y,0,1),2.2);cols.push(lerp(.035,.3,k),lerp(.03,.26,k),lerp(.025,.2,k));}
-    spikeGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));spikeGeo.computeVertexNormals();}
-  const spikeRings=Array.from({length:SPIKE_COUNT},(_,k)=>ringAtArc(SPIKE_ARC[0]+(SPIKE_ARC[1]-SPIKE_ARC[0])*k/(SPIKE_COUNT-1)));
-  const spikeVar=spikeRings.map((_,k)=>.85+.3*hash3(k,1,7));
-  const spikes=new THREE.InstancedMesh(spikeGeo,M.hornMat,spikeRings.length);spikes.castShadow=spikes.receiveShadow=true;dragon.add(spikes);
-  const _m4=new THREE.Matrix4(),_bx=V3(0,0,0),_by=V3(0,0,0),_bz=V3(0,0,0);
-  function updateSpikes(){
-    const F=body.userData.frames,pos=body.geometry.attributes.position.array,cb=Math.cos(.35),sb=Math.sin(.35);
-    spikeRings.forEach((i,k)=>{
-      const sz=Math.min(.34,ringH[i]*.55)*spikeVar[k],U=F.U[i],T=F.T[i],top=i*(RADIAL+1)*3,h=-ringH[i]*SPIKE_SINK;
-      _by.copy(U).multiplyScalar(cb).addScaledVector(T,-sb).multiplyScalar(sz);
-      _bz.copy(T).multiplyScalar(cb).addScaledVector(U,sb).multiplyScalar(sz);
-      _bx.copy(F.S[i]).multiplyScalar(sz);
-      _m4.makeBasis(_bx,_by,_bz).setPosition(pos[top]+U.x*h,pos[top+1]+U.y*h,pos[top+2]+U.z*h);spikes.setMatrixAt(k,_m4);
-    });
-    spikes.instanceMatrix.needsUpdate=true;spikes.computeBoundingSphere();
+// bodyParts: { body, spineLayout } from createBody.
+export function createSpines(dragon, M, { body, spineLayout }) {
+  const spines = spineLayout.spines.map((s, k) => ({
+    ring: ringAt(s.ti), height: s.height, stretch: s.base / s.height,
+    variant: Math.floor(hash3(k, 11, 3) * VARIANTS), lean: WOBBLE * (2 * hash3(k, 13, 5) - 1),
+  }));
+  const meshes = Array.from({ length: VARIANTS }, (_, v) => {
+    const members = spines.filter(s => s.variant === v);
+    const mesh = new THREE.InstancedMesh(createSpineBlade(v), M.hornMat, Math.max(1, members.length));
+    mesh.count = members.length; mesh.castShadow = mesh.receiveShadow = true; dragon.add(mesh);
+    members.forEach((s, slot) => { s.mesh = mesh; s.slot = slot; });
+    return mesh;
+  });
+
+  const m4 = new THREE.Matrix4(), bx = V3(0, 0, 0), by = V3(0, 0, 0), bz = V3(0, 0, 0);
+  const cosT = Math.cos(TILT), sinT = Math.sin(TILT);
+  function updateSpikes() {
+    const F = body.userData.frames, pos = body.geometry.attributes.position.array;
+    for (const s of spines) {
+      const i = s.ring, U = F.U[i], T = F.T[i], S = F.S[i], top = i * (RADIAL + 1) * 3, h = s.height;
+      by.copy(U).multiplyScalar(cosT).addScaledVector(T, -sinT).addScaledVector(S, s.lean).normalize();
+      bz.copy(T).multiplyScalar(cosT).addScaledVector(U, sinT);
+      bx.crossVectors(by, bz).normalize();
+      bx.multiplyScalar(h); by.multiplyScalar(h); bz.multiplyScalar(h * s.stretch);
+      m4.makeBasis(bx, by, bz).setPosition(pos[top] - U.x * h * ROOT_SINK, pos[top + 1] - U.y * h * ROOT_SINK, pos[top + 2] - U.z * h * ROOT_SINK);
+      s.mesh.setMatrixAt(s.slot, m4);
+    }
+    for (const mesh of meshes) { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); }
   }
   updateSpikes();
-  return { spikes, updateSpikes };
+  return { updateSpikes };
 }

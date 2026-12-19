@@ -11,26 +11,27 @@ import { skinTone, finishScale } from './skinPalette.js';
 import { measureBodySurface } from './bodySurface.js';
 import { createBellyPlates, BELLY_HALF_WIDTH } from './bellyPlates.js';
 
-const MAP = [4096, 1536];
+// Texture size: the map runs one row of texels per ring along the body, so its length follows the ring count.
+const TEXELS_PER_RING = 14.2, MAP_HEIGHT = 1536;
 const KIND = { scale: 0, armor: 1, ridge: 2, fold: 3 };
 
 // Scale radii (world units) on the torso; they shrink with the girth down the tail and up the neck.
 const SIZE = { flank: .028, lowFlank: .019, border: .012, fold: .013, joint: .013, armorFill: .03 };
 const GIRTH = { reference: .7, min: .2 };
 // Rows of armour scutes across the back, by spine parameter ti: scute radius and scutes per side of the midline.
-const SCUTE_RADIUS = [[0, .02], [4, .032], [5.5, .042], [7, .046], [8, .05], [8.8, .04], [9.6, .03], [12, .026]];
-const SCUTE_COLUMNS = [[0, 1], [4.5, 2], [5.5, 3], [7.5, 4], [8.6, 3], [9.8, 2], [12, 2]];
+const SCUTE_RADIUS = [[0, .016], [6, .024], [10, .032], [11.5, .042], [13, .046], [14, .05], [14.8, .04], [15.6, .03], [18, .026]];
+const SCUTE_COLUMNS = [[0, 1], [8, 1], [10.5, 2], [11.5, 3], [13.5, 4], [14.6, 3], [15.8, 2], [18, 2]];
 const SCUTE_SPACING = [2.05, 2.1];      // centre spacing across and along a row, in scute radii
 const SCUTE_SHRINK = .12;               // each column away from the spine is this much smaller
 const ARMOR_ANGLE = [.5, .8];           // loose armour scales beyond the rows fade into flank scales here
-const SHOULDER = { ti: [7.55, 8.55], angle: 1.15 };   // armour reaches further down over the shoulders
+const SHOULDER = { ti: [13.55, 14.55], angle: 1.15 };   // armour reaches further down over the shoulders
 const LOW_FLANK = [1.7, 2.4];           // flank scales shrink towards the belly between these angles
 const BORDER = .12;                     // scales grow from border size next to the belly scutes to full size over this width
 const BELLY_EDGE_NOISE = { amount: .035, scale: 9, samples: 2048 };
 const JOINT_REACH = [.08, .5];           // scales grow from joint size to full size over this distance from a limb root
 const ROW_SCUTE_MIN = .55;              // scutes of the rows are left out this close to a limb root (joint weight)
 const FOLD_MASK = [.2, .6];             // fold mask over which the skin turns to fold scales
-const CANDIDATES = [1300, 440];         // dart-throwing grid, fine enough for the small scales
+const CANDIDATES = [4.5, 440];          // dart-throwing grid (per ring along, total around), fine enough for the small scales
 
 // Look. Shingle shape per kind (see shingleShape), roughness, and the weathering.
 const SHAPE = {
@@ -117,6 +118,6 @@ export function createBodySkin({ body, RINGS, RADIAL, ringRestT, folds, jointDis
     return out;
   }
 
-  const maps = makeScaleField({ width: MAP[0], height: MAP[1], position: surface.position, layout, paint, flow: -1, fixedSeeds: scuteRows(), salt: 53, candidateGrid: CANDIDATES });
+  const maps = makeScaleField({ width: Math.round(RINGS * TEXELS_PER_RING / 16) * 16, height: MAP_HEIGHT, position: surface.position, layout, paint, flow: -1, fixedSeeds: scuteRows(), salt: 53, candidateGrid: [Math.round(RINGS * CANDIDATES[0]), CANDIDATES[1]] });
   return createSkinMaterial(maps, RELIEF.reference * RELIEF.depth);
 }
