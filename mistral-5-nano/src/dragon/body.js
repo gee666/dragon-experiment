@@ -6,6 +6,9 @@ import { TAU, V3, gauss, spline1, keyed, smoothstep } from '../lib/math.js';
 import { sweep, frames } from '../lib/sweep.js';
 import { anatomyRelief } from './bodyAnatomy.js';
 import { createJoints } from './bodyJoints.js';
+import { createBodyProbe } from './bodyProbe.js';
+import { createNeckJoint } from './neckJoint.js';
+import { createShoulderFlex } from './shoulderFlex.js';
 import { layoutSpines } from './spineLayout.js';
 
 // x, y, z, half-width, half-depth  (tail tip first, neck end last). The tail is as long as the torso, neck and
@@ -70,6 +73,7 @@ const ringU=(()=>{
 export const RINGS=ringU.length;
 // Rest spine parameter (0..NC-1) of each ring.
 export const ringRestT=Float64Array.from(ringU,u=>restCurve.getUtoTmapping(u)*(NC-1));
+const ringArc=Float64Array.from(ringU,u=>u*restCurve.getLength());
 // First ring at or past `ti` on the rest spine.
 export const ringAt=ti=>{let i=0;while(i<RINGS-1&&ringRestT[i]<ti)i++;return i;};
 const anchorRing=ringAt(HIPS);
@@ -106,7 +110,7 @@ export function createBody(dragon) {
   const bodyW=bodyCtrl.map(c=>c[3]),bodyH=bodyCtrl.map(c=>c[4]);
   const ringT=new Float32Array(RINGS),ringW=new Float32Array(RINGS),ringH=new Float32Array(RINGS);
   const { relief, crease, folds }=anatomyRelief(ringRestT,RADIAL,restCurve,bodyW,bodyH);
-  const mound=spineMounds();
+  const mound=spineMounds(),shoulders=createShoulderFlex(ringRestT,RADIAL,restCurve,bodyW,bodyH);
   // Live control points; the animation moves these, then calls bodyPath() + body.userData.build().
   const ctrlNow=bodyCtrl.map(c=>V3(c[0],c[1],c[2]));
   // breath: chest and belly swell (fraction of their size); tension: 0..1, neck muscles bunched.
@@ -121,15 +125,24 @@ export function createBody(dragon) {
     return pts;
   }
   const current={points:null,F:null};
-  const orient=points=>{current.points=points;current.F=bodyFrames(points);joints.prepare();return current.F;};
-  const joints=createJoints(current);
-  const bodyShape=(i,t,a)=>{
-    const j=Math.round(a/TAU*RADIAL),w=ringW[i],h=ringH[i],aa=SECTION.angle[j];
+  // Offset (x, y) of vertex j of ring i from the ring's centre before the limbs are welded on, written into out.
+  const section=(i,j,out)=>{
+    const w=ringW[i],h=ringH[i],aa=SECTION.angle[j];
     const y=SECTION.y[j]*h+(aa<MOUND_REACH*mound.width[i]?mound.height[i]*gauss(aa,0,mound.width[i]):0);
-    const r=relief[i*(RADIAL+1)+j];
-    return joints.weld(i,SECTION.x[j]*w*r,y*r);
+    const r=relief[i*(RADIAL+1)+j]*shoulders.relief(i,j);
+    out[0]=SECTION.x[j]*w*r;out[1]=y*r;
+    return out;
+  };
+  const orient=points=>{current.points=points;current.F=bodyFrames(points);joints.prepare(section);neck.prepare();return current.F;};
+  const joints=createJoints(current,RINGS,RADIAL),neck=createNeckJoint(current,ringArc,RADIAL);
+  const raw=[0,0];
+  const bodyShape=(i,t,a)=>{
+    const j=Math.round(a/TAU*RADIAL);
+    section(i,j,raw);
+    return joints.weld(i,j,raw[0],raw[1],[0,0]);
   };
   const bodyTint=(t,a,i)=>{const m=Math.max(.45,1-CREASE_SHADE*crease[i*(RADIAL+1)+Math.round(a/TAU*RADIAL)]);return [m,m,m];};
-  const body=sweep(dragon,{pts:bodyPath(0),radial:RADIAL,shape:bodyShape,tint:bodyTint,orient,uv:(t,a)=>[t,a/TAU]});
-  return { body, ctrlNow, bodyPath, ringH, folds, spineLayout, addJoint:joints.add, jointDistance:joints.distance };
+  const body=sweep(dragon,{pts:bodyPath(0),radial:RADIAL,shape:bodyShape,tint:bodyTint,orient,refine:pos=>{joints.relax(pos);neck.settle();},warp:neck.warp,uv:(t,a)=>[t,a/TAU]});
+  const probe=createBodyProbe(body,current,RADIAL);
+  return { body, ctrlNow, bodyPath, ringH, folds, spineLayout, probe, aimHead:neck.aim, flexWing:shoulders.flex, joinHead:neck.join, addJoint:joints.add, jointDistance:joints.distance };
 }

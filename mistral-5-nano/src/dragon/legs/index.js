@@ -7,7 +7,6 @@ import { V3, keyed } from '../../lib/math.js';
 import { createLimb } from './limb.js';
 import { createToe } from './toes.js';
 import { createGroundProbe } from './ground.js';
-import { createBodyClearance } from './bodyClearance.js';
 import { createContactShadow } from './contactShadow.js';
 import { FORE_LEG } from './foreLeg.js';
 import { HIND_LEG } from './hindLeg.js';
@@ -19,15 +18,12 @@ const FOOT_AREA = { min: [-1.7, -2.4], max: [1.7, 1.7] };   // where the ground 
 const TOE_SETBACK = .07;                            // toe roots start this far inside the end of the foot
 const DEWCLAW_DEPTH = .3;                           // dewclaw root sunk this fraction of the way to the bone line
 const REFERENCE_TOE = 2;                            // toe of the right fore foot the toe skin is painted on
-// The body skin is welded around a stub inside each leg root (see bodyJoints.js): from the root to t, radii as a
-// fraction of the leg's, and how far the weld spreads over the body.
-const STUB = { t: .15, inset: .92, blend: .34 };
 
 // bodyParts: the body at rest (createBody), to tell where the legs leave it. Returns the stubs of all four legs,
 // for the body to weld around.
 export function createLegs(dragon, bodyParts) {
   const ground = createGroundProbe(dragon, FOOT_AREA);
-  const bodyClearance = createBodyClearance(bodyParts);
+  const bodyClearance = bodyParts.probe.clearance;
   const materials = { toeSkin: undefined, claw: createClawMaterial() };
   const toes = [], stubs = [];
   for (const spec of [FORE_LEG, HIND_LEG]) {
@@ -64,8 +60,10 @@ function createFoot(group, spec, limb, materials, groundAt) {
   return toes;
 }
 
+// The body skin is welded around a stub inside the leg root (see bodyJoints.js), as the leg's data gives it: from the
+// root to t, radii as a fraction of the leg's at either end, and how far the weld spreads over the body.
 function stubOf(spec, limb, s) {
-  const { pts } = limb, b = pts[Math.round(STUB.t * (pts.length - 1))], a = pts[0];
-  const radius = t => Math.min(keyed(spec.side, t), keyed(spec.fore, t)) * STUB.inset;
-  return { a: V3(s * a.x, a.y, a.z), b: V3(s * b.x, b.y, b.z), ra: radius(0), rb: radius(STUB.t), blend: STUB.blend };
+  const { t, inset, blend } = spec.stub, { pts } = limb, b = pts[Math.round(t * (pts.length - 1))], a = pts[0];
+  const radius = u => Math.min(keyed(spec.side, u), keyed(spec.fore, u));
+  return { a: V3(s * a.x, a.y, a.z), b: V3(s * b.x, b.y, b.z), ra: radius(0) * inset[0], rb: radius(t) * inset[1], blend };
 }

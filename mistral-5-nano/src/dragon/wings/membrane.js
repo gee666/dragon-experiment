@@ -4,8 +4,10 @@
 // fanning out from the wrist, and flutters and billows as the wing moves (see place()).
 // Each vertex also carries `membrane` = (distance to the nearest held edge, distance to the nearest free edge, c, s),
 // measured at rest, which the membrane material uses for thickness, hem and wrinkles.
+// A panel can be pinned to a bone it passes close to (see pin()): there the skin is held at the bone's depth, so it
+// runs into the bone instead of passing over it.
 import * as THREE from 'three';
-import { TAU, V3 } from '../../lib/math.js';
+import { TAU, V3, smoothstep } from '../../lib/math.js';
 import { seededRandom } from '../../lib/random.js';
 
 export const EDGE = { held: 0, free: 1 };
@@ -22,6 +24,7 @@ const CREASES = { halfWaves: 9, depth: .006, fade: 2, slackDepth: .05, start: .1
 // Flutter: waves across and along the panel running out to the free end; amplitude grows towards the end.
 const FLUTTER = { across: 1.6, along: 2.2, speed: 6.5, power: 1.5 };
 const SLACK_SAG = .5;                   // extra sag per unit of slack (fraction the free end is shorter than at rest)
+const PIN_EDGE_COLUMNS = 3;             // a pin eases in over this many columns from the panel's own held edges
 
 const STILL = { sag: 0, flutter: 0, time: 0 };
 
@@ -56,7 +59,10 @@ export function createMembranePanel(parent, material, { rows, cols, edges, seed 
   const across = Array.from({ length: stride }, (_, j) => Math.sin(Math.PI * j / cols));
   const creases = across.map((a, j) => a * Math.sin(Math.PI * CREASES.halfWaves * j / cols + creasePhase));
 
-  const P = V3(0, 0, 0), toEnd = V3(0, 0, 0), normal = V3(0, 0, 0), e1 = V3(0, 0, 0), e2 = V3(0, 0, 0);
+  const P = V3(0, 0, 0), toEnd = V3(0, 0, 0), normal = V3(0, 0, 0), e1 = V3(0, 0, 0), e2 = V3(0, 0, 0), toBone = V3(0, 0, 0);
+  // Pins: per vertex, the nearest point of the pinned bone (wing coordinates) and how firmly it holds the skin.
+  const pinPoint = new Float32Array(count * 3), pinWeight = new Float32Array(count);
+  let pinned = false;
   let restSpan = 0;
   const endSpan = (A, B) => A[rows].distanceTo(B[rows]);
 
@@ -79,6 +85,8 @@ export function createMembranePanel(parent, material, { rows, cols, edges, seed 
         let lift = sag * bulge * rise + crease * fade * creases[j];
         lift += motion.flutter * bulge * flutterRamp * Math.sin(TAU * FLUTTER.across * c + wave);
         P.addScaledVector(normal, lift);
+        const w = pinned ? pinWeight[k / 3] : 0;
+        if (w > 0) P.addScaledVector(normal, w * toBone.fromArray(pinPoint, k).sub(P).dot(normal));
         pos[k] = P.x; pos[k + 1] = P.y; pos[k + 2] = P.z;
       }
     }
@@ -120,6 +128,29 @@ export function createMembranePanel(parent, material, { rows, cols, edges, seed 
     geometry.attributes.membrane.needsUpdate = true;
   }
 
+  // Pins the panel, as it is placed now (at rest), to a bone: line is the bone's centre line (points, wing coordinates).
+  // Skin that lies within `hold` of the line, measured in the panel's plane, is held at the line's depth; the hold
+  // eases off out to `reach`. Next to its own held edges the panel stays where its bones put it.
+  function pin(line, hold, reach) {
+    const fromEdge = (kind, columns) => kind === EDGE.held ? Math.min(1, columns / PIN_EDGE_COLUMNS) : 1;
+    const q = V3(0, 0, 0), d = V3(0, 0, 0), seg = V3(0, 0, 0), best = V3(0, 0, 0);
+    for (let k = 0; k < count; k++) {
+      P.fromArray(pos, k * 3);
+      let nearest = Infinity;
+      for (let m = 0; m < line.length - 1; m++) {
+        seg.subVectors(line[m + 1], line[m]);
+        const h = THREE.MathUtils.clamp(d.subVectors(P, line[m]).dot(seg) / Math.max(1e-9, seg.lengthSq()), 0, 1);
+        q.copy(line[m]).addScaledVector(seg, h);
+        d.subVectors(P, q); d.addScaledVector(normal, -d.dot(normal));
+        if (d.lengthSq() < nearest) { nearest = d.lengthSq(); best.copy(q); }
+      }
+      best.toArray(pinPoint, k * 3);
+      const j = k % stride;
+      pinWeight[k] = (1 - smoothstep(hold, reach, Math.sqrt(nearest))) * fromEdge(edges.a, j) * fromEdge(edges.b, cols - j);
+    }
+    pinned = true;
+  }
+
   // Texture coordinates from the vertex positions as they are now: chart(x, y, z) -> [u, v].
   function mapUV(chart) {
     for (let k = 0; k < count; k++) { const m = chart(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); uv[k * 2] = m[0]; uv[k * 2 + 1] = m[1]; }
@@ -135,5 +166,5 @@ export function createMembranePanel(parent, material, { rows, cols, edges, seed 
   // Middle of the panel at rest and its current sag direction, for the wing's motion (index.js).
   const centre = () => vertex(rows >> 1, cols >> 1);
 
-  return { mesh, place, measure, mapUV, column, row, outline, centre, normal, edges, rows, cols };
+  return { mesh, place, measure, pin, mapUV, column, row, outline, centre, normal, edges, rows, cols };
 }

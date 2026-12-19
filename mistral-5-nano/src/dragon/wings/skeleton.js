@@ -26,9 +26,10 @@ const OUTER = INNER.clone().negate();
 const ARM_PATH = [V3(-.2, -.08, .05), ROOT, V3(.5, .1, -.48), ELBOW, V3(1.3, 1.05, -.62), WRIST];
 const ARM = { rings: 120, radial: 40, wristClub: .12, noise: .02 };
 // Half thickness across (width) and along the up hint (depth), keyed by arc length from the start (wing units):
-// thick muscular root, upper arm, the elbow at 1.52, slim forearm, the wrist club from 3.2 to the end.
-const ARM_WIDTH = [[0, .2], [.26, .19], [.59, .15], [.95, .115], [1.3, .092], [1.52, .098], [1.7, .078], [2.1, .068], [2.7, .06], [3.05, .064], [3.24, .08], [3.33, .088], [3.39, .07], [3.42, .03]];
-const ARM_DEPTH = [[0, .21], [.26, .2], [.59, .155], [.95, .12], [1.3, .095], [1.52, .102], [1.7, .08], [2.1, .07], [2.7, .062], [3.05, .066], [3.24, .082], [3.33, .09], [3.39, .072], [3.42, .03]];
+// the arm starts as a thin point inside the shoulder (clear of the spine and its blades), then a thick muscular root, upper arm, the elbow at 1.52, slim
+// forearm, the wrist club from 3.2 to the end.
+const ARM_WIDTH = [[0, .02], [.13, .1], [.26, .19], [.59, .15], [.95, .115], [1.3, .092], [1.52, .098], [1.7, .078], [2.1, .068], [2.7, .06], [3.05, .064], [3.24, .08], [3.33, .088], [3.39, .07], [3.42, .03]];
+const ARM_DEPTH = [[0, .02], [.13, .1], [.26, .2], [.59, .155], [.95, .12], [1.3, .095], [1.52, .102], [1.7, .08], [2.1, .07], [2.7, .062], [3.05, .066], [3.24, .082], [3.33, .09], [3.39, .072], [3.42, .03]];
 // Bulges: arc position and length, direction, angular sharpness (cosine power), amount (fraction of the radius).
 const ARM_BUMPS = [
   { s: .8, len: .35, dir: UPPER, sharp: 1.5, amount: .16 },                          // upper arm muscles
@@ -49,8 +50,9 @@ const ARM_BUMPS = [
 ];
 const ARM_SHADE = { base: .92, bulge: .45, min: .8, max: 1.08 };   // vertex shade: bulges lighter, the rest a little darker
 // The body skin is welded around this stub at the arm root (see bodyJoints.js): arc length from the start of the
-// arm, radii as a fraction of the arm's, and the width of the blend into the body.
-const SHOULDER_STUB = { length: .71, inset: .88, blend: .34 };
+// arm where it starts (`root`, at the shoulder joint, so the weld stays clear of the spine) and ends, radii as a
+// fraction of the arm's there, and the width of the blend into the body.
+const SHOULDER_STUB = { root: .22, length: .5, inset: .8, blend: .3 };
 
 // Fingers: base radius, how far the bone runs on past the membrane as a bare spike, sweep resolution.
 const FINGER = { radius: .062, spike: .16, rings: 90, radial: 28 };
@@ -97,10 +99,10 @@ function createArm(wing) {
     tint: (t, a, i) => { const m = shade[i * (ARM.radial + 1) + Math.round(a / TAU * ARM.radial)]; return [m, m, m]; },
   });
   const surface = sweptSurface(mesh.geometry, ARM.rings, ARM.radial);
-  const stubRing = arc.findIndex(s => s >= SHOULDER_STUB.length);
+  const stubRing = arc.findIndex(s => s >= SHOULDER_STUB.length), rootRing = arc.findIndex(s => s >= SHOULDER_STUB.root);
   const stubRadius = t => Math.min(keyed(width, t), keyed(depth, t)) * SHOULDER_STUB.inset;
-  const stub = { a: pts[0].clone(), b: pts[stubRing].clone(), ra: stubRadius(0), rb: stubRadius(stubRing / (ARM.rings - 1)), blend: SHOULDER_STUB.blend };
-  return { mesh, surface, length, stub };
+  const stub = { a: pts[rootRing].clone(), b: pts[stubRing].clone(), ra: stubRadius(rootRing / (ARM.rings - 1)), rb: stubRadius(stubRing / (ARM.rings - 1)), blend: SHOULDER_STUB.blend };
+  return { mesh, surface, length, stub, line: pts };
 }
 
 // A finger bone along `edge` (the membrane's edge, wrist to tip), running on as a bare spike past the tip.

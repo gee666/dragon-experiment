@@ -14,6 +14,8 @@ import { createHeadSkin } from './headScales.js';
 
 const NECK_ATTACH = [0, .03, -.2];         // point of the skull that sits on the end of the neck
 const FIRE_ORIGIN = [0, -.02, skullSurface.z1];
+// The neck runs into the skull a little inside its surface (fraction of the skull's cross-section there).
+const SOCKET_INSET = .97;
 
 export function createHead(dragon, bodyMaterials, { body }) {
   const M = { ...bodyMaterials, ...createHeadSkin() };
@@ -37,4 +39,15 @@ export function createHeadDetails(M, { head, jaw }) {
   createFrill(head, jaw, M);
   const fireOrigin = new THREE.Object3D(); fireOrigin.position.set(...FIRE_ORIGIN); head.add(fireOrigin);
   return { blinkEyes, fireOrigin };
+}
+
+// The skull's cross-section through the point that sits on the neck, as offsets (x, y) from that point in head
+// coordinates: socketAt(j, out) for vertex j of `radial` around the neck (0 on top, a quarter turn on +x).
+export function neckSocket(radial) {
+  const t = (NECK_ATTACH[2] - skullSurface.z0) / (skullSurface.z1 - skullSurface.z0);
+  return (j, out) => {
+    const p = skullSurface.evaluate(t, j / radial * 2 * Math.PI);
+    out[0] = p[0] * SOCKET_INSET; out[1] = (p[1] - NECK_ATTACH[1]) * SOCKET_INSET;
+    return out;
+  };
 }

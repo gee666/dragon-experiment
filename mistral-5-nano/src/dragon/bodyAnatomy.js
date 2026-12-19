@@ -24,7 +24,7 @@ const FEATURES = [
   { fold: true, path: [[13.62, 2.95], [13.58, 2.25]], radius: .055, amount: -.03 },
   // Shoulders: the mass over each fore leg root, the shoulder blade rolling under the skin with a hollow behind
   // it, and the big wing muscle the wing arm grows out of.
-  { path: [[14.45, 1.35], [14.05, 1.7]], radius: .22, amount: .1 },
+  { path: [[14.45, 1.35], [14.05, 1.75]], radius: .27, amount: .12 },
   { path: [[13.65, .38], [13.95, .85], [14.2, 1.3]], radius: .12, amount: .075, taper: [.6, 1] },
   { path: [[13.4, .5], [13.85, 1.4]], radius: .08, amount: -.04 },
   { path: [[14.35, .55], [13.95, .72]], radius: .26, amount: .12 },
@@ -57,14 +57,21 @@ const FEATURES = [
   { fold: true, path: [[12.35, 1.75], [12.45, 2.2]], radius: .05, amount: -.03 },
 ];
 
-// Relief per vertex (radius multiplier), crease depth (for shading the hollows) and fold mask (0..1, where the skin
-// folds and wants small scales), for rings at rest parameters ringRestT and `radial` steps around.
-// curve is the rest spine; bodyW/bodyH are the rest half-width and half-depth per control point.
-export function anatomyRelief(ringRestT, radial, curve, bodyW, bodyH) {
+// Maps [ti, angle] on the body at rest to surface distances [around, along, 0] (world units), the space the sculpt
+// brushes work in. curve is the rest spine; bodyW/bodyH are the rest half-width and half-depth per control point.
+export function bodySurfaceMap(curve, bodyW, bodyH) {
   const nc = bodyW.length, lengths = curve.getLengths(ARC_SAMPLES);
   const arcAt = ti => { const f = ti / (nc - 1) * ARC_SAMPLES, k = Math.min(ARC_SAMPLES - 1, Math.floor(f)); return lengths[k] + (lengths[k + 1] - lengths[k]) * (f - k); };
   const meanRadius = ti => (spline1(bodyW, ti) + spline1(bodyH, ti)) * .5;
   const toSurface = ([ti, a]) => [a * meanRadius(ti), arcAt(ti), 0];
+  return { arcAt, meanRadius, toSurface };
+}
+
+// Relief per vertex (radius multiplier), crease depth (for shading the hollows) and fold mask (0..1, where the skin
+// folds and wants small scales), for rings at rest parameters ringRestT and `radial` steps around.
+// curve is the rest spine; bodyW/bodyH are the rest half-width and half-depth per control point.
+export function anatomyRelief(ringRestT, radial, curve, bodyW, bodyH) {
+  const { arcAt, toSurface } = bodySurfaceMap(curve, bodyW, bodyH);
   const features = FEATURES.map(f => ({ ...f, path: f.path.map(toSurface) }));
   const foldAreas = features.filter(f => f.fold).map(f => ({ path: f.path, radius: f.radius * FOLD_AREA, amount: 1 }));
   const rings = ringRestT.length, n = rings * (radial + 1), relief = new Float32Array(n), crease = new Float32Array(n), folds = new Float32Array(n);

@@ -1,8 +1,10 @@
 // Wing membrane material: thin leathery skin, darker and thicker along the bones, with a thickened hem on the free
 // edges that is nibbled ragged, raised blood vessels (from the painted maps, wingMembraneMap.js), fine wrinkles
 // running along the bones, creases fanning out from the wrist and a leathery grain.
-// Light passing through: a light (or the low sun glowing in the sky) that is behind the membrane as seen from the
-// camera shines through it deep red, only in the thin middle of each panel; near bones, body and edges, and along
+// Light passing through: only the real sun, where its disc is right behind the membrane as seen from the camera,
+// shines through it deep red, fading quickly away from the disc, and only in the thin middle of each panel. The
+// scene's directional lights do not shine through: the key light is turned towards the default camera (sun.js), so
+// it would light up whole wings seen from behind where the sun is nowhere near them; near bones, body and edges, and along
 // vessels, folds and a fine capillary net, the skin stays dark. Lit from the front it is dark leather. The cool sky
 // light from the camera side is dimmed as on the rest of the dragon (dragonLight.js), so sunlit skin does not wash
 // out pale pink. The membrane never shadows itself (SHADOW_TOWARD_SUN), so its far side still gets the light through.
@@ -25,10 +27,10 @@ const FOLD_THICKNESS = .12;                                  // folded skin is t
 // Uneven skin: thickness varies by `amount` over noise at these scales (per wing unit), and a fine net of capillaries.
 const UNEVEN = { amount: .5, scales: [5, 14, 40], weights: [.5, .3, .2] };
 const CAPILLARIES = { scale: 55, width: [.9, .98], thickness: .3 };
-// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most), a diffuse
-// share (the skin scatters the light that comes through it, so a panel glows whenever the light is on its far side),
-// the glow when the light is right behind (a narrow lobe) with a wider halo and a broad glow, and sky light.
-const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 3.2, 6.5', diffuse: .02, forward: 3.5, forwardPower: 220, halo: .2, haloPower: 24, glow: .45, glowPower: 3, sky: .01 };
+// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most, so the light
+// coming through stays deep red), the glow when the sun is right behind (a narrow lobe) with a short halo around it,
+// and sky light.
+const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 4.4, 8.0', forward: 1.6, forwardPower: 220, halo: .25, haloPower: 40, sky: .01 };
 const BASE_LUMA = .033;                                     // mean linear brightness of the painted skin
 const MOTTLE_THROUGH = .5;                                  // how much of its mottling shows in the light coming through
 const SKY_SUN = { color: 0xffc890, intensity: 1.4 };
@@ -60,9 +62,9 @@ vec3 membranePerturb(vec3 sx, vec3 sy, vec3 n, vec2 dh, float face) {
 void membraneTransmit(vec3 L, vec3 lightColor, vec3 V, vec3 N, vec3 transmittance, inout ReflectedLight light) {
   float back = saturate(-dot(N, L));
   float behind = saturate(dot(-V, L));
-  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)})
-    + ${f(TRANSLUCENCY.glow)} * pow(behind, ${f(TRANSLUCENCY.glowPower)})) * smoothstep(0., .15, back);
-  light.directDiffuse += lightColor * transmittance * (${f(TRANSLUCENCY.diffuse)} * back + forward);
+  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)}))
+    * smoothstep(0., .15, back);
+  light.directDiffuse += lightColor * transmittance * forward;
 }
 `;
 
@@ -103,9 +105,8 @@ const RELIEF = /* glsl */`
 normal = membranePerturb(surfaceDx, surfaceDy, normal, reliefSlope, faceDirection);
 `;
 
-// For each light: what shines through, then (bumps must not catch light from behind the skin) what is reflected.
-const LIGHT_THROUGH = /* glsl */`
-		membraneTransmit(directLight.direction, directLight.color, geometryViewDir, nonPerturbedNormal, membraneTransmittance, reflectedLight);
+// For each light, before it is reflected: bumps must not catch light from behind the skin.
+const FRONT_ONLY = /* glsl */`
 		directLight.color *= smoothstep(0., .1, dot(nonPerturbedNormal, directLight.direction));
 		`;
 
@@ -144,7 +145,7 @@ export function createWingMembraneMaterial(maps, chartSize) {
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <map_fragment>', SKIN)
       .replace('#include <normal_fragment_maps>', RELIEF)
-      .replace('#include <lights_fragment_begin>', dragonDirectLights(1).replaceAll(RE_DIRECT, LIGHT_THROUGH + RE_DIRECT))
+      .replace('#include <lights_fragment_begin>', dragonDirectLights(1).replaceAll(RE_DIRECT, FRONT_ONLY + RE_DIRECT))
       .replace('#include <lights_fragment_end>', SKY_LIGHT);
   };
   return material;

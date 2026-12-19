@@ -29,9 +29,10 @@ export function frames(pts,upHint){
 // Faces for which mouth(t,a) is true get mouthMaterial (second material group).
 // orient(points) -> {T,U,S} replaces the rotation-minimising frames (e.g. to pin which side is up).
 // warp(i,j,point) may move each placed vertex (a Vector3, changed in place), e.g. to press a sole flat on the ground.
+// refine(positions) may adjust the whole vertex array (ring by ring, radial+1 vertices each) once all are placed.
 // The returned mesh has userData.build(points) to re-sweep it along a new path (used for animation).
 const _warped=new THREE.Vector3();
-export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null,orient=null,warp=null}){
+export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null,orient=null,warp=null,refine=null}){
   const rings=pts.length,stride=radial+1,count=rings*stride;
   const pos=new Float32Array(count*3),uv=new Float32Array(count*2),col=new Float32Array(count*3).fill(1);
   const skinIdx=[],mouthIdx=[];
@@ -66,6 +67,7 @@ export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,ma
         }
       }
     }
+    if(refine)refine(pos);
     g.attributes.position.needsUpdate=true;g.computeVertexNormals();
     const nrm=g.attributes.normal.array;
     for(let i=0;i<rings;i++){

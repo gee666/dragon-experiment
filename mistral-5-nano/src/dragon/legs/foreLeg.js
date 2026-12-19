@@ -12,15 +12,20 @@ export const FORE_LEG = {
   path: [[.34, 2.08, .64], [.56, 1.68, .56], [.72, 1.3, .36], [.8, 1.0, .2], [.83, .62, .32], [.85, .26, .46], [.86, .07, .6], [.87, -.03, .74]],
   plant: [0, 0, 0, 0, 0, .6, 1, 1],
   rings: 170, radial: 64,
+  // Stub the body skin is welded around (legs/index.js): from the root to t, radii (fraction of the leg's) at either end,
+  // blend. It reaches down over the shoulder and is as thick as the leg at the root, so the top of the leg is body skin
+  // and the chest and shoulder muscles run on down into the upper arm instead of the leg sitting on the chest as a ball.
+  stub: { t: .32, inset: [1.02, .86], blend: .5 },
   // Half thickness across the limb (side) and along its swing (fore).
-  side: [[0, .34], [.12, .33], [.19, .31], [.3, .27], [.4, .23], [.51, .2], [.57, .21], [.66, .19], [.76, .16], [.83, .15], [.88, .21], [.94, .29], [.975, .29], [1, .15]],
-  fore: [[0, .38], [.12, .38], [.19, .36], [.3, .32], [.4, .27], [.51, .24], [.57, .25], [.66, .22], [.76, .18], [.83, .15], [.88, .125], [.94, .11], [.975, .1], [1, .05]],
+  side: [[0, .3], [.12, .29], [.19, .28], [.3, .26], [.4, .23], [.51, .2], [.57, .21], [.66, .19], [.76, .16], [.83, .15], [.88, .21], [.94, .29], [.975, .29], [1, .15]],
+  fore: [[0, .34], [.12, .34], [.19, .33], [.3, .31], [.4, .27], [.51, .24], [.57, .25], [.66, .22], [.76, .18], [.83, .15], [.88, .125], [.94, .11], [.975, .1], [1, .05]],
   soleFrom: .86,
   // Brushes: path of [t, angle], radius and amount in world units.
   features: [
-    // Shoulder: the deltoid cap over the front and outside, triceps filling the back of the upper arm, biceps in front.
-    { path: [[.16, front + .9], [.33, front + 1.2]], radius: .15, amount: .115, taper: [1, .45] },
-    { path: [[.14, outer + .15], [.27, outer + .2]], radius: .13, amount: .068 },
+    // Shoulder: a low deltoid over the front and outside (the shoulder's mass is the body's, welded over the leg's
+    // top), triceps filling the back of the upper arm, biceps in front.
+    { path: [[.2, front + .9], [.33, front + 1.2]], radius: .13, amount: .05, taper: [1, .45] },
+    { path: [[.2, outer + .15], [.3, outer + .2]], radius: .12, amount: .03 },
     { path: [[.2, back - .15], [.46, back - .25]], radius: .14, amount: .121, taper: [1, .6] },
     { path: [[.24, outer + .65], [.44, outer + .7]], radius: .09, amount: .068, taper: [1, .5] },
     { path: [[.25, front - .1], [.45, front]], radius: .09, amount: .068, taper: [1, .4] },

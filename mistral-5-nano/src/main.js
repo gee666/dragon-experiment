@@ -23,10 +23,16 @@ import { createDust } from './effects/dust.js';
 import { setGust } from './environment/vegetation/plantMaterials.js';
 import { createActions } from './animation/actions.js';
 import { startLoop } from './animation/loop.js';
-import { skipRandom } from './lib/random.js';
+import { skipRandom, peekSeed } from './lib/random.js';
 import { createStatus } from './ui/status.js';
 import { bindControls, hideLoader } from './ui/controls.js';
 
+/*DBG*/{const w=window,realNow=performance.now.bind(performance),realRAF=w.requestAnimationFrame.bind(w);let virt=0,frozen=false,last=null;const q=[];
+performance.now=()=>frozen?virt:(virt=realNow());
+w.requestAnimationFrame=cb=>{last=cb;if(frozen){q.push(cb);return 0;}return realRAF(ts=>{if(!frozen)cb(ts);});};
+w.__h={freeze(){frozen=true;q.length=0;if(last)q.push(last);},step(n=1,dt=1/60){for(let i=0;i<n;i++){virt+=dt*1000;const c=q.splice(0);for(const f of c)f(virt);}},
+unfreeze(){frozen=false;const c=q.splice(0);for(const f of c)w.requestAnimationFrame(f);},
+view(p,t){const {camera,controls}=w.__dbg;camera.position.set(...p);controls.target.set(...t);controls.update();}};}/*DBG*/
 const OLD_MOUNTAIN_AND_CLOUD_DRAWS = 333;
 const OLD_CLIFF_AND_PLANT_DRAWS = 6492;
 
@@ -55,6 +61,7 @@ skipRandom(OLD_CLIFF_AND_PLANT_DRAWS);
 const dragonGroup = createDragonGroup(scene);
 const materials = createDragonMaterials(renderer, scene.environment);
 const dragon = createDragon(dragonGroup, materials);
+const __seedD=peekSeed();
 const fireBreath = createFireBreath(scene, { ...textures, noiseTexture }, dragon);
 const fireLight = createFireLight(scene);
 const dust = createDust(scene, { ...textures, noiseTexture }, crag);
@@ -71,3 +78,6 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
   if(innerWidth<700)camera.position.set(10,6.5,18);
 });
+
+
+window.__dbg = { scene, lights, renderer, camera, controls, dragon, composer };

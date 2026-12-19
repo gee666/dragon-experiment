@@ -1,10 +1,12 @@
 // Applies a pose (pose.js channels) to the dragon: moves the spine control points (torso, neck, tail), turns the
 // wings, head and jaw, closes the eyelids, then rebuilds the body skin and everything that follows it.
+import * as THREE from 'three';
 import { keyed } from '../lib/math.js';
 import { poseTail } from './tailPose.js';
 
 // Rest pose of the parts that are turned rather than swept (radians).
 const REST = { headPitch: .34, headYaw: .3, headRoll: 0, wingSweep: .03, wingRaise: -.06 };
+const REST_HEAD = new THREE.Quaternion().setFromEuler(new THREE.Euler(REST.headPitch, REST.headYaw, REST.headRoll, 'YXZ'));
 // How much of the torso shift each spine control point takes, by index: nothing behind the hips, full at the
 // shoulders; the hind legs stay planted, so the hips take less than half of it. Front lift pivots about the hips.
 const TORSO_SHARE = [[9, 0], [11, .15], [12, .45], [13, .8], [14, 1]];
@@ -27,15 +29,18 @@ export function poseDragon(d, pose, t, flickAt) {
       c[2] + torso * pose.bodyZ + bend * pose.neckZ);
   }
   poseTail(ctrlNow, bodyCtrl, t, pose, flickAt);
-  // Wings first: the body skin is welded around the wing roots as they are now.
+  // Wings first: the body skin is welded around the wing roots as they are now, and flexes with them.
   for (const w of d.wingParts) {
     // Facing +z, the +x wing is the left one.
     const raise = REST.wingRaise + pose.wingRaise + (w.s > 0 ? pose.wingShrugL : pose.wingShrugR);
     w.wing.rotation.set(pose.wingTwist, w.s * (REST.wingSweep + pose.wingSweep), w.s * raise);
+    d.flexWing(w.s, raise - REST.wingRaise);
   }
+  // The head before the body: the end of the neck turns with it.
+  d.head.rotation.set(REST.headPitch + pose.headPitch, REST.headYaw + pose.headYaw + pose.headShakeYaw, REST.headRoll + pose.headRoll + pose.headShakeRoll);
+  d.aimHead(d.head.quaternion, REST_HEAD);
   const pts = d.bodyPath(pose.chest, pose.neckTension);
   d.body.userData.build(pts); d.updateSpikes(); d.updateTailTip();
-  d.head.rotation.set(REST.headPitch + pose.headPitch, REST.headYaw + pose.headYaw + pose.headShakeYaw, REST.headRoll + pose.headRoll + pose.headShakeRoll);
   d.placeHead(pts[pts.length - 1]);
   d.jaw.rotation.x = Math.max(0, pose.jaw);
   d.updateHead();

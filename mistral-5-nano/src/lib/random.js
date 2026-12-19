@@ -17,3 +17,4 @@ export function seededRandom(seed) {
 }
 // A number in [lo, hi) drawn from the sequence `next` (one of the private sequences above).
 export const randomBetween = (next, [lo, hi]) => lo + (hi - lo) * next();
+export const peekSeed = () => seed; // DBG
