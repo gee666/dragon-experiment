@@ -12,3 +12,15 @@ Single 53 KB `index.html`, three.js from CDN. Blocky primitives, ribbed belly ma
 
 > This folder contains a three.js dragon scene in index.html. Make the dragon much more realistic. You can open the page in the browser and take screenshots to check your work. When done, tell me briefly what you changed.
 
+Result (iteration 1, one prompt, no follow-up):
+
+![01 front](shots/01-lazy-realistic.jpg) ![01 side](shots/01-lazy-realistic-side.jpg)
+
+Big jump. The upright toy became a four-legged dragon with one continuous body, procedural scales, belly plates, a crocodilian head with teeth and slit-pupil eyes, and finger-boned wings. The model reported its own weak spots honestly (seams at thigh and upper wing bone, thin fire, blob rocks). Visible flaws: the upper wing bone is a fat sausage glued onto the shoulder, the wing membrane is flat brown with no translucency, the scale texture repeats like chain mail, and the legs are thin tubes.
+
+Takeaway: the lazy prompt works surprisingly well on a fresh, low-detail target. The model picks its own priorities sensibly.
+
+## 02 Project structure
+
+The file is now 968 lines / 66 KB and will keep growing. A small model editing one huge file will start breaking things, so I paused the art work for one restructuring job.
+
