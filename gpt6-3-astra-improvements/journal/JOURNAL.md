@@ -131,3 +131,22 @@ Client shots (rendered headless with a virtual clock): `05-wide.jpg`, `05-close.
 - The feet have real toes and pads, and the legs have joints.
 - The fire is a long, sustained jet.
 - New problems: everything is the same orange-brown material (horns, claws, membrane and hide all look like one clay). From behind (`05-rear.jpg`) the wings look like a draped cloth cape. The close-up fire is a blown-out white blob. The tail is thin, like a rat's, with a sawblade of spikes. In close view the wing arm hangs in front of the chest like a third foreleg.
+
+## Iteration 6: client notes + self-directed review (Agnieszka)
+
+Prompt style: 5 numbered client notes with 5 client-rendered screenshots (one material for everything; cape-like wings from behind; the wing arm reads as a third leg; blown-out fire blob; rat tail with saw spikes). Then **"do your own full art-director review and find at least three more fake-looking things I haven't mentioned, fix them, and tell me what they were."** This tests self-directed improvement.
+
+### Result of iteration 6 (final iteration in this folder)
+
+Client shots: `06-wide.jpg`, `06-close.jpg`, `06-fire.jpg`, `06-side.jpg`, `06-rear.jpg`, `06-below.jpg`. Model proof: `06-model-*.jpg` (32 shots).
+
+- All 5 client notes were fixed. Materials are now distinct: ivory horns, dark talons, a blue-green back, a pale belly and translucent crimson membranes. The fire has inner turbulence and rolling smoke. The tail is thick at the base, and the wing arm no longer reads as a third leg.
+- **Self-directed review worked.** Asked for "at least three more", the model found and fixed five issues the client hadn't noticed: scales inside the mouth (replaced with a wet palate and a tongue), eyes vanishing in the head-on view, rigid toes, glittering wing veins, and water reflecting a fixed light instead of the moving flame.
+- Client verdict: the dragon is close to its ceiling for this approach. Next experiment: animation (new folder `gpt6-3-astra-animation/`).
+
+## Summary of this folder
+
+- **Iterations:** 6 (1 lazy, 2–3 specific with screenshots, 4 text-only and stopped, 5–6 specific with screenshots, plus a self-review).
+- **Golden prompt for this model:** numbered client-side observations ("what it looks like", never "how to fix"), each tied to a screenshot path; a ban on the specific shortcut it would otherwise take; acceptance checks (angles, zoom, during flap and fire); required proof screenshots; and a final instruction to "find N more problems yourself and fix them".
+- **Screenshots vs text:** screenshot rounds gave the cleanest results. The one text-only round was stopped partway, but its partial state (toes, joints, fire jet) was correct, so text alone also works once the issues are concrete.
+- **Weakness:** left to itself ("make it AAA") it barely changes anything and stops at an honest self-critique. Pushed hard, it may discard its original art direction.
