@@ -87,3 +87,7 @@ Before: ![side](shots/07-legs-before-side.jpg) ![close](shots/07-legs-before-clo
 
 > 1) legs are smooth shiny tubes / sausages, upper legs are balls, no anatomy (muscles, elbow, knee, wrist, tendons; think lion or crocodile but heavier); 2) too thin for such a heavy animal; 3) leg skin is shiny metallic even fish-scale, different from the body, with a hard line at the join; it should match the body and blend; 4) feet small and weak; want big spread feet, thick toes, knuckle pads, toe scutes, heavy dark hooked claws, a dewclaw.
 
+After: ![side](shots/07-legs-after-side.jpg) ![close](shots/07-legs-after-close.jpg) ![feet (model's own shot)](shots/07-legs-after-feet.jpg)
+
+Legs are much heavier and anatomical (deltoid, elbow point, kneecap, hock), the feet now stand on the rock (they were floating 15 cm), and they have splayed toes with dark hooked claws. The leg-body texture seam is gone. But now the whole body reads as cobblestone or giraffe pattern: the scales are too large, flat, and uniformly outlined in dark grout, so the muscles disappear under the pattern. The model warned about exactly this ("the scale pattern is louder than the muscles").
+

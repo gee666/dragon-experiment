@@ -28,8 +28,10 @@ export function frames(pts,upHint){
 // uv(t,a) -> [u,v] replaces that mapping with a custom one (e.g. a texture painted for this one surface).
 // Faces for which mouth(t,a) is true get mouthMaterial (second material group).
 // orient(points) -> {T,U,S} replaces the rotation-minimising frames (e.g. to pin which side is up).
+// warp(i,j,point) may move each placed vertex (a Vector3, changed in place), e.g. to press a sole flat on the ground.
 // The returned mesh has userData.build(points) to re-sweep it along a new path (used for animation).
-export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null,orient=null}){
+const _warped=new THREE.Vector3();
+export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null,orient=null,warp=null}){
   const rings=pts.length,stride=radial+1,count=rings*stride;
   const pos=new Float32Array(count*3),uv=new Float32Array(count*2),col=new Float32Array(count*3).fill(1);
   const skinIdx=[],mouthIdx=[];
@@ -53,6 +55,7 @@ export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,ma
         if(j)perim+=Math.hypot(o[0]-off[j-1][0],o[1]-off[j-1][1]);
         const k=(i*stride+j)*3,S=F.S[i],U=F.U[i];
         pos[k]=p.x+S.x*o[0]+U.x*o[1];pos[k+1]=p.y+S.y*o[0]+U.y*o[1];pos[k+2]=p.z+S.z*o[0]+U.z*o[1];
+        if(warp){_warped.fromArray(pos,k);warp(i,j,_warped);_warped.toArray(pos,k);}
       }
       if(first){
         if(i)along+=uScale*points[i].distanceTo(points[i-1])/Math.max(perim,.02);
