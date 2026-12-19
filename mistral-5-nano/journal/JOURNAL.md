@@ -91,3 +91,9 @@ After: ![side](shots/07-legs-after-side.jpg) ![close](shots/07-legs-after-close.
 
 Legs are much heavier and anatomical (deltoid, elbow point, kneecap, hock), the feet now stand on the rock (they were floating 15 cm), and they have splayed toes with dark hooked claws. The leg-body texture seam is gone. But now the whole body reads as cobblestone or giraffe pattern: the scales are too large, flat, and uniformly outlined in dark grout, so the muscles disappear under the pattern. The model warned about exactly this ("the scale pattern is louder than the muscles").
 
+## 08 Wings (same style)
+
+Before: ![close](shots/08-wings-before-close.jpg)
+
+> 1) membrane looks like flat brown felt or cardboard; want veins, wrinkles near bones, thicker near bones and thinner at the edge, warm red-orange glow when backlit with bones and veins showing as shadows; 2) perfectly flat and taut like a kite; should sag and billow between fingers and ripple in motion; 3) finger bones are uniform broom handles; want taper, knuckles, skin wrapped over; 4) wrist is a doorknob ball; want a bony knobbly wrist with a hooked thumb claw; 5) wing arm still has the old shiny metal fish-scale skin and should match the body; 6) trailing edge is a clean curve; want a thickened, slightly ragged edge with notches and scars.
+
