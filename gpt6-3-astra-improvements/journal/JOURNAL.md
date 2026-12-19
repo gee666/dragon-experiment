@@ -103,3 +103,11 @@ Observation: **with very specific notes, the model fixes exactly what it's told,
 ## Iteration 4 (stopped)
 
 Planned as an experiment: the same level of detail as iteration 3, but described in words only, with no screenshots. The user stopped it partway, judging that the dragon was getting worse and that they didn't like the experiment. The unfinished work is kept in `git stash` ("Iteration 4 WIP...") and is not applied. The project is back at iteration 3 (`fc58d9e`).
+
+## Course correction: the user wants the original art style back
+
+User verdict: *"it was art style beautiful stylistic dragon and it became something strange instead."*
+
+Lesson for the coordinator: **"make it realistic / AAA" pushed the model to throw away its own artistic identity** (the ornamental golden flower dragon) and swap in a generic western dragon. The model's first artistic choice was the valuable part. "AAA quality" should have meant *better craftsmanship of the same art*, not photorealism. The breakthrough in iteration 2 was a breakthrough in the wrong direction.
+
+Action: `index.html` reverted to iteration 1 (`dbd776a`): the original stylised dragon, with the live sky, world-space rotation and the drag fix kept. Iterations 2–3 stay in git history.
