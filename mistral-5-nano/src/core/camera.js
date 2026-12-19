@@ -1,0 +1,29 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+export const homeCamera = new THREE.Vector3(7.6, 4.3, 10.2);
+export const homeTarget = new THREE.Vector3(.6, 2.7, -.4);
+
+export function createCamera() {
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 180);
+  camera.position.copy(homeCamera);
+  return camera;
+}
+
+export function createControls(camera, renderer) {
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(homeTarget);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.055;
+  controls.enablePan = false;
+  controls.minDistance = 7;
+  controls.maxDistance = 29;
+  controls.minPolarAngle = 0.25;
+  controls.maxPolarAngle = Math.PI * 0.54;
+  controls.update();
+  return controls;
+}
+
+export function resetView(camera, controls) {
+  camera.position.copy(homeCamera); controls.target.copy(homeTarget); controls.update();
+}

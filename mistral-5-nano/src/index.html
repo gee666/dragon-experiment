@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emberwing — a cliffside dragon</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="loader" id="loader"><div class="loader-inner"><div class="loader-mark"></div><div class="loader-text">Sculpting the emberwing</div></div></div>
+  <div class="vignette"></div>
+  <header class="masthead">
+    <div class="eyebrow">A cliffside study</div>
+    <h1>EMBERWING</h1>
+    <div class="subtitle">Scales, stone &amp; the last light of day</div>
+  </header>
+  <div class="status" id="status">Watching the horizon</div>
+  <nav class="controls" aria-label="Dragon actions">
+    <button id="flap" type="button" title="Flap wings (F)">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13c3-1 4-5 7-7 1 3 1 6 0 9M18 13c-3-1-4-5-7-7-1 3-1 6 0 9M4 15l3-2m9 2l-3-2"/></svg>
+      Flap wings
+    </button>
+    <button id="fire" class="primary" type="button" title="Breathe fire (Space)">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2c1 4-3 4-2 8 1-1 2-2 3-3 3 3 4 5 2 8-2 3-7 2-8-1-1-4 3-6 5-12z"/></svg>
+      Breathe fire
+    </button>
+    <button id="roar" type="button" title="Roar (R)">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4m3-7v10m4-13v16m4-13v10m3-7v4"/></svg>
+      Roar
+    </button>
+    <button id="reset" type="button" title="Reset camera">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7a6 6 0 1 1-1 6M4 3v4h4"/></svg>
+      Reset view
+    </button>
+  </nav>
+  <div class="hint">Drag to orbit &nbsp;·&nbsp; Scroll to move closer</div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
