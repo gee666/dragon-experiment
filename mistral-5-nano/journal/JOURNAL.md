@@ -118,3 +118,9 @@ After: ![wide](shots/09-skin-after-wide.jpg) ![neck](shots/09-skin-after-neck.jp
 
 The cobblestone became overlapping, domed, shingled scales with rolled highlight edges. The belly is glossy tan scutes, and the whole dragon now uses one bronze-green scheme (dark back, olive flanks, tan belly). It reads as a living reptile for the first time. Remaining: the sunlit legs look a bit metallic or pinecone-like, the belly rows read as ribbing from afar, and load time went up to about 10 s.
 
+## 10 Tail and back spines (same style)
+
+Before: ![back](shots/10-tail-before-back.jpg)
+
+> 1) the tail is short and stubby like a fat hose; should be long, thick at the hips, tapering to a whip; 2) lies dead flat; should drape over the rocks, part lifted, tip moving lazily like a cat's; 3) no ending; give it a memorable tip (spade, arrow blade, spike cluster); 4) back spines small and uniform like a saw blade; want big curved blades, largest over the shoulders and hips, growing out of the skin, horn material, weathered; 5) tail-hip join as one powerful muscle with scales and scutes continuing.
+
