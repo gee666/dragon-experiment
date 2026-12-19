@@ -84,6 +84,21 @@ Note: the FPS of a background browser tab dropped to ~0.3. This is tab throttlin
 
 Prompt style: **6 numbered, very specific observations, each tied to a named screenshot, describing what reads as fake and what real anatomy does (varied scale sizes, skin wraps muscle, legs grow out of the body, eyes have lids and depth).** Still no how-to.
 
+### Result of iteration 3
+
+Client shots: `03-wide.jpg`, `03-close.jpg`, `03-fire.jpg`. Model proof: `03-model-*.jpg` (19 shots; `03-model-close.jpg` is the face close-up).
+
+Every one of the six points was addressed, one by one. The body is now one continuous mesh, and the pinecone scales gave way to varied reptile skin. The face (`03-model-close.jpg`) is the first part that looks properly game-quality: a slit-pupil eye with lids, nostrils, gums and teeth. The belly skirt and the tail paddle are gone, and the shoulders are broader.
+
+New problems the model introduced or didn't see:
+- Feet end in coiled noodle loops with one claw; there are no toes (`03-model-legs.jpg`).
+- Legs are rubber tubes with no joints.
+- Purple blotches look like bruises, and some skin looks soft or suede-like.
+- The neck frill is a messy clump of blades.
+- Wings are a radial umbrella fan.
+- Fire is a short round puff.
+
+Observation: **with very specific notes, the model fixes exactly what it's told, and fixes it well, but it doesn't generalise.** It didn't notice that the feet had no toes, although it took a dedicated legs screenshot.
 
 ## Iteration 4 (stopped)
 
