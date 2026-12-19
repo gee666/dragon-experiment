@@ -84,3 +84,7 @@ Note: the FPS of a background browser tab dropped to ~0.3. This is tab throttlin
 
 Prompt style: **6 numbered, very specific observations, each tied to a named screenshot, describing what reads as fake and what real anatomy does (varied scale sizes, skin wraps muscle, legs grow out of the body, eyes have lids and depth).** Still no how-to.
 
+
+## Iteration 4 (stopped)
+
+Planned as an experiment: the same level of detail as iteration 3, but described in words only, with no screenshots. The user stopped it partway, judging that the dragon was getting worse and that they didn't like the experiment. The unfinished work is kept in `git stash` ("Iteration 4 WIP...") and is not applied. The project is back at iteration 3 (`fc58d9e`).
