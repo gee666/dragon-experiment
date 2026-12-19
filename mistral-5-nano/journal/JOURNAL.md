@@ -144,3 +144,11 @@ Takeaway: "it looks like a cheap game from 2005" plus a list of what real places
 
 > The sky, mountains and dragon now look quite real, but the cliff looks fake. 1) the cliff top is a smooth orange plastic slab like a cake; want weathered granite or basalt with cracks, ledges, lichen and gravel; 2) the column is a smooth dark cylinder; want a rugged pinnacle growing from the mountainside; 3) boulders are smooth eggs; want angular broken rocks, half buried; 4) grass is cartoon paper cut-outs plus lily pads; want thin dry tufts in the wind, moss, plants in cracks; 5) keep feet and tail resting correctly.
 
+The system crashed mid-task. I snapshot-committed the partial files and resumed the same agent with "your session was interrupted, check where you were, finish". It picked up cleanly.
+
+After: ![wide](shots/12-cliff-after-wide.jpg) ![side](shots/12-cliff-after-side.jpg) ![back](shots/12-cliff-after-back.jpg)
+
+The cake became a broken granite crag with tilted slabs, cracks, lichen and gravel. The column is a blocky pinnacle, the boulders are angular, and the grass is thin dry swaying tufts. It checked every rock vertex against the feet and tail. Remaining: the spur's base against the terrain, a slightly peach tone in side sun, and some boulders that look like bread loaves.
+
+**End of round 1 (all parts).** In the default view the scene now reads as a fantasy film still at a distance. Weakest now: the dragon reads dark and nearly silhouetted against the bright sky in the default view, the head and face lack drama at mid-distance, and the fire looks thin.
+
