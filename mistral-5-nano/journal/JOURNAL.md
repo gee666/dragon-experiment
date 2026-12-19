@@ -61,3 +61,11 @@ Takeaways: the model tends to over-engineer when a requirement is open-ended ("o
 > 6. The snout is a smooth sausage with a blunt round end. It should feel bony and sculpted.
 > Also, the spikes behind the jaw look like loose toothpicks stuck into the head.
 
+Before → after (same camera move):
+
+![before](shots/04-head-closeup-before.jpg) ![after](shots/05-head2-closeup.jpg)
+
+This was the biggest per-iteration jump so far. All seven complaints were addressed visibly: armoured plates on the snout and brows, a fiery glossy eye under a heavier brow, a flared nostril boss, uneven stained teeth with fangs, overlapping lips instead of a black gap, and a bony snout cross-section. Its self-critique was accurate again: the plates look like flat cracked tiles rather than domed scales, there's a visible seam where the head's plate scales meet the neck's fine scales, and the frill blades look plastic. (The page broke midway and the model repaired it on its own before reporting.)
+
+Takeaway: **numbered, purely visual complaints + a reference screenshot of the current state + "compare from the same view"** is far stronger than "add much more detail". Describe what it looks like now and what real creatures look like, and leave the how to the model.
+

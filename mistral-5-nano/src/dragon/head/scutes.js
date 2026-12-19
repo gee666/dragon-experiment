@@ -18,9 +18,10 @@ export const JAW_SCUTE_ROWS = [
   { path: [[.17,-.13,.22],[.15,-.105,.7],[.12,-.085,1.06]], count: 9, size: [.016, .011] },
 ];
 
-// Sculpt features for the given rows, snapped onto `surface` (a head surface without the knobs).
-export function scuteFeatures(surface, rows, salt) {
-  const features = [];
+// Every knob of the given rows, snapped onto `surface` (a head surface without the knobs):
+// { t, a, point, dir, size } with dir the direction of the row. The scale maps put a plate on each knob.
+export function scuteKnobs(surface, rows, salt) {
+  const knobs = [];
   rows.forEach((row, r) => {
     const pts = curvePts(row.path, row.count - 1);
     pts.forEach((p, k) => {
@@ -28,12 +29,19 @@ export function scuteFeatures(surface, rows, salt) {
       const next = pts[Math.min(k + 1, pts.length - 1)], prev = pts[Math.max(k - 1, 0)];
       const dir = next.clone().sub(prev).normalize();
       const size = lerp(row.size[0], row.size[1], k / Math.max(1, row.count - 1)) * (1 - SIZE_JITTER / 2 + SIZE_JITTER * hash3(k, r, salt));
-      const half = size * (KNOB_LENGTH - 1);
-      features.push({
-        path: [point.clone().addScaledVector(dir, -half).toArray(), point.clone().addScaledVector(dir, half).toArray()],
-        radius: size, amount: size * KNOB_HEIGHT,
-      });
+      knobs.push({ t, a, point, dir, size });
     });
   });
-  return features;
+  return knobs;
+}
+
+// Sculpt features that raise the knobs.
+export function knobFeatures(knobs) {
+  return knobs.map(({ point, dir, size }) => {
+    const half = size * (KNOB_LENGTH - 1);
+    return {
+      path: [point.clone().addScaledVector(dir, -half).toArray(), point.clone().addScaledVector(dir, half).toArray()],
+      radius: size, amount: size * KNOB_HEIGHT,
+    };
+  });
 }

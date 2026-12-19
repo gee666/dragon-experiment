@@ -1,4 +1,4 @@
-// Eyes in the sockets the skull wraps around them: glossy eyeball and blinking lids.
+// Eyes in the sockets the skull wraps around them: a glossy eyeball under the brow, and blinking lids.
 // When open the lids hide under the skin of the socket; a blink rolls them out over the ball.
 import * as THREE from 'three';
 import { lerp } from '../../lib/math.js';
@@ -11,6 +11,7 @@ const LID_RADIUS = (EYE_RADIUS + LID_WRAP) / 2;
 const UPPER_LID = { cover: 1.25, open: -.35, shut: .9 };
 const LOWER_LID = { cover: 1.0, open: .25, shut: -.45 };
 const LID_SIDE_OVERLAP = .35;     // lids reach this far past the eye corners, under the skin
+const EYEBALL_SEGMENTS = [48, 32];   // the iris is projected in the shader (materials/eyeMaterials.js), no UVs needed
 
 // Front part of a spherical cap: the back half would only ever sit inside the head.
 function lid(material, thetaStart, thetaLength) {
@@ -21,17 +22,12 @@ function lid(material, thetaStart, thetaLength) {
 
 export function createEyes(head, M) {
   const lids = [];
-  const ballGeometry = new THREE.SphereGeometry(1, 32, 24);
-  {
-    // Planar UVs facing +z so the iris texture looks straight out of the socket.
-    const p = ballGeometry.attributes.position, uv = ballGeometry.attributes.uv;
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .5 + .5, p.getY(i) * .5 + .5);
-  }
+  const ballGeometry = new THREE.SphereGeometry(1, ...EYEBALL_SEGMENTS);
   for (const side of [-1, 1]) {
     const eye = new THREE.Group(); eye.position.set(side * EYE_POSITION[0], EYE_POSITION[1], EYE_POSITION[2]);
     const { ex, ey, ez } = eyeBasis(side);
     eye.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, ey, ez)); head.add(eye);
-    const ball = new THREE.Mesh(ballGeometry, M.eyeMat); ball.scale.setScalar(EYE_RADIUS);
+    const ball = new THREE.Mesh(ballGeometry, M.eyeMat); ball.scale.setScalar(EYE_RADIUS); ball.receiveShadow = true;
     const upperLid = lid(M.limbSkin, 0, UPPER_LID.cover), lowerLid = lid(M.limbSkin, Math.PI - LOWER_LID.cover, LOWER_LID.cover);
     eye.add(ball, upperLid, lowerLid);
     lids.push({ upperLid, lowerLid });

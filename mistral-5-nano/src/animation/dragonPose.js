@@ -1,6 +1,8 @@
 // Per-frame pose of the dragon: idle sway, breathing, blinking, and the flap / fire / roar motions.
 import { lerp } from '../lib/math.js';
 
+const JAW_IDLE_OPEN = .006, JAW_IDLE_BREATH = .005;   // the resting mouth stays shut, lips together
+
 export function poseDragon(d, t, { fireActive, roaring, roarT, flapA, env, lunge, rear }) {
   const { bodyCtrl, NC, ctrlNow } = d;
   // Neck, tail and breathing drive the spine; the body surface is re-swept every frame.
@@ -15,7 +17,7 @@ export function poseDragon(d, t, { fireActive, roaring, roarT, flapA, env, lunge
   d.body.userData.build(pts);d.updateSpikes(pts);
   d.head.rotation.set(.34+.03*Math.sin(t*.8)-.12*lunge-.45*rear,.3+.07*Math.sin(t*.45)-.12*lunge,.03*Math.sin(t*.37)+(roaring?.04*Math.sin(roarT*11):0));
   d.placeHead(pts[pts.length-1]);
-  const jawOpen=fireActive?.42+.05*Math.sin(t*18):roaring?.55*rear+.05*Math.sin(roarT*20):.02+.015*Math.sin(t*1.7);
+  const jawOpen=fireActive?.42+.05*Math.sin(t*18):roaring?.55*rear+.05*Math.sin(roarT*20):JAW_IDLE_OPEN+JAW_IDLE_BREATH*Math.sin(t*1.7);
   d.jaw.rotation.x=lerp(d.jaw.rotation.x,jawOpen,.2);d.updateHead();
   const bp=t%5.3,blink=bp<.22?Math.sin(bp/.22*Math.PI):0;
   d.blinkEyes(blink);

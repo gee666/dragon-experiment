@@ -1,17 +1,16 @@
 // Nostril: a raised narial boss near the snout tip with a flared, comma-shaped opening facing up and
-// out. Sculpted into the skull surface (boss, rim, deep opening); a dark lining sits at the bottom of the hole.
+// out. Sculpted into the skull surface (boss, rim, deep opening); the head scale map paints the dark inside.
 // The boss is part of the base skull; rim and opening are snapped onto the surface that carries it.
-const CENTER = [.112, .137, 1.245];        // middle of the opening (+x side)
-const OPENING = { length: .036, width: .017, yaw: -.35 };   // teardrop opening; yaw turns its tail back and inwards
-const RIM_POINTS = 14;
-const RIM = { radius: .008, amount: .01, flare: .9 };         // flare: extra rim height on the outer back side
-export const NOSTRIL_BOSS = { path: [[.085,.125,1.18],[.11,.12,1.29]], radius: .042, amount: .022 };
-const HOLLOW = { radius: .011, amount: -.034 };
+import { clamp } from '../../lib/math.js';
 
-export const NOSTRIL = {
-  center: CENTER, opening: OPENING,
-  lining: [CENTER[0] - .006, CENTER[1] - .012, CENTER[2] + .004], liningSize: [.01, .008, .02], liningTilt: [-.3, -.35],
-};
+const CENTER = [.112, .137, 1.245];        // middle of the opening (+x side)
+const OPENING = { length: .052, width: .026, yaw: -.35 };   // teardrop opening; yaw turns its tail back and inwards
+const RIM_POINTS = 14;
+const RIM = { radius: .01, amount: .013, flare: .9 };         // flare: extra rim height on the outer back side
+export const NOSTRIL_BOSS = { path: [[.085,.125,1.18],[.11,.12,1.29]], radius: .042, amount: .022 };
+const HOLLOW = { radius: .015, amount: -.042 };
+
+export const NOSTRIL = { center: CENTER };
 
 // Point on the teardrop outline, f = 0..1 around it, in the plane of the snout surface (x across, z along).
 function outline(f) {
@@ -19,6 +18,14 @@ function outline(f) {
   const along = -Math.cos(th) * OPENING.length * .5, across = Math.sin(th) * OPENING.width * .5 * (1 - .55 * tail);
   const c = Math.cos(OPENING.yaw), s = Math.sin(OPENING.yaw);
   return [across * c - along * s, along * c + across * s];
+}
+
+// How far a head-space point lies from the middle of the opening, measured in opening sizes (< 1 is inside).
+export function nostrilDistance(x, z) {
+  const dx = Math.abs(x) - CENTER[0], dz = z - CENTER[2], c = Math.cos(OPENING.yaw), s = Math.sin(OPENING.yaw);
+  const across = dx * c + dz * s, along = dz * c - dx * s;
+  const tail = clamp(.5 - along / OPENING.length, 0, 1);
+  return Math.hypot(2 * along / OPENING.length, across / (OPENING.width * .5 * (1 - .55 * tail)));
 }
 
 // Rim and opening as sculpt features, snapped onto `surface` (the skull with the boss but without the nostril).

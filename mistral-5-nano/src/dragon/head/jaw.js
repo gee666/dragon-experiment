@@ -1,11 +1,11 @@
 // Lower jaw: hinged group with a sculpted mandible and the tongue. Its lip edge sits just inside the
 // overhanging upper lip, so the closed mouth reads as one lip line; inside, the mouth floor dips for the tongue.
 import * as THREE from 'three';
-import { lerp, clamp, V3, fbm, keyed, gauss, bezier2, smoothstep } from '../../lib/math.js';
+import { lerp, clamp, V3, fbm, keyed, gauss, bezier2, smoothstep, TAU } from '../../lib/math.js';
 import { sweep, curvePts } from '../../lib/sweep.js';
 import { makeHeadSurface, ringT, foldedAngle } from './surface.js';
-import { scuteFeatures, JAW_SCUTE_ROWS } from './scutes.js';
-import { UPPER_FANG_Z } from './dentition.js';
+import { scuteKnobs, knobFeatures, JAW_SCUTE_ROWS } from './scutes.js';
+import { UPPER_FANG_Z, LOWER_FANG_Z } from './dentition.js';
 
 export const JAW_PIVOT = [0, -.045, -.07];   // hinge position inside the skull
 const JAW_Z0 = -.1, JAW_Z1 = 1.33;
@@ -16,8 +16,8 @@ const MOUTH_T = [.04, .1, .94, .985];
 // Along the jaw: half width at the lip edge, depth of the underside, height of the lip edge (jaw space).
 const JAW_WIDTH = [[0,0],[.06,.2],[.2,.25],[.4,.21],[.65,.174],[.85,.162],[.94,.148],[.98,.105],[.995,.05],[1,0]];
 const JAW_BOTTOM = [[0,0],[.06,.15],[.22,.195],[.45,.15],[.7,.118],[.9,.1],[.97,.075],[1,0]];
-const LIP_EDGE = [[0,0],[.06,0],[.15,-.004],[.9,-.006],[.97,-.002],[1,0]];
-const FLOOR = -.028;                 // mouth floor in the middle, below the lip edge
+const LIP_EDGE = [[0,0],[.06,.008],[.15,.014],[.9,.012],[.97,.008],[1,0]];
+const FLOOR = -.016;                 // mouth floor in the middle, below the lip edge
 const CLOSED_TOP = .012;             // rounded top where there is no mouth (hinge, chin)
 const SIDE_WALL = .5;                // side stays vertical this far down (fraction of the depth)
 
@@ -29,8 +29,10 @@ const JAW_FEATURES = [
   { path: [[0,-.08,1.22],[0,-.07,1.3]], radius: .05, amount: .016 },
   { path: [[.17,-.11,.2],[.155,-.085,.7],[.13,-.07,1.1]], radius: .028, amount: .011 },
   { path: [[.2,-.08,.06]], radius: .09, amount: .03 },
+  // Bulge over the root of the lower fang.
+  { path: [[.155,-.01,LOWER_FANG_Z - JAW_PIVOT[2]]], radius: .026, amount: .012 },
   // Shallow hollow under the upper fang, so it lies against the jaw instead of cutting into it.
-  { path: [[.16,-.03,UPPER_FANG_Z + .07],[.155,-.07,UPPER_FANG_Z + .07]], radius: .018, amount: -.008 },
+  { path: [[.16,-.03,UPPER_FANG_Z - JAW_PIVOT[2]],[.155,-.07,UPPER_FANG_Z - JAW_PIVOT[2]]], radius: .018, amount: -.008 },
   // Gular folds under the throat and small folds at the mouth corner.
   { path: [[0,-.18,.1],[0,-.15,.5]], radius: .11, amount: .006, waves: { axis: [0,0,1], freq: 75 } },
   { path: [[.22,-.02,.3]], radius: .06, amount: .004, waves: { axis: [0,1,.3], freq: 150 } },
@@ -71,9 +73,8 @@ const JAW_SURFACE = {
   z0: JAW_Z0, z1: JAW_Z1, section: jawSection, lip: jawLip, features: JAW_FEATURES,
   detail: { amount: .004, scale: 9 },
 };
-export const jawSurface = makeHeadSurface({
-  ...JAW_SURFACE, features: [...JAW_FEATURES, ...scuteFeatures(makeHeadSurface(JAW_SURFACE), JAW_SCUTE_ROWS, 13)],
-});
+export const jawKnobs = scuteKnobs(makeHeadSurface(JAW_SURFACE), JAW_SCUTE_ROWS, 13);
+export const jawSurface = makeHeadSurface({ ...JAW_SURFACE, features: [...JAW_FEATURES, ...knobFeatures(jawKnobs)] });
 
 // Darker in folds; the underside of the jaw is paler.
 function jawTint(t0, a) {
@@ -88,7 +89,7 @@ export function createJaw(head, M) {
   const pts = Array.from({ length: JAW_RINGS }, (_, i) => V3(0, 0, lerp(JAW_Z0, JAW_Z1, ringT(i / (JAW_RINGS - 1)))));
   sweep(jaw, {
     pts, radial: JAW_RADIAL, material: M.jawSkin, mouthMaterial: M.mouthMat, tint: jawTint,
-    uv: (t0, a) => [ringT(t0), a / (2 * Math.PI)],
+    uv: (t0, a) => [ringT(t0), a / TAU],
     shape: (i, t0, a) => jawSurface.evaluate(ringT(t0), a).slice(0, 2),
     mouth: (t0, a) => isMouthFloor(ringT(t0), a),
   });

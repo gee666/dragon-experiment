@@ -43,7 +43,7 @@ createVegetation(scene);
 
 // Dragon
 const dragonGroup = createDragonGroup(scene);
-const materials = createDragonMaterials(renderer);
+const materials = createDragonMaterials(renderer, scene.environment);
 const dragon = createDragon(dragonGroup, materials);
 const breath = createBreath(scene, textures, dragon);
 
@@ -60,5 +60,3 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
   if(innerWidth<700)camera.position.set(10,6.5,18);
 });
-
-window.__ew={camera,controls,dragon,actions,THREE}; // TEMP-DEBUG

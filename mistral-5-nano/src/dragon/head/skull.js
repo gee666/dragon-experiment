@@ -2,13 +2,12 @@
 // slab-like sides that end in an overhanging upper lip, and a vaulted palate inside the mouth that the
 // lower jaw closes into. Sculpt features add the brow, the hollow in front of the eye, cheekbones,
 // nasal bones, flared nostrils, horn bosses and skin folds.
-import * as THREE from 'three';
-import { lerp, clamp, V3, fbm, keyed, gauss, bezier2, smoothstep } from '../../lib/math.js';
+import { lerp, clamp, V3, fbm, keyed, gauss, bezier2, smoothstep, TAU } from '../../lib/math.js';
 import { sweep } from '../../lib/sweep.js';
 import { makeHeadSurface, ringT, foldedAngle } from './surface.js';
 import { eyeSocketScale } from './eyeSocket.js';
-import { scuteFeatures, SKULL_SCUTE_ROWS } from './scutes.js';
-import { nostrilFeatures, NOSTRIL, NOSTRIL_BOSS } from './nostril.js';
+import { scuteKnobs, knobFeatures, SKULL_SCUTE_ROWS } from './scutes.js';
+import { nostrilFeatures, NOSTRIL_BOSS } from './nostril.js';
 import { LOWER_FANG_Z } from './dentition.js';
 
 const SKULL_Z0 = -.44, SKULL_Z1 = 1.38;     // back of skull .. snout tip, along local z
@@ -34,11 +33,12 @@ const LIP_GROOVE = -.006, LIP_GROOVE_ANGLE = PALATE_ANGLE - .3, LIP_GROOVE_SPREA
 const GUM_RIDGE = .008, GUM_ANGLE = PALATE_ANGLE + .14, GUM_SPREAD = .06;
 const PALATE_RUGAE = .004, PALATE_RUGAE_FREQ = 70;
 const FANG_NOTCH = { radius: .022, amount: -.02 };
+const SNOUT_PINCH = { width: .03, radius: .035 };   // the snout narrows where the lower fang passes it
 const NAPE_SHADE = .22, NAPE_SHADE_T = [.07, .24];  // back of the head darkens towards the neck tone
 
 const SKULL_FEATURES = [
   // Heavy brow overhanging the eye, the socket rim under it and a bony knob at its back corner.
-  { path: [[.12,.235,.56],[.18,.215,.47],[.222,.2,.37],[.215,.215,.24]], radius: .036, amount: .058, taper: [.5, 1] },
+  { path: [[.13,.225,.56],[.19,.2,.47],[.235,.185,.39],[.24,.19,.3],[.215,.21,.2]], radius: .036, amount: .07, taper: [.4, 1] },
   { path: [[.24,.2,.31],[.24,.22,.25]], radius: .03, amount: .02 },
   { path: [[.255,.025,.46],[.275,.015,.3]], radius: .022, amount: .016 },
   // Hard edge between top plate and side of the snout, and the hollow in front of the eye.
@@ -75,7 +75,7 @@ const isPalate = (t, a) => foldedAngle(a) > PALATE_ANGLE && mouthAmount(t) > .5;
 
 function skullSection(t, a) {
   const phi = foldedAngle(a), side = a < Math.PI ? 1 : -1;
-  const w = keyed(SKULL_WIDTH, t), top = keyed(SKULL_TOP, t), bot = keyed(SKULL_BOTTOM, t);
+  const w = keyed(SKULL_WIDTH, t) - SNOUT_PINCH.width * gauss(lerp(SKULL_Z0, SKULL_Z1, t), LOWER_FANG_Z, SNOUT_PINCH.radius), top = keyed(SKULL_TOP, t), bot = keyed(SKULL_BOTTOM, t);
   const lip = Math.max(keyed(LIP_LINE, t), -.6 * bot);
   let p;
   if (phi <= PALATE_ANGLE) {
@@ -101,8 +101,9 @@ const SKULL_SURFACE = {
   detail: { amount: .004, scale: 9 }, reshape: eyeSocketScale,
 };
 const baseSkull = makeHeadSurface(SKULL_SURFACE);
+export const skullKnobs = scuteKnobs(baseSkull, SKULL_SCUTE_ROWS, 11);
 export const skullSurface = makeHeadSurface({
-  ...SKULL_SURFACE, features: [...SKULL_FEATURES, ...scuteFeatures(baseSkull, SKULL_SCUTE_ROWS, 11), ...nostrilFeatures(baseSkull)],
+  ...SKULL_SURFACE, features: [...SKULL_FEATURES, ...knobFeatures(skullKnobs), ...nostrilFeatures(baseSkull)],
 });
 
 // Darker in grooves and sockets, lighter on ridges; darker towards the neck.
@@ -118,15 +119,8 @@ export function createSkull(head, M) {
   const pts = Array.from({ length: SKULL_RINGS }, (_, i) => V3(0, 0, lerp(SKULL_Z0, SKULL_Z1, ringT(i / (SKULL_RINGS - 1)))));
   sweep(head, {
     pts, radial: SKULL_RADIAL, material: M.headSkin, mouthMaterial: M.mouthMat, tint: skullTint,
-    uv: (t0, a) => [ringT(t0), a / (2 * Math.PI)],
+    uv: (t0, a) => [ringT(t0), a / TAU],
     shape: (i, t0, a) => skullSurface.evaluate(ringT(t0), a).slice(0, 2),
     mouth: (t0, a) => isPalate(ringT(t0), a),
   });
-  // Dark lining deep inside each nostril.
-  for (const side of [-1, 1]) {
-    const lining = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), M.nostrilMat);
-    lining.position.set(side * NOSTRIL.lining[0], NOSTRIL.lining[1], NOSTRIL.lining[2]);
-    lining.scale.set(...NOSTRIL.liningSize); lining.rotation.set(NOSTRIL.liningTilt[0], side * NOSTRIL.liningTilt[1], 0);
-    head.add(lining);
-  }
 }

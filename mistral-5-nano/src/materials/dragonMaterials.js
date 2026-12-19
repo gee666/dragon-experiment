@@ -4,8 +4,9 @@ import { random } from '../lib/random.js';
 import { TAU } from '../lib/math.js';
 import { canvasTexture } from './canvasTexture.js';
 import { makeScaleMaps } from './scaleMaps.js';
+import { createEyeMaterial } from './eyeMaterials.js';
 
-export function createDragonMaterials(renderer) {
+export function createDragonMaterials(renderer, environment) {
   const bodyMaps=makeScaleMaps(renderer,true),limbMaps=makeScaleMaps(renderer,false);
   const skinMaterial=m=>new THREE.MeshPhysicalMaterial({map:m.color,bumpMap:m.height,bumpScale:2.4,roughnessMap:m.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.28,clearcoatRoughness:.42});
   const bodySkin=skinMaterial(bodyMaps),limbSkin=skinMaterial(limbMaps);
@@ -15,20 +16,9 @@ export function createDragonMaterials(renderer) {
   const mouthLiningMat=new THREE.MeshPhysicalMaterial({color:0x4a1715,roughness:.42,clearcoat:.4,side:THREE.BackSide});
   const hornMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,metalness:0,clearcoat:.2,clearcoatRoughness:.45});
   const clawMat=new THREE.MeshPhysicalMaterial({color:0x17130f,roughness:.25,clearcoat:.8,clearcoatRoughness:.2});
-  const toothMat=new THREE.MeshPhysicalMaterial({color:0xe6dcc0,vertexColors:true,roughness:.32,clearcoat:.5});
-  const nostrilMat=new THREE.MeshStandardMaterial({color:0x080605,roughness:.9});
+  const toothMat=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.3});
 
-  const eyeTexture=canvasTexture(renderer,256,(ctx,s)=>{
-    const g=ctx.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);
-    g.addColorStop(0,'#fff2a6');g.addColorStop(.22,'#f2b632');g.addColorStop(.58,'#cf6912');g.addColorStop(.84,'#6a2806');g.addColorStop(1,'#120502');
-    ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
-    for(let i=0;i<420;i++){const a=random()*TAU,r0=s*(.08+random()*.1),r1=s*(.3+random()*.18);
-      ctx.beginPath();ctx.moveTo(s/2+Math.cos(a)*r0,s/2+Math.sin(a)*r0);ctx.lineTo(s/2+Math.cos(a+.05)*r1,s/2+Math.sin(a+.05)*r1);
-      ctx.strokeStyle=random()<.5?'rgba(255,226,130,.16)':'rgba(70,24,0,.2)';ctx.lineWidth=1+random();ctx.stroke();}
-    ctx.shadowColor='rgba(0,0,0,.9)';ctx.shadowBlur=10;ctx.fillStyle='#040202';
-    ctx.beginPath();ctx.ellipse(s/2,s/2,s*.05,s*.38,0,0,TAU);ctx.fill();
-  });
-  const eyeMat=new THREE.MeshPhysicalMaterial({map:eyeTexture,emissiveMap:eyeTexture,emissive:0xffffff,emissiveIntensity:.35,roughness:.08,clearcoat:1,clearcoatRoughness:.03});
+  const eyeMat=createEyeMaterial(renderer,environment);
 
   const membraneTexture=canvasTexture(renderer,1024,(ctx,s)=>{
     ctx.fillStyle='#4a3c31';ctx.fillRect(0,0,s,s);
@@ -55,5 +45,5 @@ export function createDragonMaterials(renderer) {
         #include <opaque_fragment>`);
   };
 
-  return { bodySkin, limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, nostrilMat, eyeMat, membraneMat, membraneUniforms };
+  return { bodySkin, limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, eyeMat, membraneMat, membraneUniforms };
 }

@@ -4,14 +4,14 @@
 import * as THREE from 'three';
 import { V3 } from '../../lib/math.js';
 
-export const EYE_POSITION = [.214, .092, .37];
-const EYE_LOOK = [.85, .22, .45];            // outward, slightly up and forward
-export const EYE_RADIUS = .07;
-export const LID_WRAP = .078;                       // skin radius around the ball, the lid thickness
-const BEHIND_BALL = .06;                            // skin radius inside the opening
-const OPENING = [.82, .62];                         // half width / half height of the almond, as sines
+export const EYE_POSITION = [.192, .09, .37];
+const EYE_LOOK = [.82, .1, .56];             // outward and forward, level, so the brow shades it
+export const EYE_RADIUS = .078;
+export const LID_WRAP = EYE_RADIUS + .008;           // skin radius around the ball, the lid thickness
+const BEHIND_BALL = EYE_RADIUS - .012;              // skin radius inside the opening
+const OPENING = [.93, .7];                           // half width / half height of the almond, as sines
 const OPENING_SOFTNESS = .22;
-const INFLUENCE = [.085, .15];                      // full effect within, fades out by
+const INFLUENCE = [.09, .13];                      // full effect within, fades out by
 
 // Eye frame for the +x side; the -x side mirrors it.
 export function eyeBasis(side) {
