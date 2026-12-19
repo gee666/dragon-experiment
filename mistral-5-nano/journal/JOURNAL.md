@@ -81,3 +81,9 @@ Belly plates are now staggered, worn tiles that narrow up the throat. The body h
 
 Takeaway: improving one part at a time creates mismatch seams between parts. A "unify the skin" pass is needed after the parts.
 
+## 07 Legs and feet (same style)
+
+Before: ![side](shots/07-legs-before-side.jpg) ![close](shots/07-legs-before-close.jpg)
+
+> 1) legs are smooth shiny tubes / sausages, upper legs are balls, no anatomy (muscles, elbow, knee, wrist, tendons; think lion or crocodile but heavier); 2) too thin for such a heavy animal; 3) leg skin is shiny metallic even fish-scale, different from the body, with a hard line at the join; it should match the body and blend; 4) feet small and weak; want big spread feet, thick toes, knuckle pads, toe scutes, heavy dark hooked claws, a dewclaw.
+
