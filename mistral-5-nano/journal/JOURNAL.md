@@ -166,3 +166,11 @@ A real billowing fire jet lighting the face and wings orange, a deep raised-wing
 
 Coordinator side note: I added right-drag pan myself at the user's request (camera.js, cameraRig.js, hint text).
 
+# Round 2
+
+## 14 Head materials: horns, plates, colour, mouth (same style)
+
+Before: ![face](shots/14-face2-before.jpg) ![roar](shots/13-anim-after-roar.jpg)
+
+> 1) horns, cheek spikes and spines look like smooth grey-blue plastic; want layered keratin, ivory to dark brown, growth ridges, grain, chips; 2) snout plates look like soft black rubber with the same wet highlight everywhere; want dry, hard, bony, crisp edges, pits, dust; 3) the head reads pure black while the neck is bronze-green; share the scheme; 4) the roar mouth is a flat bright pink toy hole; want dark, wet, deep red-purple, gums, textured tongue; 5) keep the eye, but seat it with a wet rim and brow shadow. Plus a standing regression check: buttons, orbit, pan, zoom.
+
