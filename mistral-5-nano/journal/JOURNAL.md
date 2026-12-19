@@ -200,3 +200,11 @@ The default view moved clearly toward the target: a warm-lit gold chest and legs
 
 Takeaway: **a generated target image plus "here are the 5 biggest differences" is the strongest prompt for global look and lighting work.** For overall look it beats both pure text and current-state screenshots. The model reports "how close to the target" honestly.
 
+## 16 Joints: one continuous skin (user's request, same style)
+
+Before: ![rest](shots/16-joints-before-rest.jpg) ![flap](shots/16-joints-before-flap.jpg) ![roar](shots/16-joints-before-roar.jpg) ![user](shots/15-user-wing-defect.png)
+
+> The dragon must look like ONE animal covered by ONE continuous skin. 1) the upper wing arm ends in a blunt stub poking across the membrane (with the previous worker's diagnosis passed along); 2) the wing roots, leg tops and neck-head joint move rigidly like toy parts on pins; want skin that stretches on one side and bunches into folds on the other, muscles bulging, no line, crack or poke-through in any pose; 3) front leg tops look like balls pushed into the chest.
+
+New: I passed one worker's diagnosis on to the next worker as a quoted finding.
+
