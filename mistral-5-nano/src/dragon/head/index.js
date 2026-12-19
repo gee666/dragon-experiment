@@ -16,7 +16,7 @@ const NECK_ATTACH = [0, .03, -.2];         // point of the skull that sits on th
 const FIRE_ORIGIN = [0, -.02, skullSurface.z1];
 
 export function createHead(dragon, bodyMaterials, { body }) {
-  const M = { ...bodyMaterials, ...createHeadSkin(bodyMaterials.limbSkin) };
+  const M = { ...bodyMaterials, ...createHeadSkin() };
   const head = new THREE.Group(); head.rotation.order = 'YXZ'; dragon.add(head);
   createSkull(head, M);
   const jaw = createJaw(head, M);

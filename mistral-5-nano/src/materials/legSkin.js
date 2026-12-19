@@ -5,7 +5,9 @@
 // over the top of the foot, pebbly pads under the foot. Lower legs and feet are dusty from the rock.
 import * as THREE from 'three';
 import { clamp, lerp, hash3, smoothstep, fbm, TAU } from '../lib/math.js';
-import { makeScaleField, mottle } from './scaleField.js';
+import { makeScaleField, shingleShape, mottle } from './scaleField.js';
+import { createSkinMaterial } from './skinMaterial.js';
+import { skinTone, finishScale } from './skinPalette.js';
 
 const MAP = [1536, 768];
 const CANDIDATES = [800, 440];
@@ -14,7 +16,7 @@ const KIND = { scale: 0, scute: 1, fold: 2, joint: 3, sole: 4 };
 // Scale radii (world units) by side of the limb, and for the special zones.
 const SIZE = { outer: .031, front: .028, back: .02, inner: .014, fold: .011, joint: .013, sole: .0085 };
 const LOWER_LEG = { t: [.45, .8], scale: .78 };   // scales shrink down the lower leg
-const JOINT_REACH = [.06, .22];          // clearance from the body over which scales grow from joint size
+const JOINT_REACH = [.04, .4];           // clearance from the body over which scales grow from joint size
 const JOINT_ZONE = [.3, .45];           // the body is only looked for on the upper limb, faded out over this t range
 const ZONE_KIND = .5;                   // joint or fold weight above which a scale takes that kind
 const SOLE_NORMAL = -.3;                // on the foot, skin facing further down than this is sole
@@ -24,19 +26,20 @@ const SCUTE_SHRINK = .2;                // side columns are this much smaller th
 const SCUTE_GAP = 1.02;                 // side columns sit this far out, in sums of neighbouring radii
 const SCUTE_FADE = [.6, .18];           // scutes start and end smaller: size at the band ends, fraction of the band faded
 
-// Look: colours (sRGB 0..1), matching the body's flank, low flank, dust and joint skin.
-const OUTER = [.23, .212, .158], INNER = [.27, .245, .185], DUST = [.33, .3, .24], JOINT = [.27, .25, .185];
-const SOLE = [.2, .18, .145], SEAM = [.035, .03, .022], WEAR = [.31, .29, .23];
-const JOINT_BLEND = .7;
-const ROUGH = { [KIND.scale]: .68, [KIND.scute]: .6, [KIND.fold]: .78, [KIND.joint]: .5, [KIND.sole]: .86 };
-const DOME = { [KIND.scale]: .9, [KIND.scute]: .55, [KIND.fold]: .95, [KIND.joint]: .9, [KIND.sole]: 1 };
-const KEEL = { height: .24, width: .18 };
-const TILT = .3;                        // scales lift towards their lower edge, overlapping like tiles down the leg
-const GROOVE = 1.8, CORNER = 1.55, MIN_EDGE_SOFTNESS = .004, EDGE_SHADE = .74, SEAM_DARKNESS = .6;
-const JITTER = .34, BLOTCH = { scale: 1.1, edges: [.02, .28], amount: .45 }, SPECKLE = { chance: .05, lift: .35 };
-const DUSTY = { t: [.55, .97], amount: .5, scale: 3 };
-const FOLD_DARK = .75, SOLE_DARK = .85;
-const MATERIAL = { bumpScale: 6, clearcoat: .08, clearcoatRoughness: .6 };
+// Look. Exposure (skinTone) of the outside and the inside of the leg, the sole's colour, shingle shape per kind
+// (see shingleShape), roughness and weathering.
+const EXPOSURE = { outer: .42, inner: .08 };
+const SOLE = [.2, .18, .13], SOLE_DARK = .85;
+const SHAPE = {
+  [KIND.scale]: { tilt: .7, keel: .08, keelWidth: .25 }, [KIND.scute]: { tilt: .45, keel: .26, keelWidth: .18 },
+  [KIND.fold]: { tilt: .55 }, [KIND.joint]: { tilt: .7, keel: .08, keelWidth: .25 }, [KIND.sole]: { tilt: .15 },
+};
+const ROUGH = { [KIND.scale]: .6, [KIND.scute]: .54, [KIND.fold]: .72, [KIND.joint]: .6, [KIND.sole]: .86 };
+const RELIEF = { reference: .04, depth: .3 };   // height map range: scales of this radius use it all; relief per radius
+const JITTER = .14, BLOTCH = { scale: 1.1, edges: [.02, .28], amount: .32 }, SPECKLE = { chance: .04, lift: .2 };
+const DUSTY = { t: [.5, .97], amount: .55, scale: 3 };
+const FOLD_DARK = .72;
+const DULL = { scale: 1.6, amount: .14 };
 const METRIC_STEP = .002;               // u, v step for measuring surface lengths
 
 // limb: { surface (position(u, v), normal(u, v)), restPoint([t, angle]) } from createLimb; spec: the leg's anatomy
@@ -84,51 +87,28 @@ export function createLegSkin(limb, spec, bodyClearance) {
     return { r, kind: joint > ZONE_KIND ? KIND.joint : fold > ZONE_KIND ? KIND.fold : KIND.scale };
   }
 
-  // Colour by side and height: darker outside, lighter inside, joint skin near the body, dust towards the feet.
-  const sideColor = (v, ch) => lerp(INNER[ch], OUTER[ch], (1 + Math.cos(v * TAU)) / 2);
+  // Per scale, once: colour by side (darker outside, lighter inside), blotches, dust towards the feet, roughness.
+  function lookOf(s) {
+    const v = s.v - Math.floor(s.v), p = s.point;   // seeds copied across the seam (v - 1, v + 1) look like the original
+    const jitter = 1 - JITTER / 2 + JITTER * hash3(s.u * 997, v * 991, 11);
+    const blotch = 1 - BLOTCH.amount * smoothstep(BLOTCH.edges[0], BLOTCH.edges[1], mottle(p, BLOTCH.scale));
+    const speckle = hash3(s.u * 571, v * 577, 5) < SPECKLE.chance ? 1 + SPECKLE.lift : 1;
+    const dark = s.kind === KIND.fold ? FOLD_DARK : s.kind === KIND.sole ? SOLE_DARK : 1, shade = jitter * blotch * speckle * dark;
+    const base = s.kind === KIND.sole ? SOLE : skinTone(lerp(EXPOSURE.inner, EXPOSURE.outer, (1 + Math.cos(v * TAU)) / 2));
+    s.base = base.map(c => c * shade);
+    s.dust = DUSTY.amount * smoothstep(DUSTY.t[0], DUSTY.t[1], s.u) * clamp(fbm(p[0] * DUSTY.scale, p[1] * DUSTY.scale, p[2] * DUSTY.scale) + .6, 0, 1);
+    s.rough = ROUGH[s.kind] + DULL.amount * mottle(p, DULL.scale);
+  }
 
   function paint(cell, out) {
-    const s = cell.seed, kind = s ? s.kind : KIND.scale, r = cell.r;
-    const q = Math.max(cell.d1 / Math.max(1e-6, cell.d1 + cell.edge), cell.d1 / (r * CORNER));
-    const inside = smoothstep(0, Math.max(cell.groove * GROOVE, MIN_EDGE_SOFTNESS), cell.edge) * (1 - smoothstep(.84, 1, q));
-    const radial = clamp(1 - q * q, 0, 1), rounded = Math.sqrt(radial), seam = 1 - inside;
-    let h = inside * lerp(.85, .15 + .85 * lerp(rounded, radial, .5), DOME[kind]);
-    let keel = 0;
-    if (s) {
-      if (s.shade === undefined) {
-        // Seeds copied across the seam (v - 1, v + 1) get the same look as the original.
-        const v = s.v - Math.floor(s.v), p = s.point;
-        s.lu = lengthU(s.u, v); s.lv = lengthV(s.u, v);
-        const jitter = 1 - JITTER / 2 + JITTER * hash3(s.u * 997, v * 991, 11);
-        const blotch = 1 - BLOTCH.amount * smoothstep(BLOTCH.edges[0], BLOTCH.edges[1], mottle(p, BLOTCH.scale));
-        const speckle = hash3(s.u * 571, v * 577, 5) < SPECKLE.chance ? 1 + SPECKLE.lift : 1;
-        s.shade = jitter * blotch * speckle;
-        s.dust = DUSTY.amount * smoothstep(DUSTY.t[0], DUSTY.t[1], s.u) * clamp(fbm(p[0] * DUSTY.scale, p[1] * DUSTY.scale, p[2] * DUSTY.scale) + .6, 0, 1);
-        s.joint = kind === KIND.joint ? JOINT_BLEND : 0;
-      }
-      const du = (cell.u - s.u) * s.lu, dv = (cell.v - s.v) * s.lv;
-      if (kind !== KIND.scute && kind !== KIND.sole) h += TILT * clamp(du / r, -1, 1) * inside;
-      if (kind === KIND.scute) keel = (1 - smoothstep(0, r * KEEL.width, Math.abs(dv))) * inside * rounded;
-      h += KEEL.height * keel;
-    }
-    const shade = s ? s.shade : 1, dust = s ? s.dust : 0, joint = s ? s.joint : 0;
-    const wear = keel * .7 + (kind === KIND.scute ? .25 * radial : 0);
-    const rim = lerp(EDGE_SHADE, 1, smoothstep(0, .6, radial));
-    const dark = kind === KIND.fold ? FOLD_DARK : kind === KIND.sole ? SOLE_DARK : 1;
-    for (let ch = 0; ch < 3; ch++) {
-      let base = kind === KIND.sole ? SOLE[ch] : lerp(sideColor(cell.v, ch), JOINT[ch], joint);
-      base = lerp(base * shade * dark, WEAR[ch] * shade, clamp(wear, 0, 1));
-      base = lerp(base, DUST[ch], dust);
-      out[ch] = lerp(base * rim, SEAM[ch], seam * SEAM_DARKNESS);
-    }
-    out[3] = clamp(h, 0, 1);
-    out[4] = lerp(ROUGH[kind] + .1 * dust - .08 * wear, .92, seam);
+    const s = cell.seed;
+    if (!s.base) lookOf(s);
+    const shape = shingleShape(cell, SHAPE[s.kind]);
+    finishScale(out, s.base, shape, s);
+    out[3] = shape.height * cell.r / RELIEF.reference;
     return out;
   }
 
-  const maps = makeScaleField({ width: MAP[0], height: MAP[1], position: surface.position, layout, paint, fixedSeeds: scuteRows(), salt: 71, candidateGrid: CANDIDATES, wrap: true });
-  return new THREE.MeshPhysicalMaterial({
-    map: maps.color, bumpMap: maps.surface, bumpScale: MATERIAL.bumpScale, roughnessMap: maps.surface, roughness: 1, metalness: 0,
-    vertexColors: true, clearcoat: MATERIAL.clearcoat, clearcoatRoughness: MATERIAL.clearcoatRoughness,
-  });
+  const maps = makeScaleField({ width: MAP[0], height: MAP[1], position: surface.position, layout, paint, flow: 1, fixedSeeds: scuteRows(), salt: 71, candidateGrid: CANDIDATES, wrap: true });
+  return createSkinMaterial(maps, RELIEF.reference * RELIEF.depth);
 }

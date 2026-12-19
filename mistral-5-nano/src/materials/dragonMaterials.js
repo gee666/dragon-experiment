@@ -13,7 +13,7 @@ const OLD_BODY_MAP_DRAWS = 270000;
 export function createDragonMaterials(renderer, environment) {
   skipRandom(OLD_BODY_MAP_DRAWS);
   const limbMaps=makeScaleMaps(renderer);
-  const limbSkin=new THREE.MeshPhysicalMaterial({map:limbMaps.color,bumpMap:limbMaps.height,bumpScale:2.4,roughnessMap:limbMaps.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.28,clearcoatRoughness:.42});
+  const limbSkin=new THREE.MeshPhysicalMaterial({map:limbMaps.color,bumpMap:limbMaps.height,bumpScale:2.4,roughnessMap:limbMaps.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.08,clearcoatRoughness:.55});
   const mouthMat=new THREE.MeshPhysicalMaterial({color:0x5b1d1a,roughness:.38,clearcoat:.5,side:THREE.DoubleSide});
   const tongueMat=new THREE.MeshPhysicalMaterial({color:0x7d3330,roughness:.35,clearcoat:.6});
   const throatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.BackSide});

@@ -114,3 +114,7 @@ Before: ![neck](shots/09-skin-before-neck.jpg)
 
 > 1) body scales look like a cobblestone street: flat stones with thick dark grout; real reptile scales overlap like shingles, domed or keeled, with highlights on raised edges and tight gaps; 2) belly plates look like wooden planks or bricks; should be hard, smooth, slightly glossy scutes in a matching colour; 3) the default view reads almost black with no colour: pick ONE rich natural scheme (e.g. dark bronze-green back to a warmer, lighter belly); 4) looks like a print on plastic: want roughness variation, dust, grime in creases, worn edges; 5) abrupt scale-type changes at the head-neck and wing-body joins.
 
+After: ![wide](shots/09-skin-after-wide.jpg) ![neck](shots/09-skin-after-neck.jpg) ![legs](shots/09-skin-after-legs.jpg)
+
+The cobblestone became overlapping, domed, shingled scales with rolled highlight edges. The belly is glossy tan scutes, and the whole dragon now uses one bronze-green scheme (dark back, olive flanks, tan belly). It reads as a living reptile for the first time. Remaining: the sunlit legs look a bit metallic or pinecone-like, the belly rows read as ribbing from afar, and load time went up to about 10 s.
+

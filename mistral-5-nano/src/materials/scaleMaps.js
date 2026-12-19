@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { random } from '../lib/random.js';
 import { clamp, TAU, hash3 } from '../lib/math.js';
+import { skinTone } from './skinPalette.js';
 
 // Procedural scale maps for the limbs (and the head's lids and lips). x runs along the limb, y wraps once around it.
 export function makeScaleMaps(renderer){
@@ -9,11 +10,7 @@ export function makeScaleMaps(renderer){
   const [C,Hh,R]=layers.map(c=>c.getContext('2d'));
   C.fillStyle='#12110d';C.fillRect(0,0,W,H);Hh.fillStyle='#000';Hh.fillRect(0,0,W,H);R.fillStyle='#eee';R.fillRect(0,0,W,H);
   const seed=2;
-  const tone=v=>{
-    const stops=[[0,[30,34,29]],[.35,[48,50,38]],[.72,[84,74,52]],[1,[118,100,68]]];
-    for(let i=0;i<stops.length-1;i++){const [a,ca]=stops[i],[b,cb]=stops[i+1];if(v<=b){const f=(v-a)/(b-a);return ca.map((x,k)=>x+(cb[k]-x)*f);}}
-    return stops[stops.length-1][1];
-  };
+  const tone=v=>skinTone(1-v).map(x=>x*255);   // the body's colours, dark at the edges of the map, paler in the middle
   const rgb=(c,m=1)=>`rgb(${c.map(x=>clamp(Math.round(x*m),0,255)).join(',')})`;
   const sw=cw*1.32,sh=ch*1.1;
   const scalePath=(ctx,cx,cy)=>{

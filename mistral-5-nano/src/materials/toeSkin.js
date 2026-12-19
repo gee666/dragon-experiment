@@ -1,9 +1,12 @@
 // Toe skin and claws. The toe map is painted once on a reference toe (u along it, v once around, 0 on top) and
-// shared by every toe: a row of broad keeled scutes along the top, small scales down the sides and pebbly pads
-// underneath, dusty from the rock. Claws are dark horn coloured per vertex (see toes.js).
+// shared by every toe: a row of broad keeled scutes along the top, small shingled scales down the sides and pebbly
+// pads underneath, dusty from the rock, in the colours of the leg skin. Claws are dark horn coloured per vertex
+// (see toes.js).
 import * as THREE from 'three';
-import { clamp, lerp, hash3, smoothstep, gauss, angleDiff, TAU } from '../lib/math.js';
-import { makeScaleField } from './scaleField.js';
+import { lerp, hash3, smoothstep, angleDiff, TAU } from '../lib/math.js';
+import { makeScaleField, shingleShape } from './scaleField.js';
+import { createSkinMaterial } from './skinMaterial.js';
+import { skinTone, finishScale } from './skinPalette.js';
 
 const MAP = [1024, 512];
 const CANDIDATES = [420, 260];
@@ -12,12 +15,14 @@ const SIZE = { side: .0095, pad: .0062, scute: .03 };
 const SCUTE = { from: .04, to: .95, spacing: 1.95, shrinkToTip: .45, band: .8 };   // the row along the top: u range, spacing in radii, half width (radians) kept clear of side scales
 const PAD_ANGLE = 2.05;                 // around from the top, beyond this the skin is pad
 const BESIDE_SCUTES = { width: .5, grow: .4 };   // next to the scutes (radians), side scales are this much bigger
-// Colours (sRGB 0..1) and look, matching the leg skin.
-const SIDE = [.26, .238, .18], SCUTE_COLOR = [.3, .275, .21], PAD = [.19, .17, .135], DUST = [.34, .31, .25], SEAM = [.035, .03, .022];
-const ROUGH = { [KIND.scale]: .7, [KIND.scute]: .58, [KIND.pad]: .88 };
-const KEEL = { height: .22, width: .2 };
-const JITTER = .3, DUST_AMOUNT = .3, EDGE_SHADE = .72, SEAM_DARKNESS = .6, GROOVE = 1.8, CORNER = 1.5, MIN_EDGE_SOFTNESS = .002;
-const MATERIAL = { bumpScale: 5, clearcoat: .08, clearcoatRoughness: .6 };
+// Look: exposure (skinTone) of the top and the sides, the pad colour, shingle shape and roughness per kind, dust.
+const EXPOSURE = { scute: .3, side: .12 };
+const PAD = [.2, .18, .13];
+const SHAPE = { [KIND.scale]: { tilt: .65 }, [KIND.scute]: { tilt: .45, keel: .22, keelWidth: .2 }, [KIND.pad]: { tilt: .1 } };
+const ROUGH = { [KIND.scale]: .66, [KIND.scute]: .56, [KIND.pad]: .86 };
+const DUST = { [KIND.scale]: .3, [KIND.scute]: .22, [KIND.pad]: .55 };
+const JITTER = .14;
+const RELIEF = { reference: .03, depth: .3 };   // height map range: scales of this radius use it all; relief per radius
 const CLAW_LOOK = { roughness: .48, clearcoat: .25, clearcoatRoughness: .35 };
 
 // surface: { position(u, v) } of the reference toe; toeLength: its length.
@@ -37,28 +42,23 @@ export function createToeSkin(surface, toeLength) {
     if (a < SCUTE.band) return { r: SIZE.scute * 2, kind: KIND.scute };   // too big to fit between the row: the scutes fill the band
     return { r: SIZE.side * (1 + BESIDE_SCUTES.grow * (1 - smoothstep(SCUTE.band, SCUTE.band + BESIDE_SCUTES.width, a))), kind: KIND.scale };
   };
+  const lookOf = s => {
+    const jitter = 1 - JITTER / 2 + JITTER * hash3(s.u * 733, (s.v - Math.floor(s.v)) * 739, 9);
+    const base = s.kind === KIND.pad ? PAD : skinTone(s.kind === KIND.scute ? EXPOSURE.scute : EXPOSURE.side);
+    s.base = base.map(c => c * jitter);
+    s.dust = DUST[s.kind] * lerp(.5, 1, hash3(s.u * 211, s.v * 223, 4));
+    s.rough = ROUGH[s.kind];
+  };
   const paint = (cell, out) => {
-    const s = cell.seed, kind = s ? s.kind : KIND.scale, r = cell.r;
-    const q = Math.max(cell.d1 / Math.max(1e-6, cell.d1 + cell.edge), cell.d1 / (r * CORNER));
-    const inside = smoothstep(0, Math.max(cell.groove * GROOVE, MIN_EDGE_SOFTNESS), cell.edge) * (1 - smoothstep(.84, 1, q));
-    const radial = clamp(1 - q * q, 0, 1), seam = 1 - inside;
-    let h = inside * (.25 + .75 * Math.sqrt(radial));
-    let keel = 0;
-    if (kind === KIND.scute) { keel = gauss(angleDiff(cell.v * TAU, 0), 0, KEEL.width) * inside; h = inside * (.7 + .3 * radial) + KEEL.height * keel; }
-    const jitter = s ? 1 - JITTER / 2 + JITTER * hash3(s.u * 733, (s.v - Math.floor(s.v)) * 739, 9) : 1;
-    const base = kind === KIND.scute ? SCUTE_COLOR : kind === KIND.pad ? PAD : SIDE;
-    const dust = DUST_AMOUNT * (kind === KIND.pad ? 1 : .5) * (s ? hash3(s.u * 211, s.v * 223, 4) : .5);
-    const rim = lerp(EDGE_SHADE, 1, smoothstep(0, .6, radial));
-    for (let c = 0; c < 3; c++) out[c] = lerp(lerp(base[c] * jitter, DUST[c], dust) * rim, SEAM[c], seam * SEAM_DARKNESS);
-    out[3] = clamp(h, 0, 1);
-    out[4] = lerp(ROUGH[kind] - .08 * keel, .92, seam);
+    const s = cell.seed;
+    if (!s.base) lookOf(s);
+    const shape = shingleShape(cell, SHAPE[s.kind]);
+    finishScale(out, s.base, shape, s);
+    out[3] = shape.height * cell.r / RELIEF.reference;
     return out;
   };
-  const maps = makeScaleField({ width: MAP[0], height: MAP[1], position: surface.position, layout, paint, fixedSeeds: scuteRow(), salt: 89, candidateGrid: CANDIDATES, wrap: true });
-  return new THREE.MeshPhysicalMaterial({
-    map: maps.color, bumpMap: maps.surface, bumpScale: MATERIAL.bumpScale, roughnessMap: maps.surface, roughness: 1, metalness: 0,
-    vertexColors: true, clearcoat: MATERIAL.clearcoat, clearcoatRoughness: MATERIAL.clearcoatRoughness,
-  });
+  const maps = makeScaleField({ width: MAP[0], height: MAP[1], position: surface.position, layout, paint, flow: 1, fixedSeeds: scuteRow(), salt: 89, candidateGrid: CANDIDATES, wrap: true });
+  return createSkinMaterial(maps, RELIEF.reference * RELIEF.depth);
 }
 
 export function createClawMaterial() {
