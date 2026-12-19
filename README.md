@@ -9,6 +9,7 @@ Four models were asked to build a dragon in Three.js. Each card in the gallery s
 | Fable 5.2 | [Dragon on the cliff](https://gee666.github.io/dragon-experiment/fable5-2/) |
 | GPT 6.3 Astra | [Astra · Over the Turquoise Sea](https://gee666.github.io/dragon-experiment/gpt6-3-astra/) |
 | GPT 6.3 Astra | [Astra · Coordinated refinement](https://gee666.github.io/dragon-experiment/gpt6-3-astra-improvements/) ([journal](gpt6-3-astra-improvements/journal/JOURNAL.md)) |
+| GPT 6.3 Astra | [Astra · Sea chase animation](https://gee666.github.io/dragon-experiment/gpt6-3-astra-animation/) ([journal](gpt6-3-astra-animation/journal/JOURNAL.md)) |
 | Qwen4 35B A3B | [First attempt](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b-first/) |
 | Qwen4 35B A3B | [After 24 hours of improvements](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b/) |
 | Mistral 5 Nano | [Emberwing · First attempt](https://gee666.github.io/dragon-experiment/mistral-5-nano-first/) |

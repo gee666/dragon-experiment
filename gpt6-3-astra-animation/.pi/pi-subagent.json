@@ -1,0 +1,13 @@
+{
+  "models": { "intelligence": true },
+  "subagents-models": [
+    {
+      "junior": {
+        "model": "gpt-6.3-astra",
+        "provider": "openai",
+        "reasoning-level": "high",
+        "description": "tested model"
+      }
+    }
+  ]
+}
