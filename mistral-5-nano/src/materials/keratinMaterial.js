@@ -10,9 +10,10 @@ import { clamp, lerp, keyed, smoothstep } from '../lib/math.js';
 import { seededRandom } from '../lib/random.js';
 import { tilingFbm } from '../lib/tilingNoise.js';
 import { WORLD_SCALE_BUMP } from './skinMaterial.js';
+import { addDragonLight } from './dragonLight.js';
 
 // Colour along the horn (linear): where it meets the skin, the ridged base, the middle, the worn tip.
-const TONE_STOPS = { root: [.02, .015, .011], base: [.042, .031, .022], mid: [.11, .084, .06], tip: [.46, .42, .34] };
+const TONE_STOPS = { root: [.06, .043, .026], base: [.2, .14, .08], mid: [.5, .4, .26], tip: [.78, .7, .54] };
 const TONE_KEYS = [[0, 0], [.1, 1], [.55, 2], [1, 3]];
 const TONES = [TONE_STOPS.root, TONE_STOPS.base, TONE_STOPS.mid, TONE_STOPS.tip];
 const GROWTH_BAND_DARK = .45;            // how dark the grooves between growth ridges get
@@ -116,6 +117,7 @@ function addPolish(shader) {
       normal = perturbNormalArb(-vViewPosition, normal, dHdxy_fwd() * mix(1., ${TIP_RELIEF.toFixed(3)}, vHornT) + vec2(dFdx(growthHeight), dFdy(growthHeight)), faceDirection);`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       material.clearcoat *= smoothstep(${POLISH.from.toFixed(3)}, 1., vHornT);`);
+  addDragonLight(shader);
 }
 
 export function createKeratinMaterial() {

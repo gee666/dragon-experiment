@@ -8,6 +8,7 @@
 // edges, and the panel coordinates c, s. Lengths below are in wing units.
 import * as THREE from 'three';
 import { SUN_GLOW_POSITION } from '../environment/sky.js';
+import { keyLightDirection } from '../environment/sun.js';
 
 const BONE = { reach: .17, darken: .55, glowReach: .28 };   // darker skin near bones and the body; how far it stays too thick to glow
 const HEM = { width: .012, thickness: 1, tint: .45, color: '0.012, 0.008, 0.006', height: .0022 };
@@ -21,9 +22,10 @@ const FOLD_THICKNESS = .12;                                  // folded skin is t
 // Uneven skin: thickness varies by `amount` over noise at these scales (per wing unit), and a fine net of capillaries.
 const UNEVEN = { amount: .5, scales: [5, 14, 40], weights: [.5, .3, .2] };
 const CAPILLARIES = { scale: 55, width: [.9, .98], thickness: .3 };
-// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most), a faint
-// diffuse share, the glow when the light is right behind (a narrow lobe) with a weak wider halo, and sky light.
-const TRANSLUCENCY = { thin: .8, thick: 3.6, absorb: '1.0, 3.4, 6.5', diffuse: .004, forward: 3.5, forwardPower: 220, halo: .05, haloPower: 40, sky: .01 };
+// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most), a diffuse
+// share (the skin scatters the light that comes through it, so a panel glows whenever the light is on its far side),
+// the glow when the light is right behind (a narrow lobe) with a wider halo and a broad glow, and sky light.
+const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 3.2, 6.5', diffuse: .12, forward: 3.5, forwardPower: 220, halo: .25, haloPower: 24, glow: .6, glowPower: 3, sky: .04 };
 const BASE_LUMA = .033;                                     // mean linear brightness of the painted skin
 const MOTTLE_THROUGH = .5;                                  // how much of its mottling shows in the light coming through
 const SKY_SUN = { color: 0xffc890, intensity: 1.4 };
@@ -55,7 +57,8 @@ vec3 membranePerturb(vec3 sx, vec3 sy, vec3 n, vec2 dh, float face) {
 void membraneTransmit(vec3 L, vec3 lightColor, vec3 V, vec3 N, vec3 transmittance, inout ReflectedLight light) {
   float back = saturate(-dot(N, L));
   float behind = saturate(dot(-V, L));
-  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)})) * smoothstep(0., .15, back);
+  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)})
+    + ${f(TRANSLUCENCY.glow)} * pow(behind, ${f(TRANSLUCENCY.glowPower)})) * smoothstep(0., .15, back);
   light.directDiffuse += lightColor * transmittance * (${f(TRANSLUCENCY.diffuse)} * back + forward);
 }
 `;
@@ -103,6 +106,13 @@ const LIGHT_THROUGH = /* glsl */`
 		directLight.color *= smoothstep(0., .1, dot(nonPerturbedNormal, directLight.direction));
 		`;
 
+// The shadow lookup is offset towards the sun on both sides of the skin, so the membrane never shadows itself: the
+// side facing away from the sun still receives the light that comes through it.
+const SHADOW_TOWARD_SUN = /* glsl */`
+vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );
+shadowWorldNormal *= dot(shadowWorldNormal, uShadowLightDirection) < 0. ? -1. : 1.;
+`;
+
 const SKY_LIGHT = /* glsl */`
 #include <lights_fragment_end>
 membraneTransmit(normalize((viewMatrix * vec4(uSkySunDirection, 0.)).xyz), uSkySunColor, geometryViewDir, nonPerturbedNormal, membraneTransmittance, reflectedLight);
@@ -119,12 +129,14 @@ export function createWingMembraneMaterial(maps, chartSize) {
     uChartSize: { value: chartSize },
     uSkySunDirection: { value: new THREE.Vector3(...SUN_GLOW_POSITION).normalize() },
     uSkySunColor: { value: new THREE.Color(SKY_SUN.color).multiplyScalar(SKY_SUN.intensity) },
+    uShadowLightDirection: { value: keyLightDirection },
   };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 membrane;\nvarying vec4 vMembrane;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMembrane = membrane;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 membrane;\nvarying vec4 vMembrane;\nuniform vec3 uShadowLightDirection;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMembrane = membrane;')
+      .replace('#include <shadowmap_vertex>', THREE.ShaderChunk.shadowmap_vertex.replace('vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );', SHADOW_TOWARD_SUN));
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`)
       .replace('#include <map_fragment>', SKIN)

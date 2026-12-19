@@ -186,3 +186,7 @@ Current: ![current](shots/12-cliff-after-wide.jpg) Target: ![target](shots/15-ta
 
 > Make the DRAGON in the default view look like the target picture... The target is a direction, not something to copy pixel by pixel. Biggest differences: 1) the current dragon is a murky black-olive shape; the target is sunlit gold-bronze with a rim light and a cool but coloured shadow side; 2) target scales read individually at distance, current skin turns to mush; 3) target wings glow red-orange with veins, current wings are flat purple-brown sheets; 4) target horns are big warm ivory; 5) target feet grip with contact shadows.
 
+Mid-task user feedback, passed on as written: the dragon became much lighter and glows unnaturally even in the shadows; darker was better. I asked it to keep the base colour dark and get the drama from the light: sun-facing faces lit, rim light, dim cool shadows, nothing self-lit except eyes and fire.
+
+Queued for the next task (user feedback): the joints between legs, wings, torso, head and neck move as rigid separate pieces. They need one continuous skin that stretches and relaxes over the joints as the parts move.
+

@@ -3,9 +3,11 @@
 // the relief with the screen size of the texture, which flattens the scales in close-ups). Its slope is taken from
 // texel differences and interpolated, so the relief stays smooth when a texel covers many screen pixels.
 import * as THREE from 'three';
+import { addDragonLight } from './dragonLight.js';
 
 const MAX_SLOPE = 3;                    // steepest relief, height per unit across the skin
-const LOOK = { metalness: 0, clearcoat: .06, clearcoatRoughness: .55, specularIntensity: .9, specularColor: 0xfff0dc };
+// roughness scales the painted roughness map: a little gloss, so single scales catch the low sun.
+const LOOK = { roughness: .8, metalness: 0, clearcoat: .06, clearcoatRoughness: .55, specularIntensity: .9, specularColor: 0xfff0dc };
 
 // Replaces three.js's bump mapping chunk (bumpmap_pars_fragment); shared with the horn material.
 export const WORLD_SCALE_BUMP = /* glsl */`
@@ -38,10 +40,11 @@ vec3 perturbNormalArb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirec
 // look: overrides of the default finish (clear coat, specular) for drier or glossier skins.
 export function createSkinMaterial(maps, reliefDepth, look = {}) {
   const material = new THREE.MeshPhysicalMaterial({
-    ...LOOK, ...look, map: maps.color, bumpMap: maps.surface, bumpScale: reliefDepth, roughnessMap: maps.surface, roughness: 1, vertexColors: true,
+    ...LOOK, ...look, map: maps.color, bumpMap: maps.surface, bumpScale: reliefDepth, roughnessMap: maps.surface, vertexColors: true,
   });
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <bumpmap_pars_fragment>', WORLD_SCALE_BUMP);
+    addDragonLight(shader);
   };
   return material;
 }

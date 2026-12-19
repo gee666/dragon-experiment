@@ -7,6 +7,7 @@ import { makeScaleMaps } from './scaleMaps.js';
 import { createEyeMaterial } from './eyeMaterials.js';
 import { createKeratinMaterial } from './keratinMaterial.js';
 import { createMouthMaterials } from './mouthMaterials.js';
+import { withDragonLight } from './dragonLight.js';
 
 // The body skin used to be a canvas map drawn here from the shared random sequence; it is painted per surface now
 // (bodySkin.js, no random numbers). Its draws are skipped so the limb, membrane and eye textures stay as they were.
@@ -15,10 +16,10 @@ const OLD_BODY_MAP_DRAWS = 270000;
 export function createDragonMaterials(renderer, environment) {
   skipRandom(OLD_BODY_MAP_DRAWS);
   const limbMaps=makeScaleMaps(renderer);
-  const limbSkin=new THREE.MeshPhysicalMaterial({map:limbMaps.color,bumpMap:limbMaps.height,bumpScale:2.4,roughnessMap:limbMaps.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.08,clearcoatRoughness:.55});
+  const limbSkin=withDragonLight(new THREE.MeshPhysicalMaterial({map:limbMaps.color,bumpMap:limbMaps.height,bumpScale:2.4,roughnessMap:limbMaps.rough,roughness:1,metalness:0,vertexColors:true,clearcoat:.08,clearcoatRoughness:.55}));
   const mouth=createMouthMaterials();
   // hornMat: the tail spade. Horns, frill spines and dorsal spines use keratinMat.
-  const hornMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,metalness:0,clearcoat:.2,clearcoatRoughness:.45});
+  const hornMat=withDragonLight(new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,metalness:0,clearcoat:.2,clearcoatRoughness:.45}));
   const keratinMat=createKeratinMaterial();
   const toothMat=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.3});
 

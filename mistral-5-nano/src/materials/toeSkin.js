@@ -7,6 +7,7 @@ import { lerp, hash3, smoothstep, angleDiff, TAU } from '../lib/math.js';
 import { makeScaleField, shingleShape } from './scaleField.js';
 import { createSkinMaterial } from './skinMaterial.js';
 import { skinTone, finishScale } from './skinPalette.js';
+import { withDragonLight } from './dragonLight.js';
 
 const MAP = [1024, 512];
 const CANDIDATES = [420, 260];
@@ -62,5 +63,5 @@ export function createToeSkin(surface, toeLength) {
 }
 
 export function createClawMaterial() {
-  return new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0, ...CLAW_LOOK });
+  return withDragonLight(new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0, ...CLAW_LOOK }));
 }

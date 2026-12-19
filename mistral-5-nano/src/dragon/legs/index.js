@@ -1,5 +1,6 @@
 // Legs: two fore and two hind legs, each one sculpted surface from inside the body down to the knuckles (limb.js),
-// with splayed toes, claws and a dewclaw (toes.js), standing on the rock under them. Every leg is built on the
+// with splayed toes, claws and a dewclaw (toes.js), standing on the rock under them with a contact shadow
+// (contactShadow.js). Every leg is built on the
 // +x side and mirrored for the left; the skin is painted once per kind of leg.
 import * as THREE from 'three';
 import { V3, keyed } from '../../lib/math.js';
@@ -7,6 +8,7 @@ import { createLimb } from './limb.js';
 import { createToe } from './toes.js';
 import { createGroundProbe } from './ground.js';
 import { createBodyClearance } from './bodyClearance.js';
+import { createContactShadow } from './contactShadow.js';
 import { FORE_LEG } from './foreLeg.js';
 import { HIND_LEG } from './hindLeg.js';
 import { createLegSkin } from '../../materials/legSkin.js';
@@ -37,6 +39,7 @@ export function createLegs(dragon, bodyParts) {
       const limb = createLimb(group, { ...spec, path }, skin, groundAt);
       if (!skin) { skin = createLegSkin(limb, spec, bodyClearance); limb.mesh.material = skin; }
       toes.push(...createFoot(group, spec, limb, materials, groundAt));
+      createContactShadow(group, groundAt);
       stubs.push(stubOf(spec, limb, s));
     }
   }

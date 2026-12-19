@@ -21,11 +21,12 @@ const materialsOf = mesh => Array.isArray(mesh.material) ? mesh.material : [mesh
 const sideOf = mesh => materialsOf(mesh)[0].side;
 
 // Meshes the camera must stay out of: { solids, ground }. `ground` (cliff, rocks) is the part of `solids` the camera
-// must also stay above. Inside-out linings (BackSide) are skipped: their outer twin covers them.
+// must also stay above. Inside-out linings (BackSide) are skipped: their outer twin covers them, and so are see-through
+// sheets on the dragon (the contact shadows under its feet).
 export function collectColliders(scene, dragonGroup) {
   scene.updateMatrixWorld();
   const dragon = [], ground = [];
-  dragonGroup.traverse(o => { if (o.isMesh) dragon.push(o); });
+  dragonGroup.traverse(o => { if (o.isMesh && !materialsOf(o)[0].transparent) dragon.push(o); });
   for (const o of scene.children) {
     if (!o.isMesh || o.isInstancedMesh || materialsOf(o)[0].transparent) continue;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
