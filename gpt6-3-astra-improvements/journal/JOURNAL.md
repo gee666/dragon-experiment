@@ -62,3 +62,25 @@ Plus: free artistic choice, verify from six angles during flap and fire, art-dir
 
 Mid-task steer (user feedback): the sky is perfect, leave it. The sea is too bright and contrasty with too much glare, and the dragon gets lost against it. It should still look real on its own but sit back as a background.
 
+### Result of iteration 2
+
+Client shots: `02-wide.jpg`, `02-close.jpg`, `02-fire.jpg`, `02-below.jpg`. Model's proof shots: `02-model-*.jpg` (17 of them, from every angle, as requested).
+
+**This was the breakthrough iteration.** From `01-close.jpg` to `02-close.jpg`, the model threw away the enamel flower figurine and built a new creature: a western dragon with membrane wings on finger bones, a hinged jaw with teeth, real fire pouring from the throat (`02-fire.jpg`), and a calmer sea that lets the dragon read.
+
+What worked: **numbered, part-specific complaints that each describe what the client sees ('looks like a fan of cards', 'reads as enamel', 'flowers look like stickers'), plus screenshot paths, plus 'you know what's wrong, go fix it instead of describing it'.** The model took the free artistic hand and made a bold decision on its own.
+
+Remaining issues seen by the client:
+- Every scale is the same big puffy leaf, like a pinecone or artichoke, even on the toes and face.
+- The thigh is a ball glued on, with a pale ring outline.
+- Flat panels hang under the belly like a skirt.
+- The head is blocky, and the eye is a flat cyan dot.
+- The wing arm has beads like a caterpillar, and the bones look like pipes.
+- From behind the body is narrow, there's no shoulder mass, and the tail tip is a paddle.
+
+Note: the FPS of a background browser tab dropped to ~0.3. This is tab throttling, not a bug.
+
+## Iteration 3 — Very specific, close-up anatomy notes + screenshots (Agnieszka, resumed)
+
+Prompt style: **6 numbered, very specific observations, each tied to a named screenshot, describing what reads as fake and what real anatomy does (varied scale sizes, skin wraps muscle, legs grow out of the body, eyes have lids and depth).** Still no how-to.
+
