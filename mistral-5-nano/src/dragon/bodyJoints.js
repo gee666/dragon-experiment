@@ -14,10 +14,10 @@ const MARCH_STEPS = 24;
 const MARCH_EPSILON = 1e-4;
 const RING_MARGIN = 1.1;      // rings whose centre is farther than this plus the stub radius and blend are skipped
 // The push is smoothed by repeated 1-2-1 averaging this many times along the body and around it.
-const SMOOTHING = { along: 24, around: 10 };
+const SMOOTHING = { along: 12, around: 6 };
 // Relaxing: passes, the share of the way to the neighbours' average moved per pass, and the push (world units) at
 // which a vertex relaxes fully (less pushed skin relaxes less, unpushed skin not at all).
-const RELAX = { passes: 8, rate: .5, fullAt: .04 };
+const RELAX = { passes: 6, rate: .5, fullAt: .04 };
 
 const _dir = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3();
 const _section = [0, 0];
@@ -60,6 +60,11 @@ export function createJoints(current, rings, radial) {
       for (const j of near) d = smoothMin(d, capsuleDistance(_p, j), j.blend);
       return d;
     };
+    // A stub farther from the section's own surface than the march reaches plus its blend cannot pull the skin out.
+    _p.copy(points[i]).addScaledVector(_dir, r0);
+    let reachable = false;
+    for (const j of near) if (capsuleDistance(_p, j) <= MAX_PUSH + j.blend) { reachable = true; break; }
+    if (!reachable) return r0;
     let t = r0 + MAX_PUSH;
     for (let k = 0; k < MARCH_STEPS; k++) {
       const d = field(t);

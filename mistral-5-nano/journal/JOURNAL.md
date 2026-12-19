@@ -218,3 +218,45 @@ Backlit fix (Kabir, after a crash and resume): ![backlit](shots/16-backlit-fixed
 
 Root cause: every directional light, including the cheated key light and the sky fill, was transmitting through the membranes. Now only the real sun does, with a tight falloff around the disc. From behind, the far wing is dark leather and the sun-side wing a modest deep red. The front view is unchanged. One file changed.
 
+Joints after (Valen, ran in parallel with Kabir and survived a crash; most edits were already in a WIP snapshot): ![rest](shots/16-joints-after-rest.jpg) ![flap](shots/16-joints-after-flap.jpg) ![roar](shots/16-joints-after-roar.jpg)
+
+The elbow stub is gone: the rear membrane panel runs into the elbow, and the membrane edge is laid on the body skin every frame. The skin over the wing roots bunches when the wing is raised and stretches when it's lowered. The front leg tops flow into a bigger shoulder muscle, and the neck curves into the skull without the collar. The two spines between the wing roots are 35% lower and no longer collide. It checked that the seeded random state after the dragon is built is unchanged. Remaining: the legs are rigid, folds are broad because the mesh is coarse, and the scale size changes at the limb roots. CPU per frame for the body rebuild is tight (~17 ms in a background tab).
+
+# Final state
+
+![default](shots/99-final-default.jpg) ![flap](shots/99-final-flap.jpg) ![sun side](shots/99-final-side-sun.jpg) ![back](shots/99-final-back.jpg)
+
+Compare with ![baseline](shots/00-baseline.jpg)
+
+# Summary
+
+## Numbers
+
+- **Tasks (fresh subagents):** 19. Lazy rebuild, project split, head ×2, camera, torso, legs, wings, skin, tail, world, cliff, animation, head materials, lookdev, joints. Two of those agents were also resumed later for new work: Kabir for the backlit wings, and Alder for its zoom follow-ups.
+- **Follow-up rounds on an existing agent:** 8 (camera ×2, wings ×1, lookdev ×3 including the backlit fix, animation ×2 mid-task bug reports).
+- **Crash recoveries:** 3 agents resumed after system crashes (Matilda, Valen, Kabir), all cleanly.
+- **Breakages:** 2 real ones. A frozen page from a NaN pose value mid-task (found and fixed by the same agent), and a backlit-wing regression from over-fitting the lookdev to one view.
+- **Coordinator code edits:** 1 (right-drag pan, at the user's request).
+
+## Prompting style, ranked by results
+
+1. **Generated target image + current screenshot + "the 5 biggest differences are..."** (iteration 15). The strongest result for global look, light and colour. The model compares part by part and reports how close it got to the target.
+2. **Numbered, purely visual complaints + current-state screenshots + "what the real thing looks like"** (iterations 05–13). This became the workhorse. Each point names what it looks like now (e.g. "orange plastic accordion hose", "cobblestone street", "lava") and what a real crocodile, bat, granite crag or golden-hour sky looks like. The model chooses the technique itself.
+3. **Symptom bug report with exact repro steps + "state in your report that you tested X"** (camera, freeze, pan). The model found root causes (two clocks, NaN pose, every light transmitting through the membranes) and said honestly when it couldn't reproduce something.
+4. **Lazy prompt** ("make it much more realistic"). A good first jump from a weak start, but the model then makes its own design choices: biped to quadruped, a new face.
+5. **"Add much more detail"** (iteration 03). The weakest: lots of micro-detail that is invisible at viewing distance.
+
+**The golden standard for this model:** one body part or one concern per agent. Name the files and areas it must not touch. Attach 2–4 screenshots of the current state from the views that matter, with paths, and say "look at them". Give 3–6 numbered complaints, each "looks like X now, should look like real Y". Add one line passing on any previous worker's diagnosis. List the views to check, including the views that must NOT change. Include a standing regression checklist (buttons, orbit, pan, zoom, colours, fps), and ask for screenshots saved to fixed paths plus a "what still looks weak" section.
+
+## Screenshots vs text
+
+Screenshots win clearly, but only together with text that says what is wrong in them. A screenshot alone does not tell the model what to fix. Text alone produced good work that missed the visible problem (iteration 03). The model reads screenshots well: it found the 40° body twist, the AO bleed-through and the elbow-stub cause from pictures. User screenshots passed on verbatim (wing stub, back collision, backlit before/now) got precise fixes.
+
+## Model traits
+
+- Honest, accurate self-critique: its "still weak" list predicted the next complaint almost every time.
+- Over-engineers open requirements (the camera rig) and over-corrects strong adjectives (orange glass wings, a glowing light dragon). One short "you overshot, here's a picture" follow-up fixes it.
+- Respects scope, the seeded random sequence and AGENTS.md very well, and reports out-of-scope problems instead of fixing them.
+- Tunes against the views it is shown; it needs explicit "views that must not change" instructions.
+- Tests with synthetic input and warns when stray real input is reaching its test tab.
+

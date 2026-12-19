@@ -26,8 +26,8 @@ const FLANK = [.62, 1.72, -1.55];
 const FINGER_PANEL = { toward: WRIST, scallop: .34, billow: .1 };
 const FRONT_PANEL = { toward: ELBOW, scallop: 0, billow: .03 };
 const REAR_PANEL = { toward: ELBOW, scallop: .2, billow: .06 };
-// The panels along the arm are held at the arm's depth where they pass within `hold` of it (in their own plane), so
-// they run into the elbow instead of sweeping over it; the hold eases off out to `reach` (wing units).
+// The rear panel is held at the arm's depth where it passes within `hold` of it (in its own plane), so
+// it runs into the elbow instead of sweeping over it; the hold eases off out to `reach` (wing units).
 const ARM_PIN = { hold: .1, reach: .35 };
 // Motion: the skin lags behind the wing, bulging back by `drag` per unit of speed across it, springing back with
 // the given stiffness and damping; flutter grows with speed (per unit speed, at most maxFlutter) and dies down over
@@ -48,7 +48,7 @@ function createWing(dragon, s, clawMaterial, probe) {
   const fingerPanel = { a: EDGE.held, b: EDGE.held, end: EDGE.free };
   const panels = [
     ...[0, 1, 2].map(k => panel(fingerPanel, k, edges[k], edges[k + 1], FINGER_PANEL)),
-    panel({ a: EDGE.free, b: EDGE.held, end: EDGE.held }, 3, curvePts([WRIST, ...LEADING_EDGE], ROWS), curvePts([WRIST, ELBOW, ROOT], ROWS), FRONT_PANEL, true),
+    panel({ a: EDGE.free, b: EDGE.held, end: EDGE.held }, 3, curvePts([WRIST, ...LEADING_EDGE], ROWS), curvePts([WRIST, ELBOW, ROOT], ROWS), FRONT_PANEL),
     panel(fingerPanel, 4, edges[3], rearEdge.points, REAR_PANEL, true),
   ];
   // The membrane maps are painted (dressWings) on the panels as first laid out, before they are pinned to the arm and

@@ -11,6 +11,11 @@ Four models were asked to build a dragon in Three.js. The gallery includes both 
 | Qwen4 35B A3B | [First attempt](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b-first/) |
 | Qwen4 35B A3B | [After 24 hours of improvements](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b/) |
 | Mistral 5 Nano | [Emberwing · First attempt](https://gee666.github.io/dragon-experiment/mistral-5-nano-first/) |
+| Mistral 5 Nano | [Emberwing · Coordinated refinement](https://gee666.github.io/dragon-experiment/mistral-5-nano/) ([journal](mistral-5-nano/journal/JOURNAL.md)) |
+
+## Emberwing controls
+
+Left-drag to orbit, right-drag to pan, scroll to zoom toward the pointer. Use the buttons to flap, breathe fire or roar.
 
 ## Astra controls
 
