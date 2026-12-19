@@ -140,3 +140,7 @@ The single biggest visual jump of the whole project. The cliff now stands on a s
 
 Takeaway: "it looks like a cheap game from 2005" plus a list of what real places look like gets ambitious, cinematic results. The model knows what golden hour, aerial perspective and rim light mean; you just have to name them.
 
+## 12 Cliff, rocks, vegetation (same style)
+
+> The sky, mountains and dragon now look quite real, but the cliff looks fake. 1) the cliff top is a smooth orange plastic slab like a cake; want weathered granite or basalt with cracks, ledges, lichen and gravel; 2) the column is a smooth dark cylinder; want a rugged pinnacle growing from the mountainside; 3) boulders are smooth eggs; want angular broken rocks, half buried; 4) grass is cartoon paper cut-outs plus lily pads; want thin dry tufts in the wind, moss, plants in cracks; 5) keep feet and tail resting correctly.
+
