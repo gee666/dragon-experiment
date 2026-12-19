@@ -11,8 +11,8 @@ import { seededRandom } from '../lib/random.js';
 const SIZE = 2048;
 const SEED = 4177;
 
-const BASE = [66, 46, 38];                                   // thin skin, sRGB 0..255
-const MOTTLE = { count: 900, radius: [.03, .3], alpha: [.04, .13], dark: [36, 24, 20], light: [96, 70, 56] };
+const BASE = [54, 36, 32];                                   // dark leathery brown with a hint of wine red, sRGB 0..255
+const MOTTLE = { count: 900, radius: [.03, .3], alpha: [.04, .13], dark: [30, 20, 18], light: [78, 54, 46] };
 // Thicker patches of skin: they glow less when the light is behind.
 const THICK_PATCHES = { count: 200, radius: [.15, .5], thickness: [.04, .16] };
 const BASE_ROUGHNESS = .74, BASE_HEIGHT = .3;
@@ -25,12 +25,14 @@ const VEINS = {
   spacing: .09, jitter: .5, lean: [.35, 1.05], width: [.008, .013], step: .011, wander: .06, steady: .85, taper: .978, cell: 6,
   branch: [.05, .04, .03], branchAngle: [.35, .95], branchWidth: .64, minWidth: .0011, maxSteps: 260, strokeSteps: 5,
   trunk: { chance: .22, lean: [1.28, 1.45], width: [.014, .02], taper: .99 },
-  color: [50, 20, 18], alpha: [.35, .8], height: [.45, 1], thickness: [.45, .95], roughness: .64, softPass: { minWidth: 1.5, width: 2.2, share: .3 },
+  color: [44, 20, 20], alpha: [.12, .3], height: [.45, 1], thickness: [.45, .95], roughness: .64, softPass: { minWidth: 1.5, width: 2.2, share: .3 },
 };
-const SCAR = { count: 6, length: [.05, .2], width: [.004, .009], color: [122, 98, 86], thickness: .85, roughness: .82, puckers: 7 };
+const SCAR = { count: 6, length: [.05, .2], width: [.004, .009], color: [86, 62, 56], thickness: .85, roughness: .82, puckers: 7 };
 const NOTCH = { count: 5, width: [.03, .08], depth: [.03, .11], rim: .009 };
 const TEAR = { count: 2, width: [.012, .02], depth: [.12, .24], rim: .007 };
-const HOLE = { count: 2, radius: [.015, .032], corners: 11, rim: .01, margin: .15 };
+// Torn skin curls into a dark, thick rim. Holes are short ragged slits, closed by a dark scab.
+const TORN_RIM = { color: [22, 13, 12], alpha: .85, height: .8, thickness: 1, roughness: .8 };
+const HOLE = { count: 3, length: [.03, .06], width: [.005, .011], corners: 12, rim: .007, margin: .15 };
 
 function insidePolygon(poly, x, y) {
   let inside = false;
@@ -165,6 +167,7 @@ export function paintWingMembrane(panels, unitsPerUV) {
     return { x: x0, y: y0, nx, ny, tx: (x1 - x0) / len, ty: (y1 - y0) / len };
   };
   const scarLook = { tint: SCAR.color, alpha: .75, h: 1, t: SCAR.thickness, r: SCAR.roughness };
+  const tornLook = { tint: TORN_RIM.color, alpha: TORN_RIM.alpha, h: TORN_RIM.height, t: TORN_RIM.thickness, r: TORN_RIM.roughness };
   const jagged = (x, y, dx, dy, length, width) => {
     const pts = [[x, y]], n = 8;
     for (let k = 1; k <= n; k++) { const f = k / n, wob = (random() - .5) * width * 3; pts.push([x + dx * length * f - dy * wob, y + dy * length * f + dx * wob]); }
@@ -188,7 +191,7 @@ export function paintWingMembrane(panels, unitsPerUV) {
     const sideA = [p.x - p.tx * w, p.y - p.ty * w], sideB = [p.x + p.tx * w, p.y + p.ty * w];
     const wobble = ([x0, y0], [x1, y1]) => [(x0 + x1) / 2 + (random() - .5) * w * .5, (y0 + y1) / 2 + (random() - .5) * w * .5];
     const rimPts = [sideA, wobble(sideA, apex), apex, wobble(apex, sideB), sideB];
-    stroke(rimPts, px(rim) * 2, { ...scarLook, alpha: .6 });
+    stroke(rimPts, px(rim) * 2, tornLook);
     cut([[sideA[0] - p.nx * out, sideA[1] - p.ny * out], ...rimPts, [sideB[0] - p.nx * out, sideB[1] - p.ny * out]]);
   };
   for (let i = 0; i < NOTCH.count; i++) notch(NOTCH);
@@ -199,11 +202,13 @@ export function paintWingMembrane(panels, unitsPerUV) {
     let x, y, tries = 0;
     do { x = random() * SIZE; y = random() * SIZE; tries++; }
     while (tries < 500 && !(insidePolygon(panel.outline, x, y) && [0, 1, 2, 3].every(k => insidePolygon(panel.outline, x + Math.cos(k * TAU / 4) * px(HOLE.margin), y + Math.sin(k * TAU / 4) * px(HOLE.margin)))));
-    const r = px(between(HOLE.radius)), poly = Array.from({ length: HOLE.corners }, (_, k) => {
-      const a = k / HOLE.corners * TAU, rr = r * (.6 + .6 * random()); return [x + Math.cos(a) * rr, y + Math.sin(a) * rr];
+    const half = px(between(HOLE.length)) / 2, wide = px(between(HOLE.width)) / 2, dir = random() * Math.PI, ca = Math.cos(dir), sa = Math.sin(dir);
+    const poly = Array.from({ length: HOLE.corners }, (_, k) => {
+      const a = k / HOLE.corners * TAU, along = Math.cos(a) * half, across = Math.sin(a) * wide * (.5 + random());
+      return [x + ca * along - sa * across, y + sa * along + ca * across];
     });
-    stroke([...poly, poly[0]], px(HOLE.rim) * 2, { ...scarLook, alpha: .7 });
-    cut(poly);
+    stroke([...poly, poly[0]], px(HOLE.rim) * 2, tornLook);
+    for (const [ctx, style] of [[color, rgba(TORN_RIM.color, 1)], [thick, gray(TORN_RIM.thickness)]]) { ctx.fillStyle = style; ctx.fill(polygonPath(poly)); }
   }
 
   // Pack height, roughness and thickness into one texture.

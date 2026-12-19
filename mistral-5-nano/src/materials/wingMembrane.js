@@ -1,15 +1,16 @@
 // Wing membrane material: thin leathery skin, darker and thicker along the bones, with a thickened hem on the free
 // edges that is nibbled ragged, raised blood vessels (from the painted maps, wingMembraneMap.js), fine wrinkles
 // running along the bones, creases fanning out from the wrist and a leathery grain.
-// Light passing through: every light behind the membrane (and the low sun glowing in the sky) shines through it
-// warm red-orange, the more the thinner the skin, so bones, vessels and scars show as dark shapes against it.
+// Light passing through: a light (or the low sun glowing in the sky) that is behind the membrane as seen from the
+// camera shines through it deep red, only in the thin middle of each panel; near bones, body and edges, and along
+// vessels, folds and a fine capillary net, the skin stays dark. Lit from the front it is dark leather.
 // Uses the per-vertex `membrane` attribute (dragon/wings/membrane.js): distance to the held edges, to the free
 // edges, and the panel coordinates c, s. Lengths below are in wing units.
 import * as THREE from 'three';
 import { SUN_GLOW_POSITION } from '../environment/sky.js';
 
-const BONE = { reach: .17, darken: .5 };                    // thicker, darker skin near bones and the body
-const HEM = { width: .012, thickness: .8, tint: .45, color: '0.012, 0.008, 0.006', height: .0022 };
+const BONE = { reach: .17, darken: .55, glowReach: .28 };   // darker skin near bones and the body; how far it stays too thick to glow
+const HEM = { width: .012, thickness: 1, tint: .45, color: '0.012, 0.008, 0.006', height: .0022 };
 const RAGGED = { depth: .02, scale: 38, sharpness: 3 };     // bites out of the free edges
 const VEIN_HEIGHT = .0018;
 const WRINKLES = { spacing: .02, reach: .07, depth: .0011 };  // along the bones
@@ -17,9 +18,12 @@ const FAN = { halfWaves: 34, depth: .0009, fade: 3 };        // from the wrist
 const GRAIN = { scale: 150, depth: .00035 };
 const MAX_SLOPE = 2;                                          // steepest relief (height per unit across the skin)
 const FOLD_THICKNESS = .12;                                  // folded skin is thicker where light passes through
-// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most),
-// diffuse and forward-scattered share, and how much sky light comes through.
-const TRANSLUCENCY = { thin: .6, thick: 3.4, absorb: '1.0, 2.9, 5.5', diffuse: .07, forward: .7, forwardPower: 9, sky: .15 };
+// Uneven skin: thickness varies by `amount` over noise at these scales (per wing unit), and a fine net of capillaries.
+const UNEVEN = { amount: .5, scales: [5, 14, 40], weights: [.5, .3, .2] };
+const CAPILLARIES = { scale: 55, width: [.9, .98], thickness: .3 };
+// Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most), a faint
+// diffuse share, the glow when the light is right behind (a narrow lobe) with a weak wider halo, and sky light.
+const TRANSLUCENCY = { thin: .8, thick: 3.6, absorb: '1.0, 3.4, 6.5', diffuse: .004, forward: 3.5, forwardPower: 220, halo: .05, haloPower: 40, sky: .01 };
 const BASE_LUMA = .033;                                     // mean linear brightness of the painted skin
 const MOTTLE_THROUGH = .5;                                  // how much of its mottling shows in the light coming through
 const SKY_SUN = { color: 0xffc890, intensity: 1.4 };
@@ -50,8 +54,9 @@ vec3 membranePerturb(vec3 sx, vec3 sy, vec3 n, vec2 dh, float face) {
 }
 void membraneTransmit(vec3 L, vec3 lightColor, vec3 V, vec3 N, vec3 transmittance, inout ReflectedLight light) {
   float back = saturate(-dot(N, L));
-  float forward = pow(saturate(dot(-V, L)), ${f(TRANSLUCENCY.forwardPower)}) * smoothstep(0., .15, back);
-  light.directDiffuse += lightColor * transmittance * (${f(TRANSLUCENCY.diffuse)} * back + ${f(TRANSLUCENCY.forward)} * forward);
+  float behind = saturate(dot(-V, L));
+  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)})) * smoothstep(0., .15, back);
+  light.directDiffuse += lightColor * transmittance * (${f(TRANSLUCENCY.diffuse)} * back + forward);
 }
 `;
 
@@ -66,7 +71,12 @@ float wrinkleFold = sin(vMembrane.x * 6.2832 / ${f(WRINKLES.spacing)} + 2.5 * me
   * (.35 + .65 * membraneNoise(membraneChart * 9. + 3.)) * (1. - smoothstep(.2, .5, fwidth(vMembrane.x) / ${f(WRINKLES.spacing)}));
 float fanFold = sin(vMembrane.z * 3.1416 * ${f(FAN.halfWaves)} + 3. * membraneNoise(membraneChart * 2.)) * pow(max(0., 1. - vMembrane.w), ${f(FAN.fade)})
   * (1. - smoothstep(.2, .5, fwidth(vMembrane.z) * ${f(FAN.halfWaves)}));
-float membraneThickness = clamp(max(membraneData.b, max(boneNear, hem * ${f(HEM.thickness)})) + ${f(FOLD_THICKNESS)} * (abs(wrinkleFold) + abs(fanFold)), 0., 1.);
+float uneven = 0.;
+${UNEVEN.scales.map((sc, k) => `uneven += ${f(UNEVEN.weights[k])} * membraneNoise(membraneChart * ${f(sc)} + ${f(k * 17)});`).join('\n')}
+float capillary = 1. - abs(2. * membraneNoise(membraneChart * ${f(CAPILLARIES.scale)}) - 1.);
+capillary = smoothstep(${f(CAPILLARIES.width[0])}, ${f(CAPILLARIES.width[1])}, capillary) * (1. - smoothstep(.3, .6, length(fwidth(membraneChart)) * ${f(CAPILLARIES.scale)}));
+float membraneThickness = clamp(max(membraneData.b, max(exp(-vMembrane.x / ${f(BONE.glowReach)}), hem * ${f(HEM.thickness)}))
+  + ${f(FOLD_THICKNESS)} * (abs(wrinkleFold) + abs(fanFold)) + ${f(UNEVEN.amount)} * (2. * uneven - 1.) + ${f(CAPILLARIES.thickness)} * capillary, 0., 1.);
 float membraneMottle = mix(1., clamp(dot(diffuseColor.rgb, vec3(1. / 3.)) / ${f(BASE_LUMA)}, .5, 1.6), ${f(MOTTLE_THROUGH)});
 vec3 membraneTransmittance = exp(-vec3(${TRANSLUCENCY.absorb}) * (${f(TRANSLUCENCY.thin)} + membraneThickness * ${f(TRANSLUCENCY.thick)})) * membraneMottle;
 diffuseColor.rgb *= mix(1., ${f(BONE.darken)}, boneNear);

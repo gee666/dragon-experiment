@@ -97,3 +97,14 @@ Before: ![close](shots/08-wings-before-close.jpg)
 
 > 1) membrane looks like flat brown felt or cardboard; want veins, wrinkles near bones, thicker near bones and thinner at the edge, warm red-orange glow when backlit with bones and veins showing as shadows; 2) perfectly flat and taut like a kite; should sag and billow between fingers and ripple in motion; 3) finger bones are uniform broom handles; want taper, knuckles, skin wrapped over; 4) wrist is a doorknob ball; want a bony knobbly wrist with a hooked thumb claw; 5) wing arm still has the old shiny metal fish-scale skin and should match the body; 6) trailing edge is a clean curve; want a thickened, slightly ragged edge with notches and scars.
 
+After, round 1: ![wide](shots/08-wings-after-wide.jpg) ![close](shots/08-wings-after-close.jpg) ![backlit](shots/08-wings-after-backlit.jpg)
+
+Every point was addressed: branching veins, knuckled tapered fingers, a clawed knobbly wrist, a ragged edge with tears, and the arm skin now matches the body. It also fixed a real ambient-occlusion bug where mountains showed through the membranes. But the result swung too far: the wings glow bright orange from every angle, like stained glass, and the holes read as white confetti. The model had predicted the glow problem itself.
+
+Follow-up (same agent):
+> The wings now look like orange stained glass. In the default view the sun lights the front of the wings, so they shouldn't glow there; they should be dark leathery skin with subtle raised veins. The glow should only appear when the sun is really behind the wing, as a deep warm red with darker edges. Even backlit, the colour is too even and saturated; real backlit bat wings are dark near the bones and glow only in the thin middle. The holes look like white confetti.
+
+After, round 2: ![wide](shots/08b-wings-wide.jpg) ![close](shots/08b-wings-close.jpg) ![backlit](shots/08b-wings-backlit.jpg)
+
+Fixed. The wings are dark wine leather front-lit, with a deep mottled red glow only when the sun is really behind them, and the holes became dark scabbed slits. The glow is now a tight hotspot around the sun disc, which looks a bit like a spotlight, but it's believable. Follow-ups to the same agent work well for "you overshot" corrections, since it keeps its context.
+
