@@ -11,33 +11,38 @@ import { collectColliders } from './core/cameraCollision.js';
 import { createComposer } from './core/postprocessing.js';
 import { createLights } from './core/lighting.js';
 import { createSceneTextures } from './materials/sceneTextures.js';
+import { createNoiseTexture } from './materials/noiseTexture.js';
 import { createDragonMaterials } from './materials/dragonMaterials.js';
 import { createSky } from './environment/sky.js';
 import { createMountains } from './environment/mountains.js';
-import { createClouds } from './environment/clouds.js';
 import { createCliff } from './environment/cliff.js';
 import { createVegetation } from './environment/vegetation.js';
 import { createDragonGroup, createDragon } from './dragon/index.js';
 import { createBreath } from './effects/breath.js';
 import { createActions } from './animation/actions.js';
 import { startLoop } from './animation/loop.js';
+import { skipRandom } from './lib/random.js';
 import { createStatus } from './ui/status.js';
 import { bindControls, hideLoader } from './ui/controls.js';
+
+const OLD_MOUNTAIN_AND_CLOUD_DRAWS = 333;
 
 // Renderer, camera, post-processing, lights
 const scene = createScene();
 const renderer = createRenderer();
-applyEnvironmentMap(scene, renderer);
 const camera = createCamera();
 const controls = createControls(camera, renderer);
 const composer = createComposer(renderer, scene, camera);
 const lights = createLights(scene);
 
-// Environment
+// Environment. The sky, clouds and mountains use their own random sequences; the sprite clouds and mountain
+// strips they replaced drew numbers from the shared one here, which are skipped so the cliff and dragon stay put.
 const textures = createSceneTextures(renderer);
-createSky(scene, textures);
-createMountains(scene, textures);
-const clouds = createClouds(scene, textures);
+const noiseTexture = createNoiseTexture();
+const sky = createSky(scene, noiseTexture);
+applyEnvironmentMap(scene, renderer, sky.environmentScene);
+createMountains(scene, noiseTexture);
+skipRandom(OLD_MOUNTAIN_AND_CLOUD_DRAWS);
 createCliff(scene, textures);
 createVegetation(scene);
 
@@ -54,7 +59,7 @@ const actions = createActions(clock, status.say);
 const cameraRig = createCameraRig({ camera, controls, colliders: collectColliders(scene, dragonGroup) });
 bindControls(actions, () => { cameraRig.reset(); status.say('Back to the cliff'); });
 
-startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame: hideLoader });
+startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, sky, actions, status, onFirstFrame: hideLoader });
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);

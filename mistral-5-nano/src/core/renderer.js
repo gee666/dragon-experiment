@@ -1,9 +1,14 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { NEAR_FOG } from '../environment/atmosphere.js';
+
+const EXPOSURE = 1.35;
+const REFLECTION_STRENGTH = 1.3;      // how much the sky shows in reflections and fills the shadows
+const REFLECTION_BLUR = .04;
+const REFLECTION_FAR = 20000;         // the sky dome must fit inside the cube camera that captures it
 
 export function createScene() {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x94a0a0, 0.015);
+  scene.fog = new THREE.FogExp2(NEAR_FOG.color, NEAR_FOG.density);
   return scene;
 }
 
@@ -14,16 +19,17 @@ export function createRenderer() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = EXPOSURE;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.prepend(renderer.domElement);
   return renderer;
 }
 
-// Soft image-based lighting for reflections (clearcoat on scales, claws, eyes).
-export function applyEnvironmentMap(scene, renderer) {
+// Image-based light from the sky itself: warm toward the sun, blue overhead, dark land below. It fills the
+// shadows on the dragon and the cliff and shows in the reflections (clearcoat on scales, claws, eyes).
+export function applyEnvironmentMap(scene, renderer, skyScene) {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-  scene.environmentIntensity = .25;
+  scene.environment = pmrem.fromScene(skyScene, REFLECTION_BLUR, .1, REFLECTION_FAR).texture;
+  scene.environmentIntensity = REFLECTION_STRENGTH;
   pmrem.dispose();
 }

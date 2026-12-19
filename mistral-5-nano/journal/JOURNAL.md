@@ -134,3 +134,9 @@ The tail is now about 11 units long (it was a stub), drapes over a boulder fitte
 
 > The dragon now looks fairly real, but the world around it looks like a cheap video game from 2005. 1) mountains are grey plastic low-poly cones, no rock, snow or detail; want ridges, gullies, snow, forests or scree, bluish haze with distance, several layers; 2) too close and too small, like toys; should feel huge: high crag, deep valley, far ranges; 3) flat gradient sky with a blurry blob sun; want a dramatic golden-hour sky with clouds lit from below; 4) flat grey lighting; want a warm low key light, long shadows, cool sky fill, rim light, movie-poster drama; 5) no atmosphere; add depth haze and valley mist.
 
+Before → after: ![before](shots/10-tail-after-wide.jpg) ![after wide](shots/11-world-after-wide.jpg) ![after side](shots/11-world-after-side.jpg)
+
+The single biggest visual jump of the whole project. The cliff now stands on a spur 330 m above a valley, with layered ranges out to 9 km, snow, forest, aerial perspective, a golden-hour sky with two lit cloud layers, valley mist, and a warm low key light with cool fill. It openly reported a deliberate cheat: the key light is offset 50° from the visible sun so the dragon's face gets lit. Now the cliff top looks wrong: flat orange plastic slab, toy grass cards, blob rocks.
+
+Takeaway: "it looks like a cheap game from 2005" plus a list of what real places look like gets ambitious, cinematic results. The model knows what golden hour, aerial perspective and rim light mean; you just have to name them.
+

@@ -2,9 +2,8 @@
 import { V3 } from '../lib/math.js';
 import { actionPhase } from './actions.js';
 import { poseDragon } from './dragonPose.js';
-import { updateClouds } from '../environment/clouds.js';
 
-export function startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, clouds, actions, status, onFirstFrame }) {
+export function startLoop({ clock, cameraRig, camera, composer, lights, dragon, breath, sky, actions, status, onFirstFrame }) {
   let elapsed=0,firstFrame=true;
   const _lv=V3(0,0,0);
   function animate() {
@@ -18,7 +17,7 @@ export function startLoop({ clock, cameraRig, camera, composer, lights, dragon, 
     breath.updateFireLight(t,phase.fireActive,phase.roaring);
     dragon.membraneUniforms.uLight1.value.copy(_lv.copy(lights.sun.position).normalize().transformDirection(camera.matrixWorldInverse));
     dragon.membraneUniforms.uLight2.value.copy(_lv.copy(lights.rim.position).normalize().transformDirection(camera.matrixWorldInverse));
-    updateClouds(clouds,dt);
+    sky.update(dt);
     status.update(dt,phase.fireActive);
     composer.render();
     if(firstFrame){firstFrame=false;onFirstFrame();}

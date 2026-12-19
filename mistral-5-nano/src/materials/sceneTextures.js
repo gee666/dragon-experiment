@@ -1,4 +1,4 @@
-// Shared procedural textures: rock (cliff, mountains), soft glow (sun, fire) and smoke (clouds, breath).
+// Shared procedural textures: rock (cliff), soft glow (fire) and smoke (breath).
 import { random } from '../lib/random.js';
 import { canvasTexture } from './canvasTexture.js';
 

@@ -5,9 +5,10 @@ export const homeCamera = new THREE.Vector3(7.6, 4.3, 10.2);
 export const homeTarget = new THREE.Vector3(.6, 2.7, -.4);
 const MIN_ORBIT_RADIUS = .3;   // close-ups of eyes, teeth and claws; cameraRig keeps the camera out of surfaces
 const MAX_ORBIT_RADIUS = 29;
+const FAR_PLANE = 12000;      // the sky dome and the most distant mountains lie within this
 
 export function createCamera() {
-  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 180);
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, FAR_PLANE);
   camera.position.copy(homeCamera);
   return camera;
 }
