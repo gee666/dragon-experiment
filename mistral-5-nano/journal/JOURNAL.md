@@ -24,3 +24,7 @@ Takeaway: the lazy prompt works surprisingly well on a fresh, low-detail target.
 
 The file is now 968 lines / 66 KB and will keep growing. A small model editing one huge file will start breaking things, so I paused the art work for one restructuring job.
 
+One subagent split the file into a Vite project (`src/` with core, materials, environment, dragon parts, effects, animation, ui, lib). `npm run build` inlines everything into the single `index.html`. It verified pixel-identical output in four animation states, and caught and fixed a CSS minifier bug on its own. Then I added `AGENTS.md` with the code quality bar and definition of done.
+
+Side note from the user: the lazy prompt made the model change the design on its own (biped to quadruped, new face). It takes direction, but it also makes its own artistic calls when the prompt leaves room.
+
