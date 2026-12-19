@@ -30,7 +30,7 @@ const CAPILLARIES = { scale: 55, width: [.9, .98], thickness: .3 };
 // Transmission: optical depth of thin and of fully thick skin, absorption per colour (red passes most, so the light
 // coming through stays deep red), the glow when the sun is right behind (a narrow lobe) with a short halo around it,
 // and sky light.
-const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 4.4, 8.0', forward: 1.6, forwardPower: 220, halo: .25, haloPower: 40, sky: .01 };
+const TRANSLUCENCY = { thin: .7, thick: 3.2, absorb: '1.0, 3.2, 6.5', forward: 1.6, forwardPower: 220, halo: .25, haloPower: 40, glow: .45, glowPower: 3, sky: .01 };
 const BASE_LUMA = .033;                                     // mean linear brightness of the painted skin
 const MOTTLE_THROUGH = .5;                                  // how much of its mottling shows in the light coming through
 const SKY_SUN = { color: 0xffc890, intensity: 1.4 };
@@ -62,7 +62,8 @@ vec3 membranePerturb(vec3 sx, vec3 sy, vec3 n, vec2 dh, float face) {
 void membraneTransmit(vec3 L, vec3 lightColor, vec3 V, vec3 N, vec3 transmittance, inout ReflectedLight light) {
   float back = saturate(-dot(N, L));
   float behind = saturate(dot(-V, L));
-  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)}))
+  float forward = (${f(TRANSLUCENCY.forward)} * pow(behind, ${f(TRANSLUCENCY.forwardPower)}) + ${f(TRANSLUCENCY.halo)} * pow(behind, ${f(TRANSLUCENCY.haloPower)})
+    + ${f(TRANSLUCENCY.glow)} * pow(behind, ${f(TRANSLUCENCY.glowPower)}))
     * smoothstep(0., .15, back);
   light.directDiffuse += lightColor * transmittance * forward;
 }

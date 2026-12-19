@@ -214,3 +214,7 @@ User feedback after lookdev, from behind into the sun: ![before](shots/16-user-b
 
 Takeaway: tuning against one target view over-fits. Every lighting prompt should name the views that must not change.
 
+Backlit fix (Kabir, after a crash and resume): ![backlit](shots/16-backlit-fixed.jpg) ![front](shots/16-front-after-backlit-fix.jpg)
+
+Root cause: every directional light, including the cheated key light and the sky fill, was transmitting through the membranes. Now only the real sun does, with a tight falloff around the disc. From behind, the far wing is dark leather and the sun-side wing a modest deep red. The front view is unchanged. One file changed.
+
