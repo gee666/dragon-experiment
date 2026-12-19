@@ -50,3 +50,15 @@ The model's own honest assessment matched mine: "not fully photorealistic AAA ye
 
 Takeaway: the lazy prompt alone did nothing for the dragon. The **specific, bug-style steers** (sky turns wrong, animation freezes, sky pixelates) were all fixed correctly on the first try.
 
+## Iteration 2 — Medium-specific prompt + screenshots (worker: Agnieszka, resumed)
+
+Prompt style: **part-by-part client complaints, with screenshot paths, no technical how-to.** Four numbered points:
+1. Fire starts in mid-air in front of the face; the jaw barely opens. It should pour out of the throat.
+2. Wings read as stiff cards or a broom from the side and back. Need real structure; the flap should push air.
+3. The body reads as enamel or plastic, the flowers look like stickers, and the legs look like pipes.
+4. Must hold up close-up like a top-tier game cinematic.
+
+Plus: free artistic choice, verify from six angles during flap and fire, art-director self-critique, save proof shots as `02-model-*.jpg`.
+
+Mid-task steer (user feedback): the sky is perfect, leave it. The sea is too bright and contrasty with too much glare, and the dragon gets lost against it. It should still look real on its own but sit back as a background.
+
