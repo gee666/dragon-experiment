@@ -17,11 +17,13 @@
   p.sub { margin: 12px 0 48px; opacity: .7; font-style: italic; text-align: center; max-width: 560px; line-height: 1.5; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px; width: 100%; max-width: 1040px; }
   a.card {
-    display: block; padding: 28px 24px; border-radius: 16px; text-decoration: none; color: inherit;
+    display: block; overflow: hidden; border-radius: 16px; text-decoration: none; color: inherit;
     background: rgba(255,255,255,.04); border: 1px solid rgba(243,230,204,.18);
     transition: transform .2s, border-color .2s, box-shadow .2s, background .2s;
   }
   a.card:hover { transform: translateY(-4px); border-color: rgba(255,170,100,.7); background: rgba(255,120,50,.08); box-shadow: 0 10px 40px rgba(255,110,40,.18); }
+  .preview { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #0c0a10; border-bottom: 1px solid rgba(243,230,204,.12); }
+  .body { padding: 20px 24px 24px; }
   .model { font-family: ui-monospace, Consolas, monospace; font-size: 20px; color: #ffb27a; }
   .scene { margin-top: 10px; opacity: .75; font-size: 15px; }
   .go { margin-top: 22px; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; opacity: .6; }
@@ -34,34 +36,60 @@
   <p class="sub">Four models were each asked to build a dragon in three.js. Pick one to see what it made.</p>
   <div class="grid">
     <a class="card" href="fable5-2/">
-      <div class="model">fable5-2</div>
-      <div class="scene">Dragon on the cliff</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="fable5-2/preview.gif" alt="Animated preview of the fable5-2 dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">fable5-2</div>
+        <div class="scene">Dragon on the cliff</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
     <a class="card" href="gpt6-3-astra/">
-      <div class="model">gpt6-3-astra</div>
-      <div class="scene">Astra · Over the Turquoise Sea</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="gpt6-3-astra/preview.gif" alt="Animated preview of the gpt6-3-astra dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">gpt6-3-astra</div>
+        <div class="scene">Astra · Over the Turquoise Sea</div>
+        <div class="go">Open &rarr;</div>
+      </div>
+    </a>
+    <a class="card" href="gpt6-3-astra-improvements/">
+      <img class="preview" src="gpt6-3-astra-improvements/preview.gif" alt="Animated preview of the gpt6-3-astra-improvements dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">gpt6-3-astra</div>
+        <div class="scene">Astra · Coordinated refinement</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
     <a class="card" href="qwen4-35b-a3b-first/">
-      <div class="model">qwen4-35b-a3b</div>
-      <div class="scene">First attempt</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="qwen4-35b-a3b-first/preview.gif" alt="Animated preview of the qwen4-35b-a3b-first dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">qwen4-35b-a3b</div>
+        <div class="scene">First attempt</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
     <a class="card" href="qwen4-35b-a3b/">
-      <div class="model">qwen4-35b-a3b</div>
-      <div class="scene">After 24 hours of improvements</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="qwen4-35b-a3b/preview.gif" alt="Animated preview of the qwen4-35b-a3b dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">qwen4-35b-a3b</div>
+        <div class="scene">After 24 hours of improvements</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
     <a class="card" href="mistral-5-nano-first/">
-      <div class="model">mistral-5-nano</div>
-      <div class="scene">Emberwing · First attempt</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="mistral-5-nano-first/preview.gif" alt="Animated preview of the mistral-5-nano-first dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">mistral-5-nano</div>
+        <div class="scene">Emberwing · First attempt</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
     <a class="card" href="mistral-5-nano/">
-      <div class="model">mistral-5-nano</div>
-      <div class="scene">Emberwing · Coordinated refinement</div>
-      <div class="go">Open &rarr;</div>
+      <img class="preview" src="mistral-5-nano/preview.gif" alt="Animated preview of the mistral-5-nano dragon" loading="lazy" width="400" height="225">
+      <div class="body">
+        <div class="model">mistral-5-nano</div>
+        <div class="scene">Emberwing · Coordinated refinement</div>
+        <div class="go">Open &rarr;</div>
+      </div>
     </a>
   </div>
   <footer>Each scene runs live in your browser with WebGL.</footer>

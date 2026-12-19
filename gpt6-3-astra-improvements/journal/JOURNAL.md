@@ -111,3 +111,11 @@ User verdict: *"it was art style beautiful stylistic dragon and it became someth
 Lesson for the coordinator: **"make it realistic / AAA" pushed the model to throw away its own artistic identity** (the ornamental golden flower dragon) and swap in a generic western dragon. The model's first artistic choice was the valuable part. "AAA quality" should have meant *better craftsmanship of the same art*, not photorealism. The breakthrough in iteration 2 was a breakthrough in the wrong direction.
 
 Action: `index.html` reverted to iteration 1 (`dbd776a`): the original stylised dragon, with the live sky, world-space rotation and the drag fix kept. Iterations 2–3 stay in git history.
+
+## Final summary
+
+- **Iterations:** 3 completed (bugs and live sky → dragon rebuild → anatomy refinement), 1 stopped. The final page uses the iteration 1 dragon, because the user preferred the model's original art style.
+- **Best prompting style:** concrete bug reports paired with acceptance checks ("zoom all the way in", "orbit, look from behind") and a demand for proof screenshots. Every bug reported this way was fixed on the first try. Numbered, part-specific complaints with screenshot paths also gave large, faithful changes, but the model fixes only what it's told and does not find new flaws by itself.
+- **Lazy prompts** ("make it realistic, AAA") barely touched the dragon. When pushed, the model swapped its own style for a generic one. It critiques itself accurately but stops without acting on the critique.
+- **Screenshots vs text:** not separated cleanly. All completed rounds used both; the text-only round was stopped.
+- **Lesson:** ask for better craft *within* the model's chosen art, not "realism".
