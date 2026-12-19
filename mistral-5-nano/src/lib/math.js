@@ -17,6 +17,12 @@ export function vnoise(x,y,z){
 export const fbm=(x,y,z)=>vnoise(x,y,z)*.55+vnoise(x*2.1+5.2,y*2.1,z*2.1)*.28+vnoise(x*4.3,y*4.3+1.7,z*4.3)*.17;
 export const gauss=(x,c,w)=>{const q=(x-c)/w;return Math.exp(-q*q);};
 export const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+export const smoothstep=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+// Point at s (0..1) on the 2D cubic Bezier p0..p3 (each [x, y]).
+export function bezier2(p0,p1,p2,p3,s){
+  const r=1-s,a=r*r*r,b=3*r*r*s,c=3*r*s*s,d=s*s*s;
+  return [a*p0[0]+b*p1[0]+c*p2[0]+d*p3[0],a*p0[1]+b*p1[1]+c*p2[1]+d*p3[1]];
+}
 
 // Catmull-Rom through evenly spaced values; t runs 0..vals.length-1.
 export function spline1(vals,t){

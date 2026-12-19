@@ -50,3 +50,14 @@ Round 1 overbuilt it: collision BVH, a head-following camera, and per-frame coll
 
 Takeaways: the model tends to over-engineer when a requirement is open-ended ("orbit nicely without going inside"). Screenshots of the broken state plus an exact repro procedure got it to the root cause. It doesn't invent success: it says when it can't reproduce something.
 
+## 05 Head, second pass (specific, numbered visual complaints + reference shot)
+
+> Look at this close-up first: 04-head-closeup-before.jpg. What bothers me, as someone who just looks at it:
+> 1. The teeth look like a white plastic comb: all the same size, evenly spaced, glued along a black stripe. Real predator teeth are uneven, some are hidden by the lips, a couple of big fangs stick out, and they're not bright white.
+> 2. The black stripe along the jaw line looks like a gap or a hole, not like lips or a mouth line.
+> 3. The whole head has one tiny uniform scale pattern, like a knitted sock. Real reptile heads have bigger armored plates on top of the snout and over the brows, small scales on the cheeks and lips, and the pattern follows the shape of the face.
+> 4. The nostril is just a black dot. It should look like a real flared nostril.
+> 5. The eye is small and dull. I want an intense, glossy, deep eye that looks alive and catches the light, set under a heavy brow.
+> 6. The snout is a smooth sausage with a blunt round end. It should feel bony and sculpted.
+> Also, the spikes behind the jaw look like loose toothpicks stuck into the head.
+

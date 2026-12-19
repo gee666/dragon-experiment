@@ -25,9 +25,10 @@ export function frames(pts,upHint){
 }
 // Sweeps a cross-section along a path; shape(i,t,a) returns [side, up] offsets, a=0 on the "up" side.
 // uScale sets how many texture repeats along the path fit one perimeter length (keep it equal to vrep for square texels).
+// uv(t,a) -> [u,v] replaces that mapping with a custom one (e.g. a texture painted for this one surface).
 // Faces for which mouth(t,a) is true get mouthMaterial (second material group).
 // The returned mesh has userData.build(points) to re-sweep it along a new path (used for animation).
-export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2}){
+export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,material,mouth=null,mouthMaterial=null,tint=null,vrep=1,uScale=2,uv:uvMap=null}){
   const rings=pts.length,stride=radial+1,count=rings*stride;
   const pos=new Float32Array(count*3),uv=new Float32Array(count*2),col=new Float32Array(count*3).fill(1);
   const skinIdx=[],mouthIdx=[];
@@ -55,7 +56,8 @@ export function sweep(parent,{pts,up=new THREE.Vector3(0,1,0),radial=32,shape,ma
       if(first){
         if(i)along+=uScale*points[i].distanceTo(points[i-1])/Math.max(perim,.02);
         for(let j=0;j<=radial;j++){
-          const k=i*stride+j;uv[k*2]=along;uv[k*2+1]=j/radial*vrep;
+          const k=i*stride+j;
+          if(uvMap){const m=uvMap(t,j/radial*TAU);uv[k*2]=m[0];uv[k*2+1]=m[1];}else{uv[k*2]=along;uv[k*2+1]=j/radial*vrep;}
           if(tint){const c=tint(t,j/radial*TAU,i);col[k*3]=c[0];col[k*3+1]=c[1];col[k*3+2]=c[2];}
         }
       }
