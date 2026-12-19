@@ -1,0 +1,52 @@
+# Coordination journal: gpt-6.3-astra dragon improvements
+
+Coordinator acts as a non-technical client: prompts, waits, looks at screenshots. All screenshots in `journal/shots/`.
+
+## Iteration 0 — Baseline
+
+Original output (`index.html`, one 738 KB self-contained file). A stylised gold "flower" dragon hovering over a turquoise sea under a stormy sky.
+
+- `shots/00-baseline-wide.jpg`: default view
+- `shots/00-baseline-close.jpg`: close view
+- `shots/00-baseline-fire.jpg`: fire breath (a small puff; the mouth stays shut)
+
+Client's first impressions:
+- Looks like a decorated toy or a game icon, not a creature. The surface reads as enamel or painted plastic.
+- Flower ornaments are pasted everywhere: body, wings, tail.
+- The wings are stacks of petal or leaf cards, not membranes or feathers that could carry the animal.
+- Fire breath is a tiny puff and the jaw doesn't open.
+- The legs are thin and dangle; the dragon floats above the water without any believable flight pose.
+- Sky and sea are pleasant but painterly.
+
+## Iteration 1 — Lazy prompt (worker: Haifa)
+
+Prompt (style: **lazy, one line**):
+> Make it much more realistic. I want AAA quality.
+> (plus housekeeping: check in browser, don't commit, use tmp/, report model)
+
+Note: the first two launches (Haifa, Arok) crashed on start because `.pi/pi-subagent.json` had the provider misspelled as `opnai`. Fixed to `openai`; the third launch (Agnieszka) started.
+
+Mid-task steer (user-reported bug): when orbiting, the sea rotates but the sky stays fixed like a backdrop poster. Asked the model to make the sky, clouds, lightning and sun turn with the world and keep the sun's glint on the water aligned with the sun.
+
+Second steer (user-reported bug): dragging the camera stops all animation permanently. Asked that the animation never stop during camera moves; only the pause button should freeze it.
+
+Third steer (user-reported, hard requirement): the sky is a baked image that pixelates as soon as you zoom in. Required that the sky, clouds, sun, lightning and sea all be generated live with no pre-made background image, crisp at any zoom and angle, and asked for proof screenshots.
+
+User's read on the model: **"really strong but lazy."** Working hypothesis for the prompting standard: the model can do the work, but it takes the cheapest route (baked images, freezing the animation) unless the prompt (a) states hard constraints that forbid the shortcut, (b) gives explicit acceptance checks (zoom in, orbit, look from behind), (c) demands proof screenshots, and (d) asks for an honest self-critique of what is still weak. Sent a fourth steer to that effect.
+
+### Result of iteration 1
+
+Shots: `01-wide.jpg`, `01-close.jpg`, `01-orbit-side.jpg`, `01-zoom-sky.jpg`, `01-fire.jpg`
+
+Verified in browser by the client:
+- The sky is now generated live and stays sharp when zoomed. Islands, sea spray and real sun reflections were added. **Big win for the environment.** (bug fixed)
+- The sky turns with the world when orbiting. (bug fixed)
+- The animation keeps running during and after a drag. (bug fixed)
+- The dragon itself barely changed: still the same ornamental flower-and-enamel toy. A mane and whiskers were added, and the jaw now opens a little.
+- **Fire starts far in front of the mouth** and floats in mid-air, disconnected from the head.
+- Seen from the side, the wings are a fan of stiff cards; from behind they look like a broom.
+
+The model's own honest assessment matched mine: "not fully photorealistic AAA yet; ornamental aesthetic retained; wing deformation mechanical". **The self-critique was accurate, but the model stopped anyway.** It knew the problems and did not fix them.
+
+Takeaway: the lazy prompt alone did nothing for the dragon. The **specific, bug-style steers** (sky turns wrong, animation freezes, sky pixelates) were all fixed correctly on the first try.
+
