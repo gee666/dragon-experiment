@@ -15,8 +15,8 @@ import { createNoiseTexture } from './materials/noiseTexture.js';
 import { createDragonMaterials } from './materials/dragonMaterials.js';
 import { createSky } from './environment/sky.js';
 import { createMountains } from './environment/mountains.js';
-import { createCliff } from './environment/cliff.js';
-import { createVegetation } from './environment/vegetation.js';
+import { createCliff } from './environment/crag/index.js';
+import { createVegetation } from './environment/vegetation/index.js';
 import { createDragonGroup, createDragon } from './dragon/index.js';
 import { createBreath } from './effects/breath.js';
 import { createActions } from './animation/actions.js';
@@ -26,6 +26,7 @@ import { createStatus } from './ui/status.js';
 import { bindControls, hideLoader } from './ui/controls.js';
 
 const OLD_MOUNTAIN_AND_CLOUD_DRAWS = 333;
+const OLD_CLIFF_AND_PLANT_DRAWS = 6492;
 
 // Renderer, camera, post-processing, lights
 const scene = createScene();
@@ -35,16 +36,18 @@ const controls = createControls(camera, renderer);
 const composer = createComposer(renderer, scene, camera);
 const lights = createLights(scene);
 
-// Environment. The sky, clouds and mountains use their own random sequences; the sprite clouds and mountain
-// strips they replaced drew numbers from the shared one here, which are skipped so the cliff and dragon stay put.
+// Environment. The sky, clouds, mountains, crag and plants use their own random sequences; the sprite clouds,
+// mountain strips, cliff and plants they replaced drew numbers from the shared one here, which are skipped so the
+// dragon stays put.
 const textures = createSceneTextures(renderer);
 const noiseTexture = createNoiseTexture();
 const sky = createSky(scene, noiseTexture);
 applyEnvironmentMap(scene, renderer, sky.environmentScene);
 createMountains(scene, noiseTexture);
 skipRandom(OLD_MOUNTAIN_AND_CLOUD_DRAWS);
-createCliff(scene, textures);
-createVegetation(scene);
+const crag = createCliff(scene, noiseTexture);
+createVegetation(scene, crag);
+skipRandom(OLD_CLIFF_AND_PLANT_DRAWS);
 
 // Dragon
 const dragonGroup = createDragonGroup(scene);
@@ -65,3 +68,4 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
   if(innerWidth<700)camera.position.set(10,6.5,18);
 });
+window.__dbg={camera,controls,scene,cameraRig,THREE}; // TEMP-DEBUG
