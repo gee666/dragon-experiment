@@ -130,3 +130,7 @@ The tail is now about 11 units long (it was a stub), drapes over a boulder fitte
 
 **State after one full round of parts:** the dragon itself is now decent. The environment (low-poly grey mountains, blob rocks, toy grass cards, flat cliff) is now the main thing keeping the image from looking real.
 
+## 11 Mountains, sky, light, atmosphere (same style)
+
+> The dragon now looks fairly real, but the world around it looks like a cheap video game from 2005. 1) mountains are grey plastic low-poly cones, no rock, snow or detail; want ridges, gullies, snow, forests or scree, bluish haze with distance, several layers; 2) too close and too small, like toys; should feel huge: high crag, deep valley, far ranges; 3) flat gradient sky with a blurry blob sun; want a dramatic golden-hour sky with clouds lit from below; 4) flat grey lighting; want a warm low key light, long shadows, cool sky fill, rim light, movie-poster drama; 5) no atmosphere; add depth haze and valley mist.
+
