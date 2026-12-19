@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 
+// Where the sun glows in the sky (the wing membranes glow when it is behind them).
+export const SUN_GLOW_POSITION = [-22, 13, -42];
+
 // Gradient sky dome and the soft glow of the low sun.
 export function createSky(scene, { glowTexture }) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(110,48,24), new THREE.ShaderMaterial({
@@ -10,6 +13,6 @@ export function createSky(scene, { glowTexture }) {
   }));
   scene.add(sky);
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTexture, color:0xffd39b, transparent:true, opacity:.52, blending:THREE.AdditiveBlending, depthWrite:false }));
-  sunGlow.position.set(-22,13,-42); sunGlow.scale.set(18,18,1); scene.add(sunGlow);
+  sunGlow.position.set(...SUN_GLOW_POSITION); sunGlow.scale.set(18,18,1); scene.add(sunGlow);
   return { sky, sunGlow };
 }

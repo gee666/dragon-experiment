@@ -27,8 +27,9 @@ const CLAW_ROOT_LENGTH = .2, CLAW_TIP_LENGTH = .25;
 const PAD_SHADE = { amount: .25, spread: .6 };          // the underside of a toe is darker
 
 // Hooked claw from `base`, leaving along `dir` (horizontal) tipped up by CLAW.rise, curling down until it bites
-// into the rock (or has turned CLAW.maxTurn). thickness: height at the root.
-function createClaw(parent, { base, dir, length, thickness }, material, groundAt) {
+// into the rock (or has turned CLAW.maxTurn). thickness: height at the root. Without groundAt the claw hangs free
+// and simply curls (the wing's thumb claw).
+export function createClaw(parent, { base, dir, length, thickness }, material, groundAt) {
   const R = length * CLAW.bend, step = length / CLAW.steps, pts = [base.clone()], p = base.clone();
   let turn = 0;
   while (turn < CLAW.maxTurn) {

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createBody, bodyCtrl, NC, RINGS, RADIAL, ringRestT } from './body.js';
 import { createSpines } from './spines.js';
 import { createLegs } from './legs/index.js';
-import { createWings } from './wings.js';
+import { createWings } from './wings/index.js';
 import { createHead, createHeadDetails } from './head/index.js';
 import { createBodySkin } from '../materials/bodySkin.js';
 
@@ -16,7 +16,7 @@ export function createDragon(dragon, M) {
   const bodyParts=createBody(dragon);
   const { updateSpikes }=createSpines(dragon, M, bodyParts);
   const legStubs=createLegs(dragon, bodyParts);
-  const { wingParts, updateWingMembranes }=createWings(dragon, M);
+  const { wingParts, updateWingMembranes }=createWings(dragon);
   // Weld the body around the limb roots, then paint its skin for the finished surface.
   for(const stub of [...legStubs,...wingParts.map(w=>w.shoulder)])bodyParts.addJoint(stub);
   bodyParts.body.userData.build(bodyParts.bodyPath(0));

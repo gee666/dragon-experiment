@@ -1,4 +1,4 @@
-// Dragon materials (limb skin, mouth, horn, claws, teeth, eyes, wing membrane) and their textures.
+// Dragon materials (limb skin, mouth, horn, teeth, eyes, head frill membrane) and their textures.
 import * as THREE from 'three';
 import { random, skipRandom } from '../lib/random.js';
 import { TAU } from '../lib/math.js';
@@ -19,7 +19,6 @@ export function createDragonMaterials(renderer, environment) {
   const throatMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.BackSide});
   const mouthLiningMat=new THREE.MeshPhysicalMaterial({color:0x4a1715,roughness:.42,clearcoat:.4,side:THREE.BackSide});
   const hornMat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.5,metalness:0,clearcoat:.2,clearcoatRoughness:.45});
-  const clawMat=new THREE.MeshPhysicalMaterial({color:0x17130f,roughness:.25,clearcoat:.8,clearcoatRoughness:.2});
   const toothMat=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.3});
 
   const eyeMat=createEyeMaterial(renderer,environment);
@@ -49,5 +48,5 @@ export function createDragonMaterials(renderer, environment) {
         #include <opaque_fragment>`);
   };
 
-  return { limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, clawMat, toothMat, eyeMat, membraneMat, membraneUniforms };
+  return { limbSkin, mouthMat, tongueMat, throatMat, mouthLiningMat, hornMat, toothMat, eyeMat, membraneMat, membraneUniforms };
 }

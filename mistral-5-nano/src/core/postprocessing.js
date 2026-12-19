@@ -12,6 +12,8 @@ export function createComposer(renderer, scene, camera) {
   ssao.kernelRadius = 12;
   ssao.minDistance = .002;
   ssao.maxDistance = .12;
+  // Thin double-sided skin (wing membranes) must be in the depth it measures from, seen from either side.
+  ssao.normalMaterial.side = THREE.DoubleSide;
   composer.addPass(ssao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.55, 0.88);
   composer.addPass(bloom);

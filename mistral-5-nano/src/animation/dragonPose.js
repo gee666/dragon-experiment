@@ -23,5 +23,5 @@ export function poseDragon(d, t, { fireActive, roaring, roarT, flapA, env, lunge
   d.jaw.rotation.x=lerp(d.jaw.rotation.x,jawOpen,.2);d.updateHead();
   const bp=t%5.3,blink=bp<.22?Math.sin(bp/.22*Math.PI):0;
   d.blinkEyes(blink);
-  d.updateWingMembranes();
+  d.updateWingMembranes(t);
 }
