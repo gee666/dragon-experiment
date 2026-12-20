@@ -51,7 +51,10 @@ const deckCrew=`
    float yaw=actor==0?-.37:actor==1?.61:-.19;
    yaw+=look*(actor==0?.86:-.58);
    if(lookout){yaw=-1.22+.25*shield;lean=.11+.57*crouch-.17*recoil;}
-   if(dive){yaw=mix(yaw,2.32,smoothstep(-.77,-.22,hit));lean+=.3*crouch+.39*jump;}
+   if(dive){
+    yaw=mix(yaw,-2.35,smoothstep(-.83,-.23,hit));
+    lean=.86*crouch+.45*jump;
+   }
    if(vessel==4.)lean+=actor==0?.43*recoil:actor==2?.21*recoil:.0;
    bool legs=rig.x==6.||rig.x==8.;
    float kick=inAir*(.48+.48*sin(hit*8.+sg+role));
@@ -59,7 +62,8 @@ const deckCrew=`
     vec3 joint=vec3(.108*sg,.03,0.);
     vec3 knee=vec3(.13*sg,-.33,0.);
     vec3 offset=vec3(-.045*sg,0.,0.);
-    float bend=.91*crouch+.33*max(.0,sg*stride)+kick*(dive?1.26:1.14)+inAir*.21;
+    float bend=.91*crouch+.33*max(.0,sg*stride)+kick*(dive?.63:1.14)+inAir*(dive?.09:.21);
+    if(dive)bend+=.93*smoothstep(-.05,.123,hit)*(1.-smoothstep(.14,.44,hit));
     if(rig.x==8.)v.yz=spin(2.*side*bend)*(v.yz-knee.yz)+knee.yz;
     v.yz=spin(-side*(bend+.23*inAir))*(v.yz-joint.yz)+joint.yz;
     v.xy=spin(.39*sg*stride+.46*sg*kick)*(v.xy-joint.xy)+joint.xy;
@@ -71,7 +75,13 @@ const deckCrew=`
      float lift=.2*fear+.84*brace+.23*volley+.19*sg*sin(5.*clock+role)*fear;
      float bend=.37+.82*brace+.31*abs(stride)+.4*recoil;
      float outward=.11+(.48+.29*sg)*fear-.29*brace;
-     if(dive){lift=mix(-.83*crouch,2.65,jump);outward*=1.-jump;bend*=1.-jump;}
+     if(dive){
+      lift=mix(-.83*crouch,2.46+sg*.27,jump);
+      float reachBack=smoothstep(.03,.27,hit)*(1.-smoothstep(.55,.93,hit));
+      lift-=reachBack*(sg>0.?1.91:.09);
+      outward=mix(outward,.53+.32*sg,jump)+reachBack*(sg>0.?1.31:.24);
+      bend*=1.-.69*jump;
+     }
      if(vessel==0.&&actor==2){
       float grab=smoothstep(-.28,.03,capAge)*(1.-smoothstep(.07,.58,capAge));
       if(sg>0.){lift+=.67*grab;outward+=1.31*grab;bend+=.68*grab;}
@@ -128,12 +138,24 @@ const overboard=`
    vec3 limb=p-hip*(vessel==10.?vec3(1.34,1.16,1.26):vec3(1.));
    float swim=smoothstep(duration+.14,duration+.88,hit);
    float direction=actor==1?-1.:1.;
-   float rotation=jump?1.05*smoothstep(.05,.69,h)+.65*h*h:(-1.61-.52*role)*h;
+   // Carry the gunwale's angle through toe-off. The shoulders
+   // rotate toward the landing while the legs trail behind.
+   if(jump){
+    float planted=1.-smoothstep(0.,.22,h);
+    limb.yz=spin(planted*rudder.x)*limb.yz;
+    limb.xy=spin(planted*rudder.w)*limb.xy;
+    limb.xz=spin(-planted*rudder.y)*limb.xz;
+   }
+   float rotation=jump?.65*smoothstep(.02,.71,h)+.39*h*h:(-1.61-.52*role)*h;
    limb.yz=spin(direction*rotation*(1.-swim))*limb.yz;
    if(!jump)limb.xy=spin((role-1.43)*h*3.2*(1.-swim))*limb.xy;
    vec3 point=mix(launch[actor].xyz,landing[actor],h);
-   point.y+=(jump?7.4:4.905)*duration*duration*h*(1.-h);
-   if(jump)limb.xy=spin(1.04*smoothstep(.0,.62,h)*(1.-swim))*limb.xy;
+   point.y+=4.905*duration*duration*h*(1.-h);
+   if(jump){
+    limb.xy=spin(.83*smoothstep(.0,.7,h)*(1.-swim))*limb.xy;
+    limb.xz=spin(-.88*smoothstep(.12,.82,h)*(1.-swim))*limb.xz;
+    point.y+=.26*smoothstep(.93,1.,h);
+   }
    point.y+=swim*(.45+.14*sin(4.*clock+role));
    at=point+limb;
    ${helpingHand}

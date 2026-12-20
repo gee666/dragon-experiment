@@ -24,7 +24,7 @@ function closeTo(list,t){
 // Alternating foot plants use one stride clock in the forces, rig and spray.
 // angle 0 = forward extension, pi/2 = deepest point, pi = kick spent.
 function surfaceStride(u,height){
- return envelope(-.4,3.9,u,.41)*smooth(4.74,2.39,height);
+ return envelope(-.4,3.9,u,.41)*smooth(4.86,2.86,height-1.21*envelope(1.62,2.95,u,.55));
 }
 function runStride(u,v){
  return u*(7.35+.11*min(14,v))+.12;
@@ -42,7 +42,7 @@ function launchRun(q,u,submerged,water,press,spread,short){
  const drag=.034+.118*submerged*hull+.029*support;
  const shove=(3.8+press*11+2.14*power)*spread;
  const plow=water*(1-feathering(q))*min(.026*speed*speed,10.);
- const ax=shove+contact*11.2-drag*speed*speed-plow;
+ let ax=shove+contact*11.2-drag*speed*speed-plow;
  // The first drives are shallow thrust strokes. Only a fully extended wing
  // with enough relative airspeed can carry the entire weight.
  const plane=clamp(speed/11.6);
@@ -51,7 +51,20 @@ function launchRun(q,u,submerged,water,press,spread,short){
  const air=plane*plane*(2.11+5.2*release)*spread;
  const strokeLift=(.64+4.56*release)*power*spread;
  const effort=clamp(1.-.095*max(0,q.y-(short?3.6:6))-.067*max(0,q.vy-4),.16,1.);
- const lift=waterLift+(air+strokeLift)*effort;
+ let lift=waterLift+(air+strokeLift)*effort;
+ // On the chase the swimmer punches up from depth. On the long
+ // run the spread feet and dragging hips absorb forward momentum
+ // until the last committed reach converts speed into climb.
+ if(short){
+  lift+=12.4*envelope(-.52,.13,u,.19)+1.4*envelope(.78,1.94,u,.28);
+ }else{
+  const braking=surfaceStride(u,q.y)*smooth(1.68,2.17,u);
+  ax-=braking*.02*q.v*q.v;
+  lift-=braking*.2;
+  const finalDrive=envelope(2.55,3.61,u,.26)*power;
+  lift+=finalDrive*2.73-2.93*envelope(3.4,4.68,u,.32);
+  ax+=finalDrive*1.83;
+ }
  const ay=lift-gravity-(.32+.83*support)*q.vy-1.56*up*support;
  return {ax,ay,lift};
 }
@@ -302,6 +315,73 @@ function localDeck(i,t,x,y,z){
 }
 function bakeWorld(){
  simulateFlight();
+ solveBody();
  fleetState=fleet.map((_,i)=>hullRun(i));
 }
-
+// The centre of mass is not a rigid parent for the whole animal.
+// Compute the reaction of the sternum and of the pelvis to the back
+// stroke separately. Store every sample so seeking has no warm-up.
+function solveBody(){
+ const rig={rib:0,ribRate:0,hip:0,hipRate:0,brace:0,braceRate:0,compression:0,compressionRate:0};
+ const at=(i,delay)=>trajectory[clamp(i+Math.round(delay*Hz),0,trajectory.length-1)];
+ for(let i=0;i<trajectory.length;i++){
+  const t=i/Hz,q=trajectory[i];
+  const {paddle,pull,fold}=posture(q,t);
+  const u=t-closeTo(launches,t);
+  const hauling=envelope(-.41,3.83,u,.45);
+  const level=(1-fold)*(1-paddle);
+  // Force reaches the wrist before the breastbone. Compress at the
+  // beginning of a stroke, then let inertia carry the keel up past it.
+  const force=clamp((q.load-.64)*.61-.085*q.angleRate,0,1.36);
+  spring(rig,'brace',force*level,19,.77);
+  const arch=rig.brace;
+  const impulse=-(.93*q.angle+.21*arch+.21*max(0,-q.angleRate)*.2);
+  const mass=level*mix(1,.69,hauling);
+  spring(rig,'rib',impulse*mass,11.6,.73);
+  spring(rig,'hip',rig.rib,7.3,.86);
+  const extension=smooth(.4,1.28,u)*(1-smooth(2.74,3.76,u));
+  // Load changes abruptly as we leave the arc. Let the thorax
+  // unload over several frames rather than snapping on that sample.
+  spring(rig,'compression',clamp((q.load-1.26)/2.1),22,.86);
+  const highG=rig.compression*pull;
+  const recent=at(i,-.28),ahead=at(i,.31);
+  const pitchLead=clamp(ahead.tilt-q.tilt,-.4,.65);
+  const pitchLag=clamp(q.tilt-recent.tilt,-.4,.62);
+  // Hold the wings out against the descent. Load builds before
+  // the rib cage reaches its lowest point; release on the rebound.
+  const dip=highG*(.16+.22*arch)+pull*arch*(.25*q.tailWet-.18*at(i,-.16).tailWet);
+  const settling=hauling*envelope(1.28,3.22,u,.39)*smooth(.09,.94,q.angle);
+  q.breast=rig.rib*(1-.61*pull)-dip-.32*settling;
+  // The shoulder girdle leads the stroke. At high G the spars carry
+  // the load while the keel continues down between them.
+  q.scapula=level*(.29*q.angle+.073*q.angleRate-.12*arch)+.48*highG;
+  const hanging=extension*(.34+.084*clamp(q.vy,0,6));
+  const drag=clamp(q.tailDrag*.054);
+  q.hip=clamp(.74*rig.hip-.095*q.vy*level-hanging-.84*settling-.85*drag-1.44*pitchLag*pull,
+    q.breast-1.27,q.breast+.98);
+  // While the head rounds the turn the pelvis is still high on the
+  // descending path. The sternum bottoms first; the mass behind it
+  // keeps falling until the lumbar chain catches it.
+  const lagged=at(i,-.24);
+  const plunge=clamp((lagged.y-q.y)*.35,-.48,1.17);
+  q.hip=mix(q.hip,plunge-.48*highG-.72*drag-.53*pitchLag,pull);
+  // Level the gaze on the mean flight line rather than counteranimating
+  // the jaw. Ignore deliberate target changes, rolls and entry pitch.
+  const stable=(1-paddle)*(1-fold)*(1-pull)*(1-.71*hauling)*(1-smooth(.12,.7,abs(q.tilt-Math.round(q.tilt/TAU)*TAU)));
+  let spineY=0,angle=0;
+  for(let k=-6;k<=6;k++){
+   const n=at(i,k*.094);
+   spineY+=n.y/13;angle+=n.tilt/13;
+  }
+  q.gazePitch=stable*clamp(angle-q.tilt,-.18,.18)+.67*pull*pitchLead;
+  q.eyeLift=stable*clamp(spineY-q.y+2.08*(angle-q.tilt),-.73,.73)
+    +pull*(1.53*pitchLead+.22*highG);
+  q.eyeLift=clamp(q.eyeLift,q.breast-.76,q.breast+.87+.38*pull);
+  q.bow=arch;
+  // Propagate turn into the lumbar spine before it reaches the lash.
+  q.steer=paddle*clamp(at(i,.14).head-at(i,-.27).head,-.86,.86);
+  q.sweep=paddle*(.61*sin(q.scull-.48)+.22*q.steer);
+  q.lumbar=paddle*.86*sin(q.scull-1.94)-.79*q.steer;
+  q.lash=paddle*clamp(q.head-at(i,-.62).head,-1.12,1.12);
+ }
+}

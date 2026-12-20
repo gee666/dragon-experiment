@@ -70,7 +70,7 @@ const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{v
 U.unproject={value:new T.Matrix4()};
 U.recoil={value:new T.Vector4()};U.runner={value:new T.Vector3()};U.hatchFrame={value:new T.Matrix4()};U.cast={value:new T.Vector3()};U.runStep={value:new T.Vector2()};U.goldArc={value:new T.Vector3()};U.inertia={value:new T.Vector4()};U.pressure={value:null};U.patchOrigin={value:new T.Vector2()};
 U.releaseBeat={value:0};U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
-for(const name of ['load','hunt','aim','drive'])U[name]={value:new T.Vector4()};
+for(const name of ['load','hunt','aim','drive','trunk','swimBend','strain'])U[name]={value:new T.Vector4()};
 U.snap={value:0};U.action={value:new T.Vector4()};U.gaze={value:new T.Vector2()};
 U.wakeLine={value:fleet.map(()=>new T.Vector4())};
 U.impact={value:new T.Vector4()};U.boats={value:fleet.map(()=>new T.Vector4())};
@@ -354,25 +354,28 @@ const flight=`
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,float opening){
  p=(p-vec3(301.,400.,0.))*(1.+.2*head)+vec3(301.,400.,0.);
- float nod=head*(.048*sin(phase-.65)+.052*sin(t*1.33)+.105*opening-.34*gaze.y+.42*hunt.y+.15*hunt.x);
+ float nod=head*(trunk.w+.012*sin(phase-.65)+.025*sin(t*1.33)+.105*opening-.34*gaze.y+.42*hunt.y+.15*hunt.x);
  nod-=head*.61*smoothstep(78.16,78.59,t)*(1.-smoothstep(78.82,79.76,t));
- float twist=head*(-.12+.17*sin(.91*t)-.48*gaze.x);
+ float twist=head*(-.12+.17*sin(.91*t)-.48*gaze.x-.34*swimBend.z);
  float cruise=(1.-action.z)*(.55+.45*action.x);
- float bank=.038*sin(t*1.5)+.049*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
- float roll=.108*sin(t*.87)+.063*sin(phase);
+ float bank=.023*sin(t*1.5)+.016*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
+ float roll=.072*sin(t*.87)+.035*sin(phase);
  // Undo the body transforms to aim the open jaw itself, not a ray
  // pivoting independently behind the teeth. The jaw bisector is ~20°.
  if(head>0.&&aim.w>.5){
   vec3 goal=aim.xyz*vec3(1.,-1.,1.)+vec3(507.-22.*sin(.79*t),517.-altitude,0.);
   goal.yz=rot(-roll)*(goal.yz-vec2(550.,0.))+vec2(550.,0.);
   goal.xy=rot(-bank)*(goal.xy-vec2(481.,566.))+vec2(481.,566.);
-  goal-=vec3(301.-cruise*32.,409.+10.*sin(phase-1.)+cruise*44.,28.);
+  goal-=vec3(301.-cruise*32.,409.+cruise*44.-trunk.z,28.);
   float a=smoothstep(-.78,-.06,breath)*(1.-smoothstep(2.44,3.24,breath));
   nod=mix(nod,head*(.414-atan(goal.y,length(goal.xz))),a);
   twist=mix(twist,head*atan(-goal.z,-goal.x),a);
  }
  p.xy=rot(nod)*(p.xy-vec2(301.,409.))+vec2(301.,409.);
- p.y+=head*10.*sin(phase-1.);
+ // Counterstroke of the cervical chain. The jaw, eyes, quarry and
+ // flame origin all sample the same stabilized head frame.
+ p.y-=head*trunk.z;
+ p.x+=head*.47*clamp(trunk.z,-68.,70.)*(1.-opening);
  N.xy=rot(nod)*N.xy;
  p.xz=rot(twist)*(p.xz-vec2(306.,0.))+vec2(306.,0.);
  N.xz=rot(twist)*N.xz;
@@ -868,8 +871,10 @@ vec3 flap(vec3 p,float side){
  float root=.21+inertia.x*.87+side*.09*action.w;
  float outer=-.23+inertia.x*.96-.127*inertia.z+1.22*bend;
  // Under sustained positive G the chest drops between the two roots.
- root=mix(root,.024+.37*bend,effort.y);
- outer=mix(outer,1.38*bend-.32,effort.y);
+ // The humerus leads; the wrist yields against the load. On the
+ // pull-out the elbows flatten while the digits bend up under pressure.
+ root=mix(root-.21*strain.x,-.19+.27*bend,effort.y);
+ outer=mix(outer+.28*strain.x,1.13*bend+.21*strain.x,effort.y);
  root+=rowing.x*.48*cos(rowing.y-.24);
  outer+=rowing.x*1.16*cos(rowing.y-.93);
  // Draw the wrist clear before the first power stroke; feather
@@ -900,7 +905,8 @@ vec3 flap(vec3 p,float side){
  float pelvis=smoothstep(390.,546.,p.x)*(1.-smoothstep(549.,796.,p.x))*(1.-smoothstep(0.,222.,s));
  p.x+=28.+elbow*(21.*fold-6.*drive)-reach*(11.+28.*drive-41.*fold);
  p.x-=aft*(59.*fold+27.*sin(phase-1.07));
- p.y=502.+axis.x+pelvis*77.-17.*elbow-(129.+113.*effort.y)*inertia.y*reach;
+ p.y=502.+axis.x+pelvis*77.-17.*elbow-(99.+95.*effort.y)*inertia.y*reach;
+ p.y-=trunk.y*(.55+.45*wrist);
  float dist=54.+axis.y-27.*pelvis;
  dist+=121.*smoothstep(550.,766.,p.x)*(1.-smoothstep(0.,184.,s));
  // Sweep the spars aft in a dive. On the swim stroke the wrists scull.
@@ -963,9 +969,10 @@ void main(){
   float phase=clock*.85+.13*sign(limb);
   float stride=runStep.x+(limb<0.?3.141593:0.);
   float kick=runStep.y*(hind?1.:.15);
-  float drag=rowing.z*smoothstep(.28,1.17,impact.z);
+  float drag=max(rowing.z*smoothstep(.28,1.17,impact.z),runStep.y*.71);
   float stow=.89+.09*effort.w-.48*drag-.24*rowing.w*sign(limb);
-  stow=mix(stow,.12-1.21*cos(stride),kick);
+  stow=mix(stow,.04-.92*cos(stride-.27),kick);
+  stow-=.24*strain.y*float(hind);
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
   float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.83:1.39)+rowing.x*(hind?.32:.19)*cos(rowing.y-.77))*w;
   float lower=((hind?-.04:-.27)+.027*sin(phase-.82)-.035*gape())*leg*
@@ -975,7 +982,9 @@ void main(){
   float flex=leg*smoothstep(-19.,3.,position.y-palm.y)*
              ((hind?-.081:.11)+.03*cos(phase-1.77)+.045*gape());
   float recovery=max(0.,-sin(stride));
-  ankle+=kick*leg*recovery*.74*smoothstep(-2.,32.,position.y-heel.y);
+  // Fold the hock on the return. Keep the knee below the pelvis.
+  lower+=kick*leg*(.32*max(0.,sin(stride))-.19*recovery)*smoothstep(0.,79.,position.x-joint.x);
+  ankle+=kick*leg*recovery*1.11*smoothstep(-2.,32.,position.y-heel.y);
   flex+=kick*leg*(.36*sin(stride)-.18)*smoothstep(-19.,3.,position.y-palm.y);
   // Curl each set of distal joints around a local hinge, not the wrist.
   // Work in the same oblique frame as the pad, bones and claw sheaths.
@@ -1005,7 +1014,7 @@ void main(){
   p.xy=heel+rot(ankle)*(p.xy-heel);
   p.xy=joint+rot(lower)*(p.xy-joint);
   p.xy=anchor+rot(upper)*(p.xy-anchor);
-  p.y+=kick*w*(24.*sin(stride)-87.*recovery);
+  p.y+=kick*w*(18.*sin(stride)-31.*recovery);
   p.z+=sign(p.z)*w*(1.+2.*sin(phase)-17.*smoothstep(.0,.84,-inertia.x));
   N.xy=rot(upper+lower+ankle+flex)*N.xy;
   float chest=exp(-dot((p.xy-vec2(383.,574.))/132.,(p.xy-vec2(383.,574.))/132.));
@@ -1016,7 +1025,7 @@ void main(){
   }
   p.yz+=vec2(p.y-537.,p.z)*inhale;
   float lift=chest*smoothstep(39.,116.,abs(p.z))*(1.-leg);
-  p.y-=lift*(13.*cos(beat+.17)+4.);
+  p.y-=lift*(trunk.y*.61+4.);
   p.x-=lift*8.*sin(beat);
   float lengthAlong=metal==19.?vane.z:vane.x;
   float tail=part==0.?(1.-leg)*smoothstep(478.,1027.,lengthAlong):0.;
@@ -1034,16 +1043,19 @@ void main(){
    p.xy=rot(d)*(p.xy-vec2(753.,687.))+vec2(753.,687.);
    N.xy=rot(a+b+c+d)*N.xy;
   }
-  p.y+=tail*(30.*sin(clock*2.08-arc)+39.*sin(beat-arc*.73));
+  p.y+=tail*(28.*sin(clock*2.08-arc)+31.*sin(beat-arc*.73));
   p.x+=tail*17.*sin(clock*1.35-arc);
-  p.z+=tail*((1.-action.z)*101.*sin(clock*1.21-arc)+action.z*146.*sin(rowing.y-arc)-action.w*154.+.24*(p.y-786.));
+  p.z+=tail*((1.-action.z)*101.*sin(clock*1.21-arc)+action.z*181.*sin(rowing.y-arc-1.02)-action.w*154.+.24*(p.y-786.));
   if(tail>0.){
    float lag=effort.z*tail*tail*.54;
    p.yz=rot(lag)*(p.yz-vec2(581.,0.))+vec2(581.,0.);
-   float release=smoothstep(37.05,37.88,clock)*(1.-smoothstep(38.31,39.12,clock));
-   p.y+=tail*(97.*effort.y+101.*rowing.z+59.*inertia.y-172.*tail*release);
-   // Undo part of the instantaneous pitch at the distal end of the spine.
-   p.xy=rot(clamp(recoil.x,-.61,.61)*tail*.65)*(p.xy-vec2(604.,626.))+vec2(604.,626.);
+   p.y+=tail*(32.*effort.y+64.*rowing.z+47.*inertia.y);
+   p.x-=tail*strain.z*42.;
+   // Pressure on the submerged tip straightens it behind the hips.
+   float hinge=clamp(recoil.x,-.61,.61)*tail*(.77-.63*effort.y)
+              -strain.w*smoothstep(514.,908.,lengthAlong)*(1.-leg);
+   p.xy=rot(hinge)*(p.xy-vec2(604.,626.))+vec2(604.,626.);
+   N.xy=rot(hinge)*N.xy;
    N.yz=rot(lag)*N.yz;
   }
   if(part==0.&&metal==10.&&position.x<559.&&position.y<626.){
@@ -1058,6 +1070,30 @@ void main(){
   }
  }
  float head=(part>=6.)?1.:(part==0.?(1.-smoothstep(389.,515.,p.y))*(1.-smoothstep(380.,444.,p.x)):0.);
+ // Travel along the bind spine, not deformed x: a hooked tail and a
+ // tucked foot can both end up ahead of the shoulder in a bank.
+ bool wing=abs(part)==1.;
+ float axis=metal==19.?vane.z:vane.x;
+ float leg=part==0.&&metal==10.?clamp(vane.z,0.,1.):0.;
+ float pelvis=smoothstep(254.,476.,axis);
+ pelvis=mix(pelvis,step(469.,position.x),leg);
+ if(part!=0.)pelvis=abs(part)==4.?1.:0.;
+ float lash=part==0.?smoothstep(490.,1240.,axis)*(1.-leg):0.;
+ float neck=part>=6.?1.:head;
+ float keel=mix(trunk.x,trunk.x*.57,lash);
+ p.y-=pelvis*keel;
+ if(part==0.){
+  float back=smoothstep(244.,368.,axis)*(1.-smoothstep(368.,497.,axis));
+  float bridge=(1.-leg)*back;
+  p.y+=bridge*strain.y*14.;
+  N.xy=rot(-.0051*keel*bridge)*N.xy;
+ }
+ float sway=mix(swimBend.x,swimBend.y,pelvis);
+ float lateral=mix(sway,swimBend.y*.38+swimBend.w*149.,lash);
+ p.z+=(1.-neck)*lateral;
+ if(!wing){
+  N.xz=rot((1.-neck)*(1.-lash)*(swimBend.y-swimBend.x)*.0032)*N.xz;
+ }
  pos=fly(p,N,head);
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  vColor=dye;shine=metal;vN=vec3(N.x,-N.y,N.z);world=position;
@@ -2204,7 +2240,7 @@ void main(){
 }`,4,true,{},true);
 bakeWorld();
 U.runner.value.copy(route(96.39)).add(new T.Vector3(-5.18,-.37,-1.72));
-U.goldArc.value.copy(route(78.16)).add(new T.Vector3(-7.25,0.,-.71));U.goldArc.value.y=4.39;
+U.goldArc.value.copy(route(78.16)).add(new T.Vector3(-7.78,0.,-.71));U.goldArc.value.y=4.39;
 makeWorld();
 buildWater();
 let ignition=-100;

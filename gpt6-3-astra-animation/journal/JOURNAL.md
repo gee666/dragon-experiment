@@ -139,3 +139,11 @@ Progress chain (side by side): v1 6 → v4 8 | v4 6.5 → v5 8 | v5 6.5 → v6 7
 ## Iteration 8: posture, "watch the breastbone" (Dakota, resumed, +3 reviewers)
 
 Prompt: forward the comparative judge's diagnosis almost verbatim as the brief. Every wingbeat must show in the torso (shoulders haul down, wings bow, chest accelerates, then sags until the next beat; head steady like a bird's). Lifting off the water: pelvis hangs, feet skip a crest, tail peels free last. Loop pull-out: head leads, back bends, tail whips through late. Plus 5 small fixes.
+
+### Result of iteration 8
+
+Recording: `journal/video/08-film.mp4` (1:42). Client frames: `08-film-*.jpg`; 6 fps strips: `08-strip-roll.jpg`, `08-strip-underwater.jpg`, `08-strip-loop.jpg`; model proof: `08-model-*.jpg` (22).
+
+The model's own reviewers (verbatim brief): blind 6.5 and 6; side by side **v7 6.4 vs v8 7.1**. It did a final pass after the reviews, which is unscored. It also sent an interim `message_lead_agent` while it waited for its reviewers.
+
+**User feedback (direct):** *"his body is too rigid, when he is doing the stunts, it's looking so unnatural, it should twist, flex, like naturally a body would. Underwater also only the tail twists left and right, not the body itself."* Confirmed in the strips: in the roll the torso turns like a rigid log, and underwater the chest-to-hips block stays straight while only the tail sways.

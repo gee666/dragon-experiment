@@ -6,8 +6,8 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,98.68],[33.46,49.68],
- [109.68,112.57],[61.99,67.86],[143.43,163.05]];
+const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,98.68],[33.46,49.41],
+ [109.68,112.84],[61.99,67.86],[143.43,163.05]];
 // A short high-frame-rate insert on the takeoff and the turn. Integrate
 // shutter duration against source seconds so entry and exit have no cut.
 const edit=[];
@@ -65,7 +65,7 @@ function smooth(a,b,t){const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3
 function envelope(a,b,t,r=1){return smooth(a,a+r,t)*smooth(b,b-r,t)}
 // Integrate drag and sculling as distance, not as an offset to the camera.
 function rollAt(s){
- return TAU*((.112*envelope(16.43,19.58,s,1.21))-smooth(67.11,69.77,s)+smooth(116.94,119.18,s)-smooth(121.46,123.27,s)-smooth(145.61,147.12,s));
+ return TAU*(smooth(16.78,19.36,s)-smooth(67.11,69.77,s)+smooth(116.94,119.18,s)-smooth(121.46,123.27,s)-smooth(145.61,147.12,s));
 }
 // Sample the four dominant terms of the ocean shader at the keel.
 const waveTrain=[[.36,-.933,19.4,.49,1],[.71,-.704,12.7,.287,4.7],[-.16,-.987,8.3,.183,2],[.52,-.854,5.45,.112,5.1]];
@@ -80,7 +80,7 @@ function swellHeight(x,z,t){
 // Meeting time, beam offset, sailing speed, livery. Sailors face the passing dragon.
 // Index, time and sign of each pass also drive the deck choreography.
 const fleet=[[8,9,3.65,0],[12.7,-8,3.2,2],[40.2,-11.6,3.3,1],[61,10,2.9,0],[63.6,-14,3.1,2],
- [96.28,-38,2.4,2],[107.45,-8,3,1],[127,12.6,3.8,2],[131,-11,3.2,0],[138.4,-9,3,1],[149.7,-14.7,3.6,3]];
+ [96.28,59,2.4,2],[107.45,48,3,1],[127,12.6,3.8,2],[131,-11,3.2,0],[138.4,-9,3,1],[149.7,-14.7,3.6,3]];
 const attacks=[[12.7,1,0,25],[40.2,2,1,22],[63.6,4,1,24],[149.7,10,1,33]];
 function fireRate(i){return i===4?1.82:i===10?1.61:i===2?1.32:1.42}
 const alarm=[8.52,13.25,40.72,59.76,64.1,100.52,106.52,126.27,129.11,138.93,150.23];
@@ -143,7 +143,7 @@ function stroke(s){
  return [power,track(beats,s)[0]];
 }
 const hunts=[29.37,78.42,90.31,96.55];
-function riseAt(state,pull){return 36*state.flex+37*state.angle+65*pull*state.flex}
+function riseAt(state){return -100*state.breast}
 function posture(state,s){
  const roll=rollAt(s)-.61*envelope(160.17,162.82,s,1.21);
  const dive=s<60?0:s<81?1:2;
@@ -163,6 +163,11 @@ function navigate(t){
  U.drive.value.set(paddle,state.scull,state.wet,tuck);
  const u=s-closeTo(launches,s);
  U.runStep.value.set(runStride(u,state.v),surfaceStride(u,p.y));
+ // Centimetres in the skin shader; positive here means up.
+ U.trunk.value.set(100*(state.hip-state.breast),100*state.scapula,
+  100*(state.eyeLift-state.breast),state.gazePitch);
+ U.swimBend.value.set(state.sweep*100,state.lumbar*100,state.steer,state.lash);
+ U.strain.value.set(state.bow,state.tailWet,clamp(state.tailDrag/12),state.rudder);
  const glide=max(fold,state.glide);
  U.inertia.value.set(state.angle,state.flex,state.angleRate,state.press);
  // Unweight the tail as the breast clears. The next reach is forward.
@@ -243,7 +248,7 @@ function coverage(s,p,eye,look){
  }
  if(s>=16.72&&s<22.14){
   const k=smooth(16.72,22.14,s);
-  setup(-3.2,11.76-p.y-6.5*k,0,-4+10*k,3.31-1.3*k,23-4*k);return;
+  setup(-2.01,11.4-p.y-5.9*k,0,-4.6+10*k,3.31-1.3*k,26.8-7.4*k);return;
  }
  const event=waterHits.find((h,i)=>i%2?s>=h-1.44&&s<h+(i===1?3.56:i===3?1.37:3.79):s>=h-1.86&&s<=h+entryHold(h));
  if(event){
@@ -258,12 +263,15 @@ function coverage(s,p,eye,look){
    if(event===34.9){
     // Travelling low and side-on, letting the animal run from right
     // to left across the frame. The cutter is already on that line.
-    const turn=smooth(33.8,35.87,s),f=smooth(34.66,38.25,s),rise=smooth(36.63,38.42,s);
-    const a=1.17-1.49*turn,d=22-6.9*turn+4.2*rise;
-    const release=smooth(36.54,38.38,s),low=smooth(34.74,35.74,s);
-    setup(-5.33+8.21*f,1.6+5.82*rise-p.y,0,d*sin(a)+low*(1.3-5.04*release),
-     2.98+1.12*(1-turn)-3.3*rise-1.14*low,d*cos(a)+1.42*release);
-    look.y-=1.48*low*sin(release*PI);
+    // Set the lens just above the swells. Don't follow the breast
+    // through recovery: the final drive must carry it past the horizon.
+    const turn=smooth(33.8,35.87,s),a=1.17-1.49*turn,d=22-6.9*turn;
+    const settle=smooth(34.35,35.78,s),rise=smooth(37.67,38.6,s);
+    const surge=smooth(37.61,38.74,s);
+    const dx=mix(-5.33,-1.72,settle)+5.16*surge;
+    const level=mix(1.6,3.64,settle)+1.55*rise;
+    setup(dx,level-p.y,0,d*sin(a)-.57*settle,
+          mix(5.7,2.04,settle)-level,d*cos(a)+1.43*settle+2.*rise);
    }
    if(event===76.22){
     const rise=smooth(76.12,77.61,s);
@@ -289,7 +297,13 @@ function coverage(s,p,eye,look){
   if(s>88.68&&s<92.19){
    const turn=smooth(89.95,90.99,s),v=readState(trajectory,s);
    const a=(v.head-1.57)*turn,d=12-5.7*turn;
-   setup(-2.73,1.32,1.48*turn,d*sin(a),turn*(6*sin(v.tilt)+1.63)-1.,d*cos(a));return;
+   // Look down the back into the bend before coming level with the
+   // jaws. Keep the escaping fish in the same quadrant of the frame.
+   const sweep=1-smooth(89.14,90.29,s);
+   setup(-2.73,1.32,1.48*turn,d*sin(a),turn*(6*sin(v.tilt)+1.63)-1.,d*cos(a));
+   look.x+=3.22*sweep;look.y-=.77*sweep;
+   eye.x+=10.7*sweep;eye.y+=11*sweep;eye.z-=3.75*sweep;
+   return;
   }
   let attack=0;
   for(const bite of hunts)attack=max(attack,envelope(bite-2.25,bite+2.12,s,.98));
@@ -370,7 +384,7 @@ function coverage(s,p,eye,look){
   }
   return;
  }
- if(s>=8.16&&s<10.35){
+ if(s>=8.54&&s<10.35){
   const q=shipAt(0,s).sub(p);
   const bend=smooth(8.73,9.91,s);
   setup(q.x-1.74-bend*1.52,1.5-.78*bend-p.y,q.z+1.44+bend*1.37,2.06,2.16,7.86);return;
@@ -382,19 +396,19 @@ function coverage(s,p,eye,look){
   return;
  }
  if(s>=42.95&&s<49.73){
-  // Keep the burning boat as a scale reference. Ease into the path
-  // of the descending dragon, not down with it as the wings take load.
-  const k=smooth(45.62,47.47,s),r=smooth(47.88,49.6,s);
+  // Lead the chest from ahead of the turn. The old trailing angle
+  // let the near wing hide the sternum at maximum load.
+  const k=smooth(45.84,47.52,s),r=smooth(47.88,49.6,s);
   const axis=route(43).sub(p);
-  const y=mix(15.1,5.68,k)+r*1.26;
-  setup(mix(axis.x-3.,-.28,k*.82+.18*r),y-p.y,0,
-        4.8+8.87*k-4*r,14.8-k*11.4-y,39.1-k*24.3+4.53*r);
+  const y=mix(16.34,4.45,k)+r*1.94;
+  setup(mix(axis.x-2.,-1.,k*.93+.07*r),y-p.y,0,
+        3.8-7.3*k+6.*r,mix(14.42,4.04,k)-y,43.-25.1*k+3.*r);
   return;
  }
  if(s>142.8&&s<=148.22){
   const boat=shipAt(10,s).sub(p);
   if(s<145.51){
-   setup(boat.x+2.,boat.y+3.,boat.z,2.,1.6,-14.);
+   setup(boat.x+2.,boat.y+3.,boat.z,-5.7,1.9,-15.5);
   }else{
    const k=smooth(145.58,147.15,s);
    setup(-1.64,-.34,0,-7.+6.*k,2.45+1.81*k,21.6-2.94*k);
@@ -429,7 +443,7 @@ function coverage(s,p,eye,look){
 function direct(t,w,h){
  const {s,p,heading,pose}=navigate(t);
  const [az,el,range,lead,aim]=track(shots,s);
- const deck=!manual&&s>=6.62&&s<8.16;
+ const deck=!manual&&s>=6.62&&s<8.54;
  const b=U.breath.value;
  const targetBlast=manual?0:envelope(-.53,3.41,b,1.03);
  blast=mix(blast,targetBlast,lastShadow<0?1:.106);

@@ -3,7 +3,7 @@ const oceanFrame=`
 uniform mat3 basis;
 uniform vec3 origin;
 uniform vec4 action,impact,boats[11],wakeLine[11],effort,hunt,aim;
-uniform vec4 rowing,inertia,recoil;
+uniform vec4 rowing,inertia,recoil,trunk,swimBend,strain;
 uniform vec2 runStep;
 uniform vec3 goldArc,runner;
 uniform mat4 hatchFrame;
@@ -190,7 +190,7 @@ void main(){
  }
  if(eye().y<0.)lit=immerse(lit,at,N);
  else lit=mix(lit,vec3(.128,.218,.27)+.21*pow(max(dot(-V,sunDirection()),.0),4.),1.-exp(-max(0.,dist-17.)*.009));
- gl_FragColor=vec4(lit,1.);
+ gl_FragColor=vec4(lit,kind==2.?1.-smoothstep(147.,211.,dist):1.);
 }`;
 // Small batched meshes. A fourth vertex channel identifies sailcloth, pennants or joints.
 function boatyard(){
@@ -435,7 +435,10 @@ function reef(){
   orb([x+3,h-2,z],r*.41,h*.068,r*.45,'325741',14);
   for(let j=0;j<10;j++)orb([x+3+r*(rand()-.5)*.78,h-1+rand()*1.66,z+r*(rand()-.5)*.68],1.29,.4+rand()*1.4,1.25,'2e4b2c',6);
  }
- return finish(2);
+ const stack=finish(2);
+ stack.material.transparent=true;
+ stack.material.depthWrite=true;
+ return stack;
 }
 // The spray and the sheets use the same wing surface as the rig,
  // sampled at the time each parcel of water left the trailing edge.
@@ -565,24 +568,24 @@ function updateWorld(t,origin){
   uniforms.vessel.value=i;
   // The flagship's bow lookout jumps first. The port and aft hands
   // are pitched out in different directions by the magazine blast.
-  const jumps=i===10?[.34,1.23,1.38]:i===0?[.21,0,0]:[0,0,0];
+  const jumps=i===10?[.34,1.23,1.38]:i===0?[.16,0,0]:[0,0,0];
   uniforms.eject.value.fromArray(jumps);
   for(let j=0;j<3;j++){
    const rescue=rescues[i][j],jump=i===10||((i===0||i===2)&&j===0);
    const h=age-jumps[j];
    rescue.visible=o.visible&&jump&&h>.8&&h<2.68;
    if(!jump)continue;
-   const when=alarm[i]+jumps[j],d=i===0?1.09:i===10?1.26+.09*j:1.12;
+   const when=alarm[i]+jumps[j],d=i===0?1.19:i===10?1.26+.09*j:1.12;
    const scale=i===10?1.3:1;
    const start=localDeck(i,when,[-2.1,.42,2.05][j]*scale,1.71*scale,(j===1?-.68:.78)*scale);
    uniforms.launch.value[j].set(start.x,start.y,start.z,d);
    const landing=uniforms.landing.value[j].copy(start);
    landing.x+=([i===0?-3.49:-2.22,1.2,2.11][j]-fleet[i][2])*d;
    landing.z+=(j===1?-1:1)*(i===10?(j===0?5.15:7.23):i===2?5.4:4.86);
-   landing.y=swellHeight(landing.x,landing.z,t)*.83-.76;
+   landing.y=swellHeight(landing.x,landing.z,max(t,when+d))*.83-.76;
    if(rescue.visible){
     place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
-    rescue.material.uniforms.age.value=h-d+.16;
+    rescue.material.uniforms.age.value=h-d+(i===0?.012:.16);
    }
   }
   const past=x=>i===10&&t<69?0:shipAt(i,t-x/fleet[i][2]).z-p.z;
@@ -598,7 +601,7 @@ function updateWorld(t,origin){
  for(const o of rocks)o.visible=false;
  for(const {p,d,i} of nearest.slice(0,6)){
   if(d>255||submerged(t))continue;
-  p.y-=36*smooth(158,255,d);
+  // The fragment shader fades the distant stacks without moving them.
   const o=rocks[i%6];if(o.visible)continue;o.visible=true;place(o,p);
  }
  const diving=submerged(t);
@@ -613,11 +616,12 @@ function updateWorld(t,origin){
   if(bird){
    p.y+=3.+smooth(1.6,4.6,abs(dt))*43;p.z+=45*Math.sign(dt)*smooth(4,9,abs(dt));
    if(when===113){
-    // A low flock races the dragon, then peels up into its first roll.
+    // The near birds scatter as the dragon draws level.
     p.copy(origin);
-    p.x-=7.54-2.45*dt;
-    p.y+=.47*dt+5.*smooth(2.,4.2,dt);
-    p.z+=1.7*dt;
+    const scatter=smooth(-1.69,.25,dt);
+    p.x-=7.54-2.45*dt-6.22*scatter;
+    p.y+=.47*dt+5.8*scatter;
+    p.z+=1.7*dt+4.4*scatter;
    }
   }
   if(!bird)p.y=i===0?-1.08-4*smooth(3.3,5,abs(dt)):p.y+1.6*sin(dt*1.35);
@@ -703,12 +707,12 @@ function quarry(o){
   }
   if(caught>.5){
    // The fish keeps swimming away. The jaws overtake its tail.
-   float take=smoothstep(-.26,-.15,dt);
-   float x=min(205.,121.+position.x*109.+swallow*191.);
+   float take=smoothstep(-.245,-.104,dt);
+   float x=min(205.,109.+position.x*125.+swallow*208.);
    float free=1.-smoothstep(94.,142.,x);
    float mid=420.+(.43*gape())*max(0.,251.-x)-.17*max(0.,x-136.);
-   float y=mid-position.y*79.+free*(9.+15.*wag);
-   vec3 meal=fly(vec3(x,y,position.z*88.+free*18.*sin(20.*clock+position.x*4.)),N,1.)*.01;
+   float y=mid-position.y*mix(89.,117.,free)+free*(6.+12.*wag);
+   vec3 meal=fly(vec3(x,y,position.z*119.+free*18.*sin(20.*clock+position.x*4.)),N,1.)*.01;
    // The quarry swims independently in world space until the tail
    // is caught. Its longitudinal velocity never reverses.
    vec3 freeFish=runner+(dt+.16)*vec3(-2.45,.16,-1.08);
