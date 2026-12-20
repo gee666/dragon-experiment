@@ -2,7 +2,7 @@
 const oceanFrame=`
 uniform mat3 basis;
 uniform vec3 origin;
-uniform vec4 action,impact,boats[11];
+uniform vec4 action,impact,boats[11],wakeLine[11],effort,hunt,aim;
 uniform vec2 gaze;
 vec3 eye(){return origin+basis*cameraPosition*.01;}
 vec3 toRig(vec3 p){return transpose(basis)*(p-origin)*100.;}
@@ -48,19 +48,39 @@ const surfaceEffects=`
   vec2 uv=w.xz-boats[i].xy;
   if(dot(uv,uv)>1700.)continue;
   col*=1.-.64*exp(-dot(uv*vec2(.17,.51),uv*vec2(.17,.51)));
-  float wake=abs(uv.y)-1.17-max(uv.x,0.)*.196;
-  float Vee=abs(wake+chop*.64-.26);
+  // Sample the past course at three distances down the wake. The two
+  // rails spread and disintegrate, leaving patches of entrained air between.
+  vec4 track=wakeLine[i];
+  float x=max(.0,uv.x);
+  float trail=mix(mix(0.,track.x,clamp(x/6.,0.,1.)),track.y,clamp((x-6.)/8.,0.,1.));
+  trail=mix(trail,track.z,clamp((x-14.)/14.,0.,1.));
+  float wander=(n(w.xz*.48+clock*.36)-.5)*.92+(chop-.48)*1.86;
+  float lateral=uv.y-trail+wander*(.41+.107*x);
+  float rail=abs(lateral)-1.11-.16*x;
+  float body=1.-smoothstep(.25,1.22+x*.22,abs(lateral));
+  float churn=smoothstep(.44,.71,.54*lace+.27*speck+.31*chop+.24*crest);
   float bow=abs(length((uv+vec2(1.,0.))*vec2(.41,1.))-1.5);
-  surf+=max((1.-smoothstep(.08,.95,bow)),(1.-smoothstep(.17,1.2+.041*uv.x,Vee))*smoothstep(-4.,1.,uv.x)*(1.-smoothstep(3.,32.,uv.x)));
+  float wash=(.62*body+(1.-smoothstep(.05,.64+.051*x,abs(rail)))*.71)*(.17+.95*churn);
+  surf+=max(.72*(1.-smoothstep(.01,.76,bow)),wash*smoothstep(-2.,3.,uv.x)*(1.-smoothstep(5.,25.,x)));
+  float jump=distance(uv,vec2(-1.85,track.w*3.6));
+  surf+=1.-smoothstep(.0,.98,jump);
  }
  float h=impact.z;
+ if(aim.w>.5&&breath>.4&&breath<4.){
+  vec3 point=origin+basis*aim.xyz*.01;
+  if(point.y<1.){
+   float r=distance(point.xz,w.xz);
+   surf+=smoothstep(.4,.71,breath)*(1.-smoothstep(2.6,4.,breath))*(1.-smoothstep(1.,3.4,r+chop))*1.64;
+  }
+ }
  if(h>0.&&h<6.){
   float r=distance(w.xz,impact.xy);
   float arc=abs(r-1.1-h*2.65+chop*.9);
   surf+=((1.-smoothstep(.18,1.65,arc))+(1.-smoothstep(1.,4.+2.*h,r))*.86)*(1.-smoothstep(1.1,6.,h));
  }
- float drag=abs(abs(dw.y)-1.15-max(0.,dw.x)*.26);
- surf+=smoothstep(5.1,3.15,origin.y)*smoothstep(-2.,2.,origin.y)*smoothstep(-2.,2.,dw.x)*(1.-smoothstep(1.,16.,dw.x))*(1.-smoothstep(.05,1.26,drag));
+ // No anticipatory streaks. Only an actual low tail pass grazes the water.
+ float graze=smoothstep(126.,128.,mod(clock,160.))*(1.-smoothstep(130.,132.,mod(clock,160.)));
+ surf+=graze*smoothstep(3.,6.,dw.x)*(1.-smoothstep(6.,14.,dw.x))*(1.-smoothstep(.1,1.3,abs(dw.y+chop-.4)));
  col=mix(col,vec3(.8,.96,.95),clamp(surf*(.25+smoothstep(.31,.67,lace+speck*.38-.18)),0.,.94));
 `;
 
@@ -70,41 +90,85 @@ varying vec3 tint,at;
 attribute vec3 pigment;
 attribute vec4 rig;
 uniform vec3 anchor;
-uniform float kind,scare,capAge;
+uniform float kind,capAge,rail;
+uniform vec4 rudder;
+varying vec3 cloth;
 mat2 spin(float x){return mat2(cos(x),sin(x),-sin(x),cos(x));}
 void main(){
  vec3 p=position;tint=pigment;
+ cloth=vec3(position.xy,rig.x==1.?1.:0.);
  if(kind==1.){
-  float nervous=scare*(.72+.28*sin(clock*10.+abs(rig.w)));
-  if(rig.x==1.)p.z+=sin(3.*clock+p.y*.9+p.x*1.3)*rig.y;
+  float age=rudder.z;
+  float panic=smoothstep(-1.14,-.11,age)*(1.-smoothstep(3.5,7.5,age));
+  if(rig.x==1.){
+   float billow=sin(9.*clock-3.8*p.x+1.1*p.y)+.41*cos(14.*clock-p.y*5.);
+   p.z+=sin(3.*clock+p.y*.9+p.x*1.3)*rig.y+panic*billow*.39*clamp((7.45-p.y)*.29,.0,1.);
+   p.y+=panic*.19*billow;
+  }
   if(rig.x==2.)p.z+=rig.y*clamp((p.x+.81)*.42,0.,1.)*(.56*sin(6.*clock-p.x*2.)+.19*cos(9.*clock-p.x*3.));
   if(rig.x>=3.){
-   if(rig.x==4.){
-    vec2 pivot=rig.yz;
-    p.xy=spin(sign(rig.w)*(.06+.19*sin(clock*2.+abs(rig.w))+scare*(1.94+.48*sin(10.*clock+abs(rig.w)))))*(p.xy-pivot)+pivot;
+   float role=floor(abs(rig.w)/1.8),sg=sign(rig.w);
+   float center=role<.5?-2.1:role<1.5?.42:2.05;
+   float run=smoothstep(-.83,-.4,age)*(1.-smoothstep(.67,1.13,age));
+   float stride=sin(14.*age)*run;
+   float duck=smoothstep(-.46,.26,age)*(1.-smoothstep(2.9,4.8,age));
+   if(role<.5)duck=.56*smoothstep(-.46,-.09,age)*(1.-smoothstep(.0,.19,age));
+   if(role==1.)duck=smoothstep(.63,1.26,age)*(1.-smoothstep(3.4,6.3,age));
+   if(rig.x==4.||rig.x==7.){
+    vec2 pivot=vec2(center+sg*.19,2.17);
+    float dive=smoothstep(-.15,.28,age);
+    float reach=smoothstep(-.22,.04,capAge)*exp(-max(.0,capAge)*2.56);
+    float alarm=panic*(.83+.23*sin(7.*clock+sg*2.+center));
+    float angle=role==1.?sg*(.16+stride*.96+duck*.71):sg*(.09+.47*alarm);
+    if(role==0.)angle+=sg*(.68*duck+1.91*dive);
+    if(role==2.)angle+=sg*(1.15*duck+1.41*reach);
+    // Fold a forearm over the face, brace the other one against the rail.
+    if(rig.x==7.){
+     float bend=role==1.?(.94*run-.63*duck):sg*(.16+alarm*(role==0.?.49:.81)+.84*duck+.64*reach);
+     p.xy=spin(bend)*(p.xy-rig.yz)+rig.yz;
+    }
+    p.xy=spin(angle)*(p.xy-pivot)+pivot;
    }
-   float duck=scare*max(0.,sin(4.3*clock+abs(rig.w)));
-   p.y-=.48*duck*smoothstep(.98,1.84,p.y);
-   p.x+=.135*scare*sin(clock*10.+abs(rig.w))*smoothstep(1.,2.4,p.y);
-   p.y+=.13*nervous*smoothstep(1.,2.4,p.y);
+   if(rig.x==6.){
+    vec2 hip=vec2(center+sg*.108,1.74);
+    p.xy=spin(sg*(duck*.88+(role==1.?stride:0.)))*(p.xy-hip)+hip;
+   }
+   p.y-=.49*duck*smoothstep(.92,1.65,p.y);
+   p.x-=duck*.45*smoothstep(1.3,1.94,p.y);
+   if(role==1.){
+    p.x-=2.21*smoothstep(-.68,.83,age);
+    p.y+=run*.133*abs(stride);
+    p.x-=run*.28*smoothstep(1.12,2.41,p.y);
+   }
+   if(role<.5&&age>0.){
+    float side=rail;
+    float h=min(age,1.37);
+    vec2 pivot=vec2(1.67,.78*side);
+    p.yz=spin(side*smoothstep(.07,.8,h)*1.55)*(p.yz-pivot)+pivot;
+    p.y+=3.26*h-5.68*h*h;
+    p.z+=side*h*3.34;
+    p.x+=.41*h;
+   }
   }
   if(rig.x==5.&&capAge>0.){
    float h=capAge;
    vec3 center=vec3(rig.y,2.58,rig.z);
    p-=center;
    p.xy=spin(h*5.1)*p.xy;p.yz=spin(h*3.4)*p.yz;
-   p+=center+vec3(h*2.43,4.63*h-3.2*h*h,-1.23*h);
+   p+=center+vec3(h*2.16,3.71*h-2.88*h*h,-1.14*h);
    if(h>2.)p.y=-10.;
   }
-  p.yz=spin(.072*sin(2.*clock+anchor.z)+.13*scare*sin(4.3*clock)) *p.yz;
-  p.xy=spin(.041*sin(1.56*clock+anchor.z))*p.xy;
+  p.yz=spin(rudder.x)*p.yz;
+  p.xy=spin(rudder.w)*p.xy;
+  p.xz=spin(-rudder.y)*p.xz;
  }
  at=p+anchor;
  gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
 }`;
 const stageFragment=`
 varying vec3 tint,at;
-uniform float kind;
+uniform float kind,damage;
+varying vec3 cloth;
 void main(){
  vec3 N=normalize(cross(dFdx(at),dFdy(at)));
  vec3 V=normalize(eye()-at);
@@ -128,6 +192,14 @@ void main(){
   lit*=.62+.38*smoothstep(-.15,.89,at.y);
  }else{
   lit+=vec3(.8,.91,.99)*(.38*rim+pow(max(0.,dot(reflect(-V,N),normalize(vec3(.34,.89,.28)))),16.)*.92);
+ }
+ if(kind==1.&&damage>0.&&cloth.z>.5){
+  float fire=fb(cloth.xy*3.1)+.31*n(cloth.xy*15.);
+  float edge=length((cloth.xy-vec2(.18,4.84))*vec2(1.,.78))-.93*fire;
+  float r=min(2.62,damage*.63);
+  if(edge<r-.69)discard;
+  lit*=1.-.89*(1.-smoothstep(r-.31,r+.29,edge));
+  lit+=vec3(1.45,.34,.01)*(1.-smoothstep(.0,.39,abs(edge-r+.52)))*(1.-smoothstep(4.,9.,damage));
  }
  if(eye().y<0.)lit=immerse(lit,at,N);
  else lit=mix(lit,vec3(.128,.218,.27)+.21*pow(max(dot(-V,sunDirection()),.0),4.),1.-exp(-max(0.,dist-17.)*.009));
@@ -153,13 +225,13 @@ function boatyard(){
  function finish(kind){
   const g=new T.BufferGeometry();
   for(const [name,a,n] of [['position',points,3],['pigment',paint,3],['rig',rigging,4]])g.setAttribute(name,new T.Float32BufferAttribute(a,n));
-  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1}});
+  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1},rudder:{value:new T.Vector4()},damage:{value:0},rail:{value:1}});
  }
  return {tri,quad,sheet,orb,rod,finish,bind(...args){id=args.length?args:[0,0,0,0]}};
 }
 function cutter(index){
  const {quad,rod,sheet,orb,finish,bind}=boatyard();
- const [,off,,style]=fleet[index],side=-Math.sign(off);
+ const [,off,,style]=fleet[index],side=index===8?-1:1;
  const stripe=['bb3023','167685','df7427'][style],dark='3b2220',rim='e4ad58',rope='866044',pine='90502c',canvas='fff0bf';
  const beam=u=>1.57*pow(max(0,sin(PI*u)),.59)*(.8+.33*u);
  const sheer=u=>1.06+.59*pow(abs(2*u-1),3);
@@ -198,12 +270,14 @@ function cutter(index){
  rod([-4.39,1.28,0],[-4.39,2.31,0],.049,dark);orb([-4.39,2.39,0],.115,.175,.115,'ffcf29');
  rod([-4.39,2.51,0],[-4.39,2.63,0],.17,dark,.026);
  for(const [j,x] of [-2.1,.42,2.05].entries()){
-  const y=1.04,z=(j===1?-.68:.78)*side,shirt=[canvas,stripe,'518990'][j],skin=['e8ab73','b97550','edb27a'][j],phase=j*1.8+.58;
-  const point=(a,b,c=0)=>[x+a,y+b,z+c*side];
+  const y=1.04,z=(j===1?-.68:.78)*(index===0&&j===2?-1:side),shirt=[canvas,stripe,'518990'][j],skin=['e8ab73','b97550','edb27a'][j],phase=j*1.8+.58;
+  const point=(a,b,c=0)=>[x+a,y+b,z+c*(index===0?-1:side)];
   bind(3,0,0,phase);
   for(const s of [-1,1]){
+   bind(6,0,side,s*phase);
    rod(point(.17*s,0),point(.108*s,.7),.085,'293140',.126);orb(point(.17*s,0,.054),.11,.071,.17,dark);
   }
+  bind(3,0,side,phase);
   rod(point(0,.59),point(0,1.18),.187,shirt,.236,10);
   rod(point(0,.59),point(0,.7),.209,dark);orb(point(0,1.14),.242,.112,.209,shirt);
   orb(point(0,1.39),.162,.214,.17,skin);orb(point(0,1.496,-.034),.166,.126,.165,dark);
@@ -215,6 +289,7 @@ function cutter(index){
    const shoulder=point(.19*s,1.13),elbow=point(.35*s,.88),hand=point(.46*s,.65,.155);
    bind(4,shoulder[0],shoulder[1],s*phase);
    rod(shoulder,elbow,.112,shirt,.083);orb(shoulder,.106,.11,.105,shirt,7);
+   bind(7,elbow[0],elbow[1],s*phase);
    rod(elbow,hand,.076,skin,.055);orb(hand,.081,.09,.079,skin,7);
   }bind();
  }
@@ -223,7 +298,7 @@ function cutter(index){
 
 // A school has a shared course but individual steering and tail beats.
 // Fish shear away from the snout and rejoin behind the tail.
-function shoal(bird=false){
+function shoal(bird=false,hero=false){
  const {tri,orb,sheet,finish}=boatyard();
  if(!bird){
   sheet(28,18,(u,v)=>{
@@ -247,30 +322,31 @@ function shoal(bird=false){
   }
  }
  const base=finish(0),g=new T.InstancedBufferGeometry();
- g.attributes={...base.geometry.attributes};g.instanceCount=bird?16:92;
+ if(hero)return quarry(base);
+ g.attributes={...base.geometry.attributes};g.instanceCount=bird?10:72;
  g.setAttribute('shoal',new T.InstancedBufferAttribute(motes(g.instanceCount).attributes.position.array,3));
  base.geometry=g;
  base.material.vertexShader=glBase.replace('gl_FragCoord.xy','position.xy')+`
- varying vec3 tint,at;
+ varying vec3 tint,at,cloth;
  attribute vec3 pigment,shoal;
  uniform vec3 anchor;
  uniform float kind,scare;
  void main(){
-  tint=pigment;
+  tint=pigment;cloth=vec3(0.);
   vec3 p=position;
   float id=shoal.x*413.;
   float phase=id+clock*(6.+shoal.z*4.);
   vec3 drift=(shoal-.5)*vec3(18.,5.,10.);
   if(kind==3.){
    p.y+=abs(p.z)*(.32*sin(phase*.61-abs(p.z))+.17);
-   drift*=vec3(1.67,1.,2.);
+   drift*=vec3(1.27,1.,1.6);
    drift.y+=1.6*sin(clock*.94+id);
    vec3 delta=anchor+drift-origin;
    float flee=1.-smoothstep(2.,11.,length(delta));
-   drift.y+=flee*(1.+shoal.z*3.);
+   drift.y+=flee*(3.+shoal.z*4.);
    drift.z+=flee*sign(delta.z)*4.;
    p.yz=mat2(cos(flee),-sin(flee),sin(flee),cos(flee))*p.yz;
-   p*=.63+shoal.x*.47;
+   p*=(.48+shoal.x*.27)*smoothstep(6.,16.,distance(eye(),anchor+drift));
   }else{
    drift.y+=.72*sin(id+clock*2.);
    drift.z+=1.36*sin(clock*1.45+shoal.y*5.);
@@ -289,6 +365,9 @@ function shoal(bird=false){
    p.xz=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p.xz;
    p*=.54+.74*fract(id*3.34);
    if(fract(id*4.)<.31)tint*=vec3(1.13,.71,.41);
+   float isolate=(1.-smoothstep(1.36,2.61,abs(hunt.z)))*(1.-smoothstep(5.,12.,length(delta+vec3(4.,0.,0.))));
+   drift.y+=sign(shoal.y-.5)*4.72*isolate;
+   p*=smoothstep(3.,9.,distance(eye(),anchor+drift))*(1.-.8*isolate);
   }
   at=anchor+drift+p;
   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
@@ -311,12 +390,14 @@ function reef(){
  return finish(2);
 }
 function spray(){
- layer(motes(10100),`
+ const wing='float previousBeat;\n'+anim.slice(0,anim.indexOf('void main()')).replace('float phase=beat+','float phase=previousBeat+');
+ layer(motes(12400),wing+`
  varying float alpha,type;
  void main(){
   float id=position.x*3131.,a=position.y*6.283185;
-  float t=impact.z-position.z*.82+.32;
-  float burst=impact.w>0.?1.:.71;
+  float t=impact.z-position.z*.62+(impact.w>0.?.3:.31);
+  float shot=mod(clock,160.)-impact.z;
+  float burst=impact.w>0.?(shot>90.?1.09:shot>70.?.67:.87):1.07;
   float size=.008+.049*pow(fract(id),4.);
   float power=(.36+.42*fract(id*3.7)+.32*pow(abs(sin(a*5.+position.z)),6.))*burst;
   float h=max(t,0.);
@@ -324,19 +405,39 @@ function spray(){
   vec3 p=vec3(impact.x,0.,impact.y)+vec3(r*cos(a)-h*2.9,h*(power*13.-5.9*h),r*sin(a));
   alpha=smoothstep(-.12,.03,t)*(1.-smoothstep(1.,2.5,t))*smoothstep(-.32,.25,p.y);
   type=0.;
-  if(id>1790.){
-   // Water dragged up in filaments, and small bow waves where the claws skim.
-   float age=fract(clock*.99+position.z);
-   p=origin+vec3(9.*age-1.,-2.53-4.*age*age,sin(a)*1.34+cos(a)*age*2.);
-   alpha=smoothstep(4.97,3.2,origin.y)*smoothstep(0.,2.85,origin.y);
-   if(impact.w>0.&&impact.z<3.1){
-    p.y+=(2.1+sin(a)*2.)-4.*age;
-    alpha=1.-smoothstep(.85,3.1,impact.z);
-   }else{
-    p.y=.24+sin(age*3.14)*(1.+cos(91.*a))*.65;
-    p.z+=sign(p.z)*age*2.;
+  if(id>1490.){
+   float age=fract(clock*1.31+position.z);
+   float side=position.y>.5?1.:-1.;
+   float span=fract(position.y*2.);
+   float fall=age*.61;
+   previousBeat=beat-fall*4.6;
+   vec3 v=flap(vec3(562.+span*253.,-116.-span*464.,.0),side);
+   vec3 N=vec3(0.);
+   vec3 q=fly(v,N,0.)*.01;
+   if(id>2730.)q=vec3(2.6+span,-2.4-.93*span,sin(clock*1.21-span*2.4)*.86);
+   p=origin+basis*q+vec3(fall*3.8,-5.1*fall*fall-3.9*fall,side*fall);
+   p+=vec3(sin(id*32.),cos(id*33.),sin(id*12.))*(.018+.26*age);
+   alpha=smoothstep(-.25,.11,impact.z-fall)*(1.-smoothstep(.74,2.7,impact.z))*(1.-age)*.83;
+   if(impact.w<0.)alpha=0.;
+   float graze=smoothstep(126.,128.,mod(clock,160.))*(1.-smoothstep(130.,132.,mod(clock,160.)));
+   if(graze>0.){
+    p=origin+vec3(3.2+age*6.,-origin.y+.24+sin(age*3.14)*span,side*age*1.1);
+    alpha=sin(3.14*age)*graze*.46;
    }
-   size*=.54;alpha*=sin(3.14159*age);
+   size*=.93;
+  }
+  if(impact.w>0.&&id<450.){
+   float dt=impact.z+.42-position.z*.42;
+   p=vec3(impact.x-2.85,0.,impact.y)+vec3(cos(a),0.,sin(a))*(.64+2.3*dt);
+   p.y=dt*(4.82+2.66*fract(id)-7.8*dt);
+   alpha=smoothstep(.0,.07,dt)*(1.-smoothstep(.46,1.,dt));
+  }
+  float escape=mod(clock,160.)-80.47;
+  if(escape>-.1&&escape<1.2&&id<322.){
+   float dt=escape-position.z*.16;
+   p=vec3(-536.6,0.,-2.7)+vec3(cos(a),0.,sin(a))*(.21+1.27*dt);
+   p.y=dt*(3.79+1.84*fract(id)-5.8*dt);
+   alpha=smoothstep(.0,.06,dt)*(1.-smoothstep(.45,1.,dt));
   }
   if(eye().y<0.){
    float age=fract(position.z+clock*.43);
@@ -359,7 +460,7 @@ function spray(){
   gl_FragColor=vec4(mix(vec3(.74,.92,.99),vec3(1.),.5-v.y),alpha*k*(1.-smoothstep(.72,1.,r)));
  }`,2,true,{},true);
 }
-const flotilla=[],rocks=[],schools=[];
+const flotilla=[],rocks=[],schools=[],fires=[],rescues=[];
 // Each flying fish throws a tiny fan at takeoff and again on re-entry.
 function fishFans(school){
  const count=school.geometry.instanceCount,samples=30;
@@ -394,15 +495,37 @@ function makeWorld(){
  for(let k=0;k<fleet.length;k++)flotilla.push(cutter(k));
  for(let k=0;k<6;k++)rocks.push(reef());
  for(let i=0;i<4;i++)schools.push(shoal(i===3));
- fishFans(schools[0]);spray();crown();
+ fishFans(schools[0]);spray();crown();shoal(false,true);
+ for(const cue of attacks)fires.push(aftermath());
+ for(const boat of fleet)rescues.push(manOverboard());
 }
 function place(o,p){o.material.uniforms.anchor.value.copy(p)}
 function updateWorld(t,origin){
+ for(const [i,cue] of attacks.entries()){
+  const [at,k,hit]=cue,age=t-at-.46,o=fires[i];
+  o.visible=age>0&&age<(hit?17:4.4)&&!submerged(t);
+  if(!o.visible)continue;
+  const where=strikePoint(cue,t);
+  place(o,where);
+  o.material.uniforms.effect.value.set(age,hit,hit?0:3.2);
+ }
  for(const [i,o] of flotilla.entries()){
   const p=shipAt(i,t),d=origin.distanceTo(p);
-  o.visible=d<245&&origin.y>-4;place(o,p);
-  o.material.uniforms.scare.value=smooth(23,11,d);
-  o.material.uniforms.capAge.value=t-7.17;
+  o.visible=d<245&&!submerged(t);place(o,p);
+  const {yaw,heel,age,damage}=helm(i,t);
+  const uniforms=o.material.uniforms;
+  uniforms.capAge.value=i===0?t-7.17:-1;
+  uniforms.rail.value=i===8?-1:1;
+  uniforms.rudder.value.set(heel,yaw,age,.032*sin(1.56*t+i));
+  uniforms.damage.value=damage;
+  const rescue=rescues[i];
+  rescue.visible=age>.61&&age<2.2&&o.visible;
+  if(rescue.visible){
+   place(rescue,localDeck(i,t,-1.76,.07,uniforms.rail.value*3.65));
+   rescue.material.uniforms.age.value=age-.77;
+  }
+  const past=x=>shipAt(i,t-x/fleet[i][2]).z-p.z;
+  U.wakeLine.value[i].set(past(6),past(14),past(28),age>.79&&age<1.87?(i===8?-1:1):100);
   U.boats.value[i].set(p.x,p.z,0,0);
  }
  const sites=[[1,-51],[16,59],[22,-64],[42,63],[55,-50],[69,64],[79,-53],[104,64],[115,-56],[125,52],[139,-58],[150,64]];
@@ -416,16 +539,16 @@ function updateWorld(t,origin){
   p.y-=36*smooth(158,255,d);
   const o=rocks[i%6];if(o.visible)continue;o.visible=true;place(o,p);
  }
- const diving=origin.y<0;
+ const diving=submerged(t);
  for(let i=0;i<4;i++){
   const o=schools[i],bird=i===3;
-  const times=bird?[3,18,54,72,110,133,148]:i===0?[21,76,129]:i===1?[29,89]:[34,96];
+  const times=bird?[3,17,54,71,113,134,146]:i===0?[21,76,129]:i===1?[29,89]:[34,96];
   const when=times.reduce((a,b)=>abs(a-t)<abs(b-t)?a:b),dt=t-when;
-  o.visible=bird?!diving&&abs(dt)<10:i===0?abs(dt)<5:diving&&abs(dt)<13;
+  o.visible=bird?!diving&&abs(dt)<7:i===0?abs(dt)<5:diving&&abs(dt)<13;
   if(!o.visible)continue;
-  const p=route(when);p.x-=(bird?5.1:4.2)*dt+(bird?6:4.5);
-  p.z+=sin(dt*1.18)*3+(bird?-6:0);
-  if(bird){p.y+=smooth(3,8,abs(dt))*38; p.z+=45*Math.sign(dt)*smooth(4,9,abs(dt));}
+  const p=route(when);p.x-=(bird?5.1:2.9)*dt+(bird?6:4.5);
+  p.z+=sin(dt*1.18)*3+(bird?-10:0);
+  if(bird){p.y+=3.+smooth(1.6,4.6,abs(dt))*43; p.z+=45*Math.sign(dt)*smooth(4,9,abs(dt));}
   if(!bird)p.y=i===0?-1.08-4*smooth(3.3,5,abs(dt)):p.y+1.6*sin(dt*1.35);
   o.material.uniforms.scare.value=i===0?1:0;place(o,p);
  }
@@ -439,17 +562,20 @@ function crown(){
   uniform float shell;
   varying vec3 mist;varying vec2 sheet;
   void main(){
-   float t=impact.z+.18-shell*.21;
+   float t=impact.z+(impact.w<0.?.28:.13)-shell*.14;
    if(t<0.||t>2.35||eye().y<0.){gl_Position=vec4(2.,2.,2.,1.);return;}
    float a=uv.x*6.283185+shell*1.9;
    vec2 radial=vec2(cos(a),sin(a));
    float lobes=fb(radial*6.+shell*4.);
-   float jet=.45+.31*lobes+.35*pow(abs(sin(5.*a+lobes)),6.);
-   float force=(impact.w>0.?1.:.75)*(1.-.26*shell);
+   float jet=.52+.38*lobes+.31*pow(abs(sin(5.*a+lobes+2.6*t)),6.);
+   float shot=mod(clock,160.)-impact.z;
+   float force=(impact.w<0.?1.07:shot>90.?.92:shot>70.?.52:.7)*(1.-.27*shell);
    float h=max(0.,t*(10.7*jet*force-6.48*t));
    float v=uv.y;
    float r=.78+shell*.49+t*(2.4+lobes)+v*v*t*(1.+2.3*lobes)+.11*sin(a*23.+v*9.);
-   vec2 xz=impact.xy+radial*r-vec2(t*2.85,0.);
+   vec2 xz=impact.xy+radial*r*vec2(impact.w<0.?1.36:.94,1.)-vec2(t*3.,0.);
+   if(impact.w<0.)xz.x+=1.5*v*sin(a)*sin(a);
+   else xz.x+=.84*v;
    vec3 p=vec3(xz.x,mix(-.86,h,v),xz.y);
    sheet=vec2(uv.x*62.,uv.y*4.5);
    mist=vec3(v,smoothstep(.0,.69,h),t);
@@ -463,7 +589,116 @@ function crown(){
    float mass=film+.46*bubbles-.42*v-.16*mist.z;
    float alpha=mist.y*smoothstep(.04,.46,mass)*(1.-smoothstep(.81,1.,v));
    vec3 water=mix(vec3(.071,.36,.43),vec3(.78,.94,.96),smoothstep(.36,1.,film+bubbles*.59));
-   gl_FragColor=vec4(water,alpha*.58);
+   gl_FragColor=vec4(water,alpha*(impact.w<0.?.66:.38));
   }`,1,true,{shell:{value:i}});
  }
+}
+
+// The gold runner is part of the same school, but gets its own blocking.
+// Sample the very same jaw transform as the teeth. On the last strike the
+// fish turns crosswise and follows the mandible until the dragon swallows.
+function quarry(o){
+ o.material.vertexShader=glBase.replace('gl_FragCoord.xy','position.xy')+flight+`
+ varying vec3 tint,at,cloth;
+ attribute vec3 pigment;
+ void main(){
+  float dt=hunt.z;
+  if(abs(dt)>3.26||(dt>2.03&&mod(clock,160.)<38.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float contact=smoothstep(-.49,.0,dt);
+  float caught=hunt.w*smoothstep(-.26,.13,dt);
+  float miss=(1.-hunt.w)*smoothstep(-.27,.29,dt);
+  float swallow=smoothstep(.98,1.62,dt)*hunt.w;
+  vec3 N=vec3(0.);
+  vec3 mouth=fly(vec3(159.+94.*swallow,424.+29.*gape(),13.),N,1.)*.01;
+  vec3 p=position;
+  float wag=sin(19.*clock-p.x*5.);
+  p.z+=.17*smoothstep(-.17,.6,p.x)*wag;
+  float flyby=1.-smoothstep(.6,2.,abs(mod(clock,160.)-78.91));
+  p.xy=rot(-.32*miss+.22*wag+flyby*(dt+.14)) *p.xy;
+  p.y-=p.x*caught*.48;
+  p.xz=rot(2.28*caught+.5*miss)*p.xz;
+  p*=1.68*(1.-swallow)*smoothstep(-3.26,-2.36,dt)*(1.-smoothstep(2.12,3.21,dt));
+  vec3 lead=vec3(-1.61-1.25*dt*dt,.32*sin(dt*5.),.26*cos(dt*3.))*(1.-contact);
+  lead+=vec3(-1.4-2.*dt,1.95,-1.)*miss;
+  // The quarry vaults out, clears the snapping jaws, then cuts back down.
+  if(abs(mod(clock,160.)-78.91)<3.26)lead.y-=min(23.,5.7*dt*dt);
+  lead.x-=flyby*max(0.,dt)*1.56;
+  vec3 rigPos=mouth+lead+p;
+  tint=mix(vec3(1.45,.67,.013),vec3(1.62,1.18,.39),smoothstep(-.06,.19,-position.y));
+  if(pigment.r<.15&&pigment.g<.19)tint=vec3(.07,.04,.03);
+  if(pigment.r>.91&&pigment.b<.28)tint=vec3(1.72,.42,.015);
+  cloth=vec3(0.);at=origin+basis*rigPos;
+  gl_Position=projectionMatrix*viewMatrix*vec4(100.*rigPos,1.);
+ }`;
+ return o;
+}
+
+// The first tenth of a second is the flash, then a sustained burn on
+// canvas or an expanding steam plume over a boiling patch of water.
+function aftermath(){
+ return layer(motes(1800),`
+ uniform vec3 anchor,effect;
+ varying vec4 pigment;
+ varying float id;
+ void main(){
+  id=position.x*79.;
+  float now=effect.x;
+  bool hit=effect.y>.5;
+  float a=position.y*6.283185;
+  float seed=fract(id*51.);
+  float life=.72+seed*.62;
+  float t=fract(position.z+now/life);
+  float start=now-t*life;
+  float spread=.34+.68*min(now,1.85);
+  float size=.25+.62*seed;
+  float alpha=smoothstep(.0,.08,t)*(1.-smoothstep(.43,.96,t));
+  vec3 p=anchor,c;
+  vec2 r=vec2(cos(a),sin(a))*sqrt(position.x);
+  if(hit){
+   float flame=1.-smoothstep(5.,11.,now);
+   float smoke=step(.57,position.x);
+   float h=t*(2.74+1.75*seed+smoke*5.7)*spread;
+   p+=vec3(r.x*spread*1.32+.38*h*h/(1.+h),h-.96*spread,r.y*spread*.68);
+   p.xz+=.24*vec2(sin(14.*now+h*4.+a),cos(7.*now-h*4.));
+   size*=1.+smoke*(1.7+2.2*t);
+   c=mix(vec3(1.,.95,.29),vec3(.97,.095,.003),smoothstep(.01,.67,t+.21*seed));
+   c=mix(c,vec3(.058,.049,.054)+seed*.129,smoke);
+   alpha*=mix(.79*flame,.193,smoke)*(1.-smoothstep(10.,17.,now));
+   if(seed<.093){c=vec3(1.,.65,.08);size=.056;p.y+=4.*t;alpha*=3.;}
+  }else{
+   vec3 trail=vec3(t*effect.z*1.45,0.,0.);
+   float h=t*(4.+seed*4.)-4.8*t*t;
+   p+=trail+vec3(r.x*(1.+2.*t),h*(1.46+t),r.y*(1.+t));
+   size*=1.08+1.4*t;
+   c=mix(vec3(.97,.88,.67),vec3(.57,.78,.85),seed);
+   alpha*=.052*(1.-smoothstep(1.91,3.55,now));
+   if(seed<.32){size=.047+seed*.15;p.y-=3.*t*t;alpha*=3.5;}
+  }
+  alpha*=step(0.,start);
+  pigment=vec4(c,alpha);
+  gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+  gl_PointSize=clamp(size*50.*projectionMatrix[1][1]*frame.y/gl_Position.w,1.,250.);
+ }`,`
+ varying vec4 pigment;varying float id;
+ void main(){
+  float d=length(gl_PointCoord-.5);
+  float ragged=.73+.45*turbulence(vec3(gl_PointCoord*6.,id));
+  gl_FragColor=vec4(pigment.rgb,pigment.a*(1.-smoothstep(.02,.5,d*ragged)));
+ }`,4,true,{anchor:{value:new T.Vector3()},effect:{value:new T.Vector3()}},true);
+}
+function manOverboard(){
+ return layer(motes(830),`
+ uniform vec3 anchor;uniform float age;
+ varying float alpha;
+ void main(){
+  float u=age-position.z*.31+.09;
+  float h=u*(3.4+position.x*3.-6.4*u);
+  float a=position.y*6.283185,r=.2+u*(1.+position.z);
+  vec3 p=anchor+vec3(r*cos(a)+u*2.,h,r*sin(a));
+  alpha=smoothstep(0.,.09,u)*(1.-smoothstep(.5,1.,u))*.72;
+  gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+  gl_PointSize=clamp((1.6+position.z*7.)*projectionMatrix[1][1]*frame.y/gl_Position.w,1.,22.);
+ }`,`varying float alpha;void main(){
+  gl_FragColor=vec4(.78,.95,1.,alpha*(1.-smoothstep(.11,.5,length(gl_PointCoord-.5))));
+ }`,2,true,{anchor:{value:new T.Vector3()},age:{value:0}},true);
 }

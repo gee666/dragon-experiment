@@ -65,7 +65,9 @@ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/429496
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 U.unproject={value:new T.Matrix4()};
 U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
+for(const name of ['load','hunt','aim'])U[name]={value:new T.Vector4()};
 U.snap={value:0};U.action={value:new T.Vector4()};U.gaze={value:new T.Vector2()};
+U.wakeLine={value:fleet.map(()=>new T.Vector4())};
 U.impact={value:new T.Vector4()};U.boats={value:fleet.map(()=>new T.Vector4())};
 // A lattice of independent random scalars, not an image or a cloud field.
 // The GPU interpolates neighbouring samples for continuous 3D turbulence.
@@ -272,10 +274,11 @@ float walk(float y,float salt){
  }
  return x;
 }
-float mainFork(float y){return .146-.31*y+walk(y,3.);}
+float mainFork(float y){return .146-.31*y+walk(y,3.+floor(clock/14.));}
 vec3 lightning(vec3 d){
  float y=d.y;
- float x=atan(d.x,-d.z);
+ if(bolt<.012)return vec3(0.);
+ float x=atan(d.x,-d.z)+.23*sin(floor(clock/14.)*47.);
  if(x<-.24||x>.45||y>.42)return vec3(0.);
  float dx=abs(x-mainFork(y));
  float pixel=1./(frame.y*1.37*lens.x);
@@ -291,7 +294,7 @@ vec3 lightning(vec3 d){
   float b=abs(x-branch);
   energy+=.52*(1.-smoothstep(.016,.135,age))*exp(-b/(.00012+pixel*.53));
  }
- return vec3(.53,.82,1.)*(energy*(.47+.12*sin(12.74*clock)+3.2*bolt)+bolt*.35*exp(-dx*8.))*(1.-smoothstep(.229,.369,y));
+ return vec3(.53,.82,1.)*(energy*(3.5*bolt)+bolt*.35*exp(-dx*8.))*(1.-smoothstep(.229,.369,y));
 }
 // Fractal ridgelines in three bands of aerial perspective.
 vec3 islands(vec3 d,vec3 color){
@@ -346,7 +349,7 @@ const flight=`
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,float opening){
  p=(p-vec3(301.,400.,0.))*(1.+.2*head)+vec3(301.,400.,0.);
- float nod=head*(.048*sin(phase-.65)+.052*sin(t*1.33)+.105*opening-.34*gaze.y);
+ float nod=head*(.048*sin(phase-.65)+.052*sin(t*1.33)+.105*opening-.34*gaze.y+.42*hunt.y+.15*hunt.x);
  p.xy=rot(nod)*(p.xy-vec2(301.,409.))+vec2(301.,409.);
  p.y+=head*10.*sin(phase-1.);
  N.xy=rot(nod)*N.xy;
@@ -355,6 +358,8 @@ vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,flo
  N.xz=rot(twist)*N.xz;
  p.z+=head*28.;
  p.y+=head*action.z*(58.+8.*sin(t*3.4));
+ p.x-=head*(49.*hunt.x-20.*hunt.y);
+ p.y-=head*(24.*hunt.y+9.*hunt.x);
  float bank=.064*sin(t*1.5)+.047*cos(phase-.6);
  p.xy=rot(bank)*(p.xy-vec2(481.,566.))+vec2(481.,566.);
  N.xy=rot(bank)*N.xy;
@@ -371,7 +376,7 @@ vec3 fly(vec3 p,inout vec3 N,float head){
 // Evaluate the jet from the throat out. Both the volume and incandescent
 // debris use this frame; the far end rises as the flame entrains air.
 const fireFrame=flight+`
-const float reach=982.;
+float reach=982.;
 const vec3 boxMin=vec3(0.,-.665,-.36),boxMax=vec3(1.16,.264,.36);
 // Keep the parcel of cooling smoke in the release frame after shutoff,
 // rather than dragging it around as the dragon banks away.
@@ -386,6 +391,13 @@ vec3 emitter(vec3 p){
 mat3 nozzle(out vec3 origin){
  vec3 mouth=vec3(228.,418.,0.);
  origin=emitter(mouth);
+ if(aim.w>.5){
+  vec3 v=aim.xyz-origin;
+  reach=max(100.,length(v)*1.1);
+  vec3 along=normalize(v);
+  vec3 side=normalize(cross(vec3(0.,1.,0.),along));
+  return mat3(along,cross(side,along),side);
+ }
  vec3 along=emitter(mouth+vec3(-84.,55.,0.))-origin;
  vec3 up=emitter(mouth+vec3(55.,84.,0.))-origin;
  vec3 side=emitter(mouth+vec3(0.,0.,100.))-origin;
@@ -393,6 +405,7 @@ mat3 nozzle(out vec3 origin){
 }
 vec2 jetPath(float t){
  float pulse=t*21.-clock*12.;
+ if(aim.w>.5)return vec2(.012*t*sin(pulse),.013*t*sin(.72*pulse));
  return vec2(-.141*t*t+.018*t*sin(pulse)+.007*t*cos(2.6*pulse),.029*t*sin(.72*pulse));
 }
 `;
@@ -828,10 +841,13 @@ vec3 flap(vec3 p,float side){
  float reach=smoothstep(0.,345.,s);
  float elbow=smoothstep(0.,146.,s)*(1.-smoothstep(150.,343.,s));
  // The proximal arm stays above the rib cage even at the bottom of the beat.
- float root=.49+.415*cos(phase+.35)+.165*fold;
+ float root=.49+.415*cos(phase+.35)+.165*fold+.22*effort.x*cos(phase);
  float outer=-.225+.964*cos(phase-.83)-.418*fold;
  root=mix(root,.23+.047*sin(clock*2.3)+side*action.w*.19,action.x);
  outer=mix(outer,-.21+.13*sin(clock*2.3-.56)-side*action.w*.41,action.x);
+ // Air loads the extended outer digits first on a pull-out.
+ root+=effort.y*.19;
+ outer+=effort.y*.7+effort.x*.31*cos(phase-.55);
  float halfBend=.5*(outer-root)*s/625.;
  float angle=root+2.*halfBend;
  float sinc=abs(halfBend)<.001?1.:sin(halfBend)/halfBend;
@@ -908,15 +924,16 @@ void main(){
   vec2 joint=hind?vec2(511.,679.)+farOffset*.43:vec2(401.,643.)+farOffset*.6;
   vec2 heel=vec2(658.,692.)+farOffset;
   vec2 palm=(hind?vec2(684.,773.):vec2(288.,704.))+farOffset;
-  float phase=beat-.54+limb*.217;
+  float phase=clock*.85+.13*sign(limb);
+  float stow=.67+.33*effort.w;
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
-  float upper=((hind?-.073:.042)+.106*sin(phase)+.059*sin(clock*1.4+limb)-(.19*action.x+.81*action.y)*(hind?.58:1.05))*w;
-  float lower=((hind?.014:-.062)+.158*sin(phase-.82)-.099*gape())*leg*
+  float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.55:1.13))*w;
+  float lower=((hind?.06:-.19)+.027*sin(phase-.82)-.035*gape())*leg*
      (hind?smoothstep(-4.,41.,position.x-joint.x)*smoothstep(-23.,7.,position.y-joint.y):
             smoothstep(-4.,29.,position.y-joint.y));
-  float ankle=hind?(-.057+.168*sin(phase-1.28))*leg*smoothstep(0.,27.,position.y-heel.y):0.;
+  float ankle=hind?(-.17+.032*sin(phase-1.28))*leg*smoothstep(0.,27.,position.y-heel.y):0.;
   float flex=leg*smoothstep(-19.,3.,position.y-palm.y)*
-             ((hind?-.081:.11)+.127*cos(phase-1.77)+.137*gape());
+             ((hind?-.081:.11)+.03*cos(phase-1.77)+.045*gape());
   // Curl each set of distal joints around a local hinge, not the wrist.
   // Work in the same oblique frame as the pad, bones and claw sheaths.
   vec3 rel=p-vec3(palm,hind?94.:111.);
@@ -929,7 +946,7 @@ void main(){
    float forward=dot(f,rel),across=dot(lateral,rel);
    float hallux=sign(forward);
    float dist=abs(forward);
-   float close=clamp(.41+.31*sin(phase-.87)+.11*cos(2.23*clock+limb)-.34*gape(),.0,1.);
+   float close=clamp(.75+.08*sin(phase-.87)-.17*gape(),.0,1.);
    float bend=close*smoothstep(14.,37.,dist)*smoothstep(1.,19.,rel.y);
    float angle=bend*(.76+.15*sin(.077*across+limb));
    vec2 hinged=rot(angle)*(vec2(dist,rel.y)-vec2(22.,17.))+vec2(22.,17.);
@@ -945,10 +962,14 @@ void main(){
   p.xy=heel+rot(ankle)*(p.xy-heel);
   p.xy=joint+rot(lower)*(p.xy-joint);
   p.xy=anchor+rot(upper)*(p.xy-anchor);
-  p.z+=sign(p.z)*w*(5.+9.*sin(phase));
+  p.z+=sign(p.z)*w*(10.+3.*sin(phase));
   N.xy=rot(upper+lower+ankle+flex)*N.xy;
   float chest=exp(-dot((p.xy-vec2(383.,574.))/132.,(p.xy-vec2(383.,574.))/132.));
   float inhale=chest*(.032*sin(clock*2.1)+.059*gape())*(1.-leg);
+  if(hunt.w>.5){
+   float dist=length(vec2(p.x-324.,p.y-392.-(hunt.z-.98)*211.));
+   p.z*=1.+.52*exp(-dist*dist/2520.)*smoothstep(.82,1.2,hunt.z)*(1.-smoothstep(1.51,1.9,hunt.z));
+  }
   p.yz+=vec2(p.y-537.,p.z)*inhale;
   float lift=chest*smoothstep(39.,116.,abs(p.z))*(1.-leg);
   p.y-=lift*(13.*cos(beat+.17)+4.);
@@ -958,7 +979,7 @@ void main(){
   float arc=(lengthAlong-510.)*.0054;
   // Uncoil from the tip back to the hips. Each hinge carries the distal ones.
   if(tail>0.){
-   float stream=(.11+.21*action.x+.68*action.y)*(.92+.08*cos(1.6*clock));
+   float stream=mix(.16+.23*action.x+.61*action.y,.87,effort.w*(1.-action.y))*(.95+.05*cos(1.6*clock));
    float a=-.63*stream*smoothstep(985.,1128.,lengthAlong);
    float b=-1.14*stream*smoothstep(850.,1000.,lengthAlong);
    float c=-1.18*stream*smoothstep(717.,876.,lengthAlong);
@@ -972,6 +993,12 @@ void main(){
   p.y+=tail*(30.*sin(clock*2.08-arc)+11.*sin(beat-arc*.73));
   p.x+=tail*17.*sin(clock*1.35-arc);
   p.z+=tail*((1.-action.z)*101.*sin(clock*1.21-arc)+action.z*154.*sin(clock*3.4-arc)-action.w*154.+.24*(p.y-786.));
+  if(tail>0.){
+   float lag=effort.z*tail*tail;
+   p.yz=rot(lag)*(p.yz-vec2(581.,0.))+vec2(581.,0.);
+   p.y+=115.*tail*effort.y;
+   N.yz=rot(lag)*N.yz;
+  }
   if(part==0.&&metal==10.&&position.x<559.&&position.y<626.){
    float side=sign(position.z);
    float w=smoothstep(54.,147.,abs(position.z))*smoothstep(392.,470.,position.y)
@@ -2008,7 +2035,7 @@ void main(){
   float t=p.x;
   vec2 lateral=p.yz-jetPath(t);
   float r=length(lateral);
-  float width=.014+.104*t+.018*smoothstep(.085,.46,t);
+  float width=(.014+.104*t+.018*smoothstep(.085,.46,t))*clamp(950./reach,.58,1.28);
   float front=smoothstep(.0,.112,breath-t*.49);
   float gas=0.,soot=0.;
   vec3 source=vec3(0.);
@@ -2025,7 +2052,7 @@ void main(){
    float fold=(billow-.5)*1.6+(tongues-.5)*2.26+(heat-.5)*1.25;
    float instability=(.56+.44*smoothstep(.015,.29,t))*(.63+.59*shear);
    float field=1.-r/width+instability*fold+.06*sin(phase);
-   field-=.65*smoothstep(.45,.965,t)+.85*smoothstep(.77,1.,t);
+   field-=aim.w>.5?.48*smoothstep(.87,1.,t):.65*smoothstep(.45,.965,t)+.85*smoothstep(.77,1.,t);
    float flame=smoothstep(.108,.57,field);
    float core=clamp(.48*field+.33-.55*t+1.28*(heat-.5)+1.04*(tongues-.5),0.,1.);
    vec3 color=mix(vec3(.41,.038,.008),vec3(1.07,.243,.012),smoothstep(.05,.44,core));
@@ -2141,9 +2168,7 @@ const grade=new T.ShaderMaterial({
   return light*smoothstep(.62,.96,dot(light,vec3(.36,.49,.15)));
  }
  void main(){
-  float crossing=1.-smoothstep(.0,.31,abs(impact.z));
-  vec2 shift=vec2(sin(st.y*43.+clock*12.),cos(st.x*37.+clock*19.))*crossing*.023;
-  vec4 filmSample=textureLod(source,st+shift,2.7*crossing);
+  vec4 filmSample=textureLod(source,st,0.);
   vec3 rgb=filmSample.rgb;
   float center=depth(st);
   if(center<2900.){
@@ -2166,7 +2191,9 @@ const grade=new T.ShaderMaterial({
   rgb+=(1.-.82*fire)*(.086*halo(2.)+.112*halo(4.)+.135*halo(5.));
   vec2 p=st-.5;
   rgb*=1.035-.39*dot(p,p);
-  rgb=mix(rgb,vec3(.29,.69,.76)+.24*shift.y,crossing*.8);
+  float time=mod(clock,160.);
+  rgb*=1.-smoothstep(157.2,159.6,time);
+  if(clock>=160.)rgb*=smoothstep(.0,1.32,time);
   gl_FragColor=vec4(rgb,1.);
  }`
 });

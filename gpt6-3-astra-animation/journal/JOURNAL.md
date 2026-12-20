@@ -25,3 +25,17 @@ Coordinator's own read (from contact sheets and 6 fps strips):
 - Wakes in the top-down shots read as straight painted stripes.
 
 An independent judge (fresh Astra worker, Esi, watching the video) was asked for a ranked review in `journal/review-01.md`.
+
+**Judge result (Esi):** 16 ranked, timestamped symptoms; **animation 5/10**. The biggest lever is weight at sea impact, take-off and dive pull-out. See `review-01.md`. The judge's review is far more precise about motion than the coordinator's still-frame read: it caught wings not driving the loop, catches that never resolve, crew who look like cheering spectators, the spin-on-a-spindle roll, and a lightning bolt that hangs frozen.
+
+## Iteration 2: judge review + client notes (Dakota, resumed)
+
+Prompt style: hand over the recording and the judge's review file (symptoms only), plus 5 client notes (ghost-like surfacing, legs pedalling in the air, sailors as specks who must visibly panic while boats react, fire hit or miss must read, wakes look like painted stripes). "Don't remove the beats, make each one land", and "you'll be judged on motion over time by the same reviewer."
+
+### Result of iteration 2
+
+Recording: `journal/video/02-film.mp4` (2:45). Client frames: `02-film-*.jpg`; model proof: `02-model-*.jpg`.
+
+Visible from the contact sheets: boats now catch fire and keep burning with smoke for the rest of the film. Sailors dive overboard in close shots. A golden "escapee" fish gives the underwater hunt a through-line and ends in a visible catch. Wakes are broken and curved. The cyan fog transition is gone.
+
+A **fresh, blind judge (Blair)** reviews this recording without seeing v1, for an unbiased score → `review-02.md`.
