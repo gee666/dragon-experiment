@@ -264,3 +264,10 @@ The coordinator delegates the reference hunt to the model: find freely licensed 
 ## Animation reference: plot source and rig landmarks on a shared phase axis
 
 Six freely licensed or public-domain downloads are stored locally. [Sources, terms and measured timings](reference/SOURCES.md). Free footage yielded an albatross water run, otter turn and an assisted training recovery, not verified exhaustion. A red kite pull-up, gannet bank and pelican entry are partial references; no continuous steep aerial recovery was usable. The [comparison page](../studies/compare.html) overlays hand estimates and samples the live rig. The albatross's feet continue striking while the wings stay high. The otter's tail changes sides after the body. The swimmer folds across the rail long before getting upright. Camera motion, pose and speed differences rule out direct acceleration comparisons.
+
+
+## Animation study: Run under the raised wing and resist release
+
+Fresh silhouette scores: 6.5, 6.5, 6, 6.5. Below 8. The albatross's last foothold arrives close to the bottom of the beat; the old study swung a hind foot above the hip instead. Gave the legs an independent running cycle, added a loaded return at the wrist, and held the last stroke down longer. The shoulder sample now drops about a metre from the top of the last recovery to the next catch. The shared leg rig also accepts a separate flare extension for the dive. All four reviewers believed the failed attempt more than the release. The final reviewer still saw a hoist at 5.65–6.50. No numerical gain over the earlier best.
+
+[Study](../studies/takeoff.html) · [Local recording](video/16-study-takeoff.mp4)

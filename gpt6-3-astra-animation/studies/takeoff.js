@@ -1,5 +1,5 @@
 'use strict';
-studies.takeoff={label:'Water takeoff',start:34,length:7.625,width:35.8,center:[-10.66,6.03,0],view:[-54,0,86],
+studies.takeoff={label:'Water takeoff',start:34,length:7.625,width:35.5,center:[-11.93,5.69,0],view:[-77,0,86],
  prepare(){buildLaunch(trajectory,34,7.625);}
 };
 // Muscles drive the humerus; the forearm yields under load. Integrate
@@ -7,8 +7,8 @@ studies.takeoff={label:'Water takeoff',start:34,length:7.625,width:35.8,center:[
 function buildLaunch(frames,start,length){
  const strokes=[[0,.03],[.37,.29],[.86,1.08],[1.03,1.01],[1.58,-.56],[1.81,-.62],
   [2.14,-.48],[2.68,.37],[2.82,.42],[3.12,-.28],[3.35,-.18],
-  [3.68,.13],[4.04,1.26],[4.28,1.23],[4.68,-.85],[4.87,-.88],
-  [5.42,1.39],[5.64,1.29],[6,-1.17],[6.13,-1.09],[6.79,1.16],[6.87,1.1],[7.22,-1.05],[7.54,-.96]];
+  [3.43,-.23],[3.61,.24],[3.97,1.2],[4.12,1.08],[4.58,-.73],[4.83,-.76],
+  [5.21,1.24],[5.43,1.19],[5.69,-.08],[6.08,-.63],[6.45,-.53],[6.81,1.19],[6.91,1.12],[7.27,-.74],[7.5,-.78],[7.65,-.56]];
  let y=1.23,vy=0,x=0,v=.54;
  const muscle={wrist:0,wristRate:0,lift:0,liftRate:0,hip:0,hipRate:0,tilt:.06,tiltRate:0};
  const first=Math.round(start*Hz);
@@ -16,18 +16,28 @@ function buildLaunch(frames,start,length){
   const i=first+j,t=j/Hz,q=frames[i];
   const angle=track(strokes,t)[0],rate=(angle-track(strokes,t-dt)[0])/dt;
   const power=max(0,-rate),recover=max(0,rate);
-  const stroke=smooth(.96,1.72,t)+smooth(4.09,4.78,t)+smooth(5.39,5.88,t);
+  // A pair of footfalls straddles the high wing; the last push
+  // finishes as the wrist approaches its lower reversal.
+  const stride=(t-4.26)*TAU/.84;
+  const plant=(phase)=>max(0,cos(phase))**2;
+  const run=envelope(3.59,6.02,t,.27);
+  const push=run*(plant(stride)+plant(stride+PI));
+  const stroke=(stride-1.1)/PI;
   const wet=smooth(1.78,.28,y);
   const load=smooth(3,1,y);
   const depth=smooth(.55,-.38,y+4.3*sin(muscle.wrist)-.59);
   spring(muscle,'wrist',angle+.035*power,depth>0?8:13,.83);
-  const work=power*(t<2?4.85:t<3.6?.45:t<5?3.94:t<6.4?4.52:4.42);
-  spring(muscle,'lift',work,21,.71);
+  const work=power*(t<2?4.85:t<3.6?.45:t<5?3.23:t<6.6?6.15:5.31);
+  spring(muscle,'lift',work,t<3.5?21:33,.71);
   const buoyant=wet*(gravity+23*max(0,1.-y))-wet*(vy<0?4.2:5)*vy;
-  const lift=muscle.lift+min(8.2,.052*v*v);
-  const ay=buoyant+lift-gravity-.13*vy-.36*recover*load;
+  const lift=muscle.lift+min(8.2,.035*v*v);
+  const slam=envelope(2.56,3.13,t,.18);
+  const anchored=envelope(4.6,5.91,t,.21);
+  const tear=envelope(5.81,6.06,t,.098);
+  const ay=buoyant+lift+push*(4.45+.6*anchored)+7.7*tear-gravity
+     -.13*vy-.36*recover*load-.97*recover*envelope(6.3,7.15,t,.16)-1.13*max(0,vy)*anchored-3.8*min(0,vy)*slam;
   vy+=ay*dt;y+=vy*dt;
-  v+=dt*(power*(t<2?2.33:t<3.56?.21:1.72)-(.016+1.21*wet+.087*depth)*v*v);
+  v+=dt*(power*(t<2?2.33:t<3.56?.21:1.39)+push*4.25+tear*19-(.016+1.21*wet+.087*depth+.075*anchored)*v*v);
   x-=dt*v;
   const hit=envelope(2.71,3.68,t,.36);
   spring(muscle,'tilt',clamp(.055+.04*vy+.008*work,-.23,.43),8,.78);
@@ -55,5 +65,36 @@ function buildLaunch(frames,start,length){
   q.hip-=.41*punch;
   q.arm+=.18*gather-.09*punch;
   q.tip+=.11*gather-.02*punch;
+  q.scapula+=.27*envelope(.26,.9,t,.28)+.37*slam;
+  q.eyeLift-=.63*envelope(2.76,3.78,t,.31);
+  q.tilt-=.16*envelope(2.72,3.65,t,.23);
+  if(t>3.45){
+   const w=smooth(3.45,3.93,t),hold=1-smooth(5.65,6.55,t);
+   const pull=clamp(muscle.lift/20);
+   q.bank=mix(q.bank,.19*sin(stride)*run-.18*hold+.151*sin(5*t),w);
+   q.tilt=mix(q.tilt,.052+muscle.tilt*.59-.021*recover,w);
+   q.rudder=mix(q.rudder,-.24+.48*smooth(5.81,7.35,t),w);
+   q.scapula=mix(q.scapula,.12*recover-.057*power+.23*pull,w);
+   q.breast=mix(q.breast,.031*vy-.19*pull+.046*push,w);
+   q.eyeLift=mix(q.eyeLift,-.13*pull-.15*vy+.18*hold,w);
+   q.hip=mix(q.hip,.39*muscle.hip-.32*push+.13*hold,w);
+   q.gazePitch=mix(q.gazePitch,-.86*q.tilt-.12*pull,w);
+   q.arm=mix(q.arm,angle+.26*drag+.09*pull,w);
+   q.tip=mix(q.tip,muscle.wrist+.61*drag+.37*pull,w);
+   q.reach=stroke;
+   q.effort=mix(load,.27*hold+.32*drag,w);
+   const brace=envelope(5.14,5.76,t,.24)+envelope(6.56,7.27,t,.265);
+   const thrust=envelope(4.33,4.88,t,.22)+tear+envelope(7.19,7.77,t,.19);
+   q.breast+=.36*thrust-.4*brace;
+   q.scapula+=.43*brace-.31*thrust;
+   q.tip-=.25*recover/5;
+   q.arm-=.21*pull;
+   q.rudder-=.34*envelope(5.87,6.71,t,.31);
+   q.arm+=.24*envelope(5.68,6.12,t,.165);
+   q.tip+=.22*envelope(5.75,6.23,t,.18);
+   q.hip-=.61*thrust+.26*envelope(5.91,6.7,t,.34);
+   q.eyeLift-=.22*thrust;
+   q.tilt+=.107*thrust-.087*brace;
+  }
  }
 }

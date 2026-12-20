@@ -12,7 +12,7 @@ const observations={
   labels:["Eye","Wing root","Breast","Hip","Near tip","Visible foot"],
   axes:"height",
   contact:[1,0,0,1,1,0,1,1,0,0,0,0,0,0,0],
-  range:[5.22,6.56],
+  range:[4.91,6.3],
   note:"Last running steps. The waterline is not a fixed datum in this panning slow-motion shot. Watch the trailing foot and the high wing.",
   rows:[
    [237,89,197,82,211,99,165,96,208,113,153,128],
@@ -40,7 +40,7 @@ const observations={
   height:180,
   labels:["Head","Wing root","Breast","Hip","Image-left tip","Foot"],
   axes:"height",
-  range:[1.24,2.58],
+  range:[1.67,3.23],
   note:"Low kite swoop, not a vertical pull-out. Compare the wing reversal and the hanging feet, not altitude or absolute speed.",
   rows:[
    [293,63,282,72,300,85,311,94,156,20,318,108],

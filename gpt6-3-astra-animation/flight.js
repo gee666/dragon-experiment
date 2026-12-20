@@ -241,7 +241,9 @@ function navigate(t){
  if(state.mixRig){
   const k=state.mixRig;
   U.strokeRig.value.set(k,state.arm,state.tip,state.effort);
-  U.runStep.value.set(1.1+state.reach*PI+.59*sin((s+(s<40?3:0))*4.),state.diveMix?0:.71*(1-smooth(4.29,6.74,state.y)));
+  U.swimBend.value.w=state.diveMix*state.reach;
+  const phase=s-(study?34:31);
+  U.runStep.value.set(1.1+state.reach*PI,state.diveMix?0:k*envelope(3.96,6.33,phase,.34));
   if(study){
    U.gaze.value.set(0,0);U.aim.value.w=0;U.breath.value=-100;U.snap.value=0;
   }else if(s<40){
