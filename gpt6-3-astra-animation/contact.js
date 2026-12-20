@@ -2,7 +2,7 @@
 // Pressure sources are recorded in world space, not parented to the
 // actor or camera. Each displaced patch leaves a travelling wave, foam,
 // aerated spray and a collapsing hollow. Time is the only playback input.
-const impacts=[];
+const impacts=[],bubblePath=[];
 const scaleWater=3, patchSize=256;
 // Sample the rendered chain rather than a straight line from the hips.
 // Mirrors the hinge transforms in the skin shader (bind coordinates, cm).
@@ -15,21 +15,19 @@ function tailProbe(i,t,h){
   point[b]=x*sin(angle)+y*cos(angle)+oy;
  }
  const {tuck,fold,pull,roll,paddle}=posture(h,t);
- const stream=.72+.06*cos(t*1.27-r*.56)+.15*h.submerged+.058*max(fold,tuck,abs(sin(roll)),pull)+.13*tuck;
+ const stream=.72+.06*cos(t*1.27-r*.56)+.15*h.distalWater+.058*max(fold,tuck,abs(sin(roll)),pull)+.13*tuck;
  rotate(0,1,707,905,-.63*stream*smooth(985,1128,s));
  rotate(0,1,839,891,-1.14*stream*smooth(850,1000,s));
  rotate(0,1,862,781,-1.18*stream*smooth(717,876,s));
  rotate(0,1,753,687,-.56*stream*smooth(543,749,s));
  point[1]+=w*(28*sin(2.08*t-r)+31*sin(b-r*.73));
  point[0]+=w*17*sin(1.35*t-r);
- point[2]+=w*((1-h.submerged)*101*sin(1.21*t-r)+h.submerged*181*sin(h.scull-r-1.02)-154*h.bank+.24*(point[1]-786));
- rotate(1,2,581,0,(roll-rollAt(t-.41))*w*w*.54);
+ point[2]+=w*((1-h.distalWater)*101*sin(1.21*t-r)+h.distalWater*19*sin(h.scull-r-1.02)-154*h.bank+.24*(point[1]-786));
  point[0]-=w*clamp(h.tailDrag/12)*42;
  point[1]+=w*(32*pull+64*h.wet+47*h.flex);
- rotate(0,1,604,626,clamp(h.tilt-trajectory[max(0,Math.round((t-.39)*Hz))].tilt,-.61,.61)*w*(.77-.63*pull)-h.rudder*smooth(514,908,s));
+ rotate(0,1,604,626,clamp(h.tilt-h.pitchMemory,-.61,.61)*w*(.77-.63*pull)-h.rudder*smooth(514,908,s));
  const chase=smooth(490,1240,s),pelvis=smooth(254,476,s);
  point[1]-=pelvis*(h.hip-h.breast)*100*(1-.43*chase);
- point[2]+=mix(mix(h.sweep,h.lumbar,pelvis),h.lumbar*.38+h.lash*1.49,chase)*100;
  rotate(0,1,481,566,.023*sin(t*1.5)+.016*cos(b-.6)-.06*paddle*sin(h.scull));
  rotate(1,2,550,0,.072*sin(t*.87)+.035*sin(b));
  return [(point[0]-507+22*sin(.79*t))*.01,(517-point[1]-riseAt(h,pull))*.01,point[2]*.01];
@@ -57,7 +55,11 @@ function sparProbe(a,t,side,s){
  const bank=.023*sin(t*1.5)+.016*cos(b-.6)-.06*paddle*sin(a.scull);
  const roll=.072*sin(t*.87)+.035*sin(b);
  const up=517-localY-aft*bank+side*span*roll-riseAt(a,pull);
- return [aft*.01,up*.01,side*span*.01+a.sweep];
+ const dart=.84*a.streamline*(1-paddle);
+ const edge=(x-475)*.48;
+ const finUp=517-(507-.105*s+.49*edge)-riseAt(a);
+ return [.01*mix(aft,-110+edge+.56*s+22*sin(.79*t),dart),
+         .01*mix(up,finUp,dart),side*.01*mix(span,60+s*.218-.21*edge+38*smooth(0,280,s),dart)];
 }
 // Dynamic pressure streams the wet tail aft. Use the free tip's
 // immersion to load a hinge, then let the stored bend unwind in air.
@@ -66,15 +68,17 @@ function streamTail(){
  const point=new T.Vector3(),frame=new T.Euler();
  for(let i=0;i<trajectory.length;i++){
   const a=trajectory[i],t=i/Hz,u=t-closeTo(launches,t);
-  const skim=max(envelope(.15,5.36,u,.96),envelope(46.71,49.54,t,.45));
+  const trailing=max(envelope(1.94,5.08,t,.8),envelope(109.24,113.6,t,.71),envelope(146.84,148.91,t,.44));
+  const skim=max(trailing,envelope(.15,5.36,u,.96),envelope(46.71,49.54,t,.45));
   a.rudder=0;
-  if(!skim)continue;
+  if(!skim){hinge.lift=hinge.liftRate=0;continue;}
   frame.set(a.bank+rollAt(t),a.head,-a.tilt,'YZX');
-  point.set(...tailProbe(124,t,a)).applyEuler(frame);
+  backbone.solve(t,a);
+  point.set(...backbone.probe(tailProbe(124,t,a),arc[124])).applyEuler(frame);
   const depth=swellHeight(a.x+point.x,a.z+point.z,t)-a.y-point.y;
   const length=Math.hypot(point.x-1.1,point.y+1.2);
-  const rise=clamp((depth-.36)/max(3,length),0,.85);
-  const peel=smooth(2.98,3.5,u)*smooth(2.4,5.8,a.vy);
+  const rise=clamp((depth-.36+.31*trailing)/max(3,length),0,.85);
+  const peel=smooth(2.98,3.5,u)*smooth(2.4,5.8,a.vy)*(1-trailing);
   const load=(Math.asin(rise)+.27*peel)*smooth(2,11,a.v)*skim;
   spring(hinge,'lift',load,load>hinge.lift?24:7,.91);
   a.rudder=hinge.lift*skim;
@@ -100,29 +104,36 @@ function recordContacts(){
   // A large volume moving just below the surface pushes up a bow wave.
   const swell=m*max(0,vy)*exp(-max(0,depth)*.75)*smooth(-r,0,depth);
   if(energy<.075&&swell<.35)return;
-  impacts.push({t,x:p.x,y:h,z:p.z,vx,vz,vy,r,energy,swell,skirt});
+  impacts.push({t,x:p.x,y:h,z:p.z,vx,vz,vy,r,energy,swell,skirt,tail:id>=40&&id<=50});
  }
  const M=new T.Matrix4(),q=new T.Vector3();
  for(let n=1;n<=duration*32;n++){
   const t=n/32;
   const a=trajectory[n*3];
-  if(abs(a.y)<12){
+  const swimming=a.y<0;
+  if(abs(a.y)<12||swimming){
+   backbone.solve(t,a);
    M.makeRotationFromEuler(new T.Euler(a.bank+rollAt(t),a.head,-a.tilt,'YZX'));
    const point=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).add(q.set(a.x,a.y,a.z));
+   if(swimming){
+    // Deposit bubbles along the actual path of the hips, not a
+    // horizontal line extending behind the current pose.
+    bubblePath[n]=point(...backbone.probe(tailProbe(52,t,a),arc[52]));
+   }
    // The leading radii are small. The breast, back and hips displace
    // the bulk of the water. The dragging tail releases it progressively.
-   sample(t,0,point(-3.75,.62+a.eyeLift,.13),.56,1.32);
-   sample(t,1,point(-2.42,.19+mix(a.eyeLift,a.breast,.52),a.sweep*.56),.77,1.48);
+   sample(t,0,point(...backbone.probe([-3.75,.62+a.eyeLift,.13],0)),.56,1.32);
+   sample(t,1,point(...backbone.probe([-2.42,.19+mix(a.eyeLift,a.breast,.52),0],165)),.77,1.48);
    // Use the actual cross sections here. Oversized spheres made
    // spray under the sternum even when it cleared the crest.
    for(const [id,j,mass] of [[2,35,3.95],[3,46,3.72],[4,56,1.52]]){
     const rib=tailProbe(j,t,a);
     rib[1]-=.14*a.tailWet*(j<=35? smooth(244,368,arc[j]):1.-smooth(368,497,arc[j]));
-    sample(t,id,point(...rib),center[j][3]*.01,mass);
+    sample(t,id,point(...backbone.probe(rib,arc[j])),center[j][3]*.01,mass);
    }
    for(let j=0;j<11;j++){
     const tail=tailProbe(60+j*7,t,a);
-    sample(t,40+j,point(...tail),.51-.029*j,.61,1.22);
+    sample(t,40+j,point(...backbone.probe(tail,arc[60+j*7])),.51-.029*j,.61,1.22);
    }
    for(let j=0;j<2;j++){
     const side=2*j-1;
@@ -130,7 +141,7 @@ function recordContacts(){
     const u=t-closeTo(launches,t);
     const run=surfaceStride(u,a.y),step=runStride(u,a.v)+PI*(1-j);
     const plant=max(0,sin(step));
-    const toe=point(1.19-run*1.52*cos(step),-1.87+a.hip-run*(1.07*sin(step)+.18),side*1.15+a.lumbar);
+    const toe=point(...backbone.probe([1.19-run*1.52*cos(step),-1.87+a.hip-run*(1.07*sin(step)+.18),side*1.15],440));
     sample(t,12+j,toe,.42,.81,5.61*run*plant);
     if(plant*run>.7&&toe.y<swellHeight(toe.x,toe.z,t)+.3){
      impacts.push({t,x:toe.x,y:swellHeight(toe.x,toe.z,t),z:toe.z,r:.31,
@@ -139,7 +150,7 @@ function recordContacts(){
     // Match the integral of the spar angle used in the vertex shader.
     for(let k=0;k<6;k++){
      const span=128+k*92;
-     sample(t,14+j*6+k,point(...sparProbe(a,t,side,span)),.35,.41+.42*a.span,9.2*a.press,true);
+     sample(t,14+j*6+k,point(...backbone.probe(sparProbe(a,t,side,span),280)),.35,.41+.42*a.span,9.2*a.press,true);
     }
    }
   }
@@ -208,7 +219,10 @@ function buildWater(){
    const high=(.52+rand()**2)*speed*(skirt?1.46:2.11);
    const lateral=skirt?1.46:1.5;
    launch.push(x+spread*dirX,y+rand()*.24-.11,z+spread*dirZ,t);
-   velocity.push(vx*.23+speed*dirX,high,vz*.24+speed*dirZ*lateral);
+   // Water picked up on the travelling edge still has some of
+   // the tail's velocity. Leave the taller spray behind in the wake.
+   const carry=e.tail&&k%3!==0?.73:.23;
+   velocity.push(vx*carry+speed*dirX,high,vz*carry+speed*dirZ*lateral);
    look.push(rand(),rand(),sqrt(force)*.26);
   }
  }
@@ -250,6 +264,14 @@ function firstTime(array,at,stride=1,index=0){
 const foamField=new Float32Array(patchSize*patchSize),heaveField=foamField.slice();
 function updateWater(t,p){
  drain(t);
+ if(p.y<0){
+  U.bubbleTrack.value.forEach((v,i)=>{
+   const sample=t*32-i*3;
+   const j=Math.floor(sample);
+   const start=bubblePath[j]||p;
+   v.copy(start).lerp(bubblePath[j+1]||start,sample-j);
+  });
+ }
  const N=patchSize,center=U.patchOrigin.value;
  const origin=p.clone();
  if(t>150)origin.lerp(shipAt(10,t),smooth(150,152,t));

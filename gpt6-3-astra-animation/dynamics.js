@@ -210,8 +210,8 @@ const guns=[
  // fires back, giving the chase a cause rather than another flyby.
  {boat:2,fire:38.58,flight:1.18,miss:2.8,kick:1},
  {boat:4,fire:62.01,flight:1.02,miss:3.42,kick:1},
- {fire:144.51,flight:1.49,miss:7.64,kick:1},
- {fire:144.83,flight:1.54,miss:-7.87,kick:-1},
+ {fire:144.51,flight:1.49,miss:6.04,kick:1},
+ {fire:144.83,flight:1.54,miss:-6.21,kick:-1},
  {fire:145.4,flight:1.44,miss:8.74,kick:1},
  {fire:146.47,flight:1.64,miss:-4.9,kick:-1},
  {fire:146.79,flight:1.45,miss:3.4,kick:1}
@@ -313,8 +313,48 @@ function localDeck(i,t,x,y,z){
  const h=helm(i,t);
  return new T.Vector3(x,y,z).applyEuler(new T.Euler(h.heel,h.yaw,h.pitch,'YZX')).add(new T.Vector3(h.x,h.y,h.z));
 }
+// A shallow barrel, not an axial spin. Ease up into the bank and
+// carry the lifted mass sideways before returning to the dive line.
+function barrel(q,t){
+ if(t<=16.26||t>=20.12)return;
+ const phase=TAU*(t-16.26)/3.86;
+ const lift=1-cos(phase);
+ q.y+=.88*lift;
+ q.z+=1.57*lift*sin(phase);
+ const vy=.88*sin(phase)*TAU/3.86;
+ const vz=1.57*(sin(phase)**2+lift*cos(phase))*TAU/3.86;
+ q.vy+=vy;q.vz+=vz;
+ q.head+=Math.atan2(vz,q.v)*.71;
+ q.tilt+=Math.atan2(vy,q.v)*.65;
+}
+// Carry the attack pitch into the loop. The tangent of the integrated
+// arc starts level, but the body is still nose down as we enter it.
+// A jump here would propagate once per vertebra as each samples it.
+function easeIntoLoop(){
+ const i=loopStart*Hz-32,j=i+48;
+ const a=trajectory[i].tilt,b=trajectory[j].tilt;
+ const m=(a-trajectory[i-1].tilt)*(j-i);
+ const n=(trajectory[j+1].tilt-b)*(j-i);
+ for(let k=i+1;k<j;k++){
+  const u=(k-i)/(j-i);
+  trajectory[k].tilt=mix(a,b,u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*n);
+ }
+}
 function bakeWorld(){
  simulateFlight();
+ easeIntoLoop();
+ trajectory.forEach((q,i)=>{
+  const t=i/Hz;
+  barrel(q,t);
+  // Keep the final circling bank in the same history as every other
+  // turn. Otherwise the spine keeps following the straight outtake.
+  if(t>154.16){
+   const u=t-154.16,k=smooth(0,.62,u);
+   q.head=mix(q.head,-min(PI,.7*u)+.44*smooth(3.78,5.3,u),k);
+   q.bank=mix(q.bank,-.71*envelope(0,4.94,u,.99),k);
+   q.tilt=mix(q.tilt,TAU-.05+.16*sin(1.3*u)*exp(-.19*u),k);
+  }
+ });
  solveBody();
  fleetState=fleet.map((_,i)=>hullRun(i));
 }
@@ -323,6 +363,7 @@ function bakeWorld(){
 // stroke separately. Store every sample so seeking has no warm-up.
 function solveBody(){
  const rig={rib:0,ribRate:0,hip:0,hipRate:0,brace:0,braceRate:0,compression:0,compressionRate:0};
+ const memory=.39*Hz,delay=Math.floor(memory);
  const at=(i,delay)=>trajectory[clamp(i+Math.round(delay*Hz),0,trajectory.length-1)];
  for(let i=0;i<trajectory.length;i++){
   const t=i/Hz,q=trajectory[i];
@@ -378,10 +419,12 @@ function solveBody(){
     +pull*(1.53*pitchLead+.22*highG);
   q.eyeLift=clamp(q.eyeLift,q.breast-.76,q.breast+.87+.38*pull);
   q.bow=arch;
-  // Propagate turn into the lumbar spine before it reaches the lash.
+  q.pitchMemory=mix(trajectory[max(0,i-delay)].tilt,trajectory[max(0,i-delay-1)].tilt,memory-delay);
   q.steer=paddle*clamp(at(i,.14).head-at(i,-.27).head,-.86,.86);
-  q.sweep=paddle*(.61*sin(q.scull-.48)+.22*q.steer);
-  q.lumbar=paddle*.86*sin(q.scull-1.94)-.79*q.steer;
-  q.lash=paddle*clamp(q.head-at(i,-.62).head,-1.12,1.12);
+  // The shoulders cross first. Don't uncoil a dry tail when only
+  // the breast is below water, or flick it straight on emergence.
+  q.distalWater=(at(i,-.19).submerged+2*at(i,-.39).submerged+at(i,-.59).submerged)*.25;
+  const entry=t-closeTo(entries,t);
+  q.streamline=envelope(-1.21,1.45,entry,.83);
  }
 }

@@ -147,3 +147,19 @@ Recording: `journal/video/08-film.mp4` (1:42). Client frames: `08-film-*.jpg`; 6
 The model's own reviewers (verbatim brief): blind 6.5 and 6; side by side **v7 6.4 vs v8 7.1**. It did a final pass after the reviews, which is unscored. It also sent an interim `message_lead_agent` while it waited for its reviewers.
 
 **User feedback (direct):** *"his body is too rigid, when he is doing the stunts, it's looking so unnatural, it should twist, flex, like naturally a body would. Underwater also only the tail twists left and right, not the body itself."* Confirmed in the strips: in the roll the torso turns like a rigid log, and underwater the chest-to-hips block stays straight while only the tail sways.
+
+## Iteration 9: the user's own note, spine flexibility (Dakota, resumed, +3 reviewers)
+
+Prompt: the user's observation relayed as the client's own, with three 6 fps frame strips as visual evidence (roll, swim, loop), animal references (crocodile, otter, sea snake), and an acceptance test the model can check itself: "freeze any frame mid-stunt and I should see an S-curve or twist, not a straight log". Proof must be its own frame strips, in the same format.
+
+### Result of iteration 9
+
+Recording: `journal/video/09-film.mp4`. Client strips: `09-strip-roll.jpg`, `09-strip-underwater.jpg`, `09-strip-loop.jpg` (compare with the `08-strip-*` set). Model strips: `09-model-strip-*.jpg` in the same format, plus an overhead swim study and a dodge strip.
+
+**The user's note landed at once, and it uncovered a real defect.** The model found that the old rig couldn't rotate successive spine sections independently, and that two animation signals never reached the shaders because their names didn't match. It built a 36-section articulated spine. In the strips, the swim now undulates from the neck through the hips with the wings folded into fins, and the roll shows the shoulders leading and the tail whipping through in an S-curve.
+
+Model's reviewers (verbatim brief): blind 6 and 6.5; side by side **v8 6.5 vs v9 7**, with the quote: "The difference between air and water finally reads." The reviewers caught a new stepped zigzag in the neck during underwater bites; the model rebuilt the throat deformation afterwards (unscored).
+
+**Lesson:** a direct, physical observation from someone *watching the motion*, plus frame strips as evidence, found a rig-level bug that eight rounds of reviewer lists had not. The judges kept describing the symptom ("rigid", "no stroke driving the body") without pointing at the cause.
+
+Anchor check: side by side **v1 vs v9** (whole-experiment progress) → `compare-01-vs-09.md`.

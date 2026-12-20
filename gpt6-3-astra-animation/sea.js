@@ -448,6 +448,7 @@ function wetWing(phase){
 function spray(){
  const wing=wetWing('previousBeat').replace('inertia.x','(inertia.x-inertia.z*(beat-previousBeat)*.155)');
  layer(motes(12400),wing+`
+ uniform vec3 bubbleTrack[22];
  varying float alpha,type;
  void main(){
   float id=position.x*3131.,a=position.y*6.283185;
@@ -474,9 +475,13 @@ function spray(){
   if(eye().y<0.){
    float age=fract(position.z+clock*.43);
    type=1.;
-   vec3 stern=origin+basis*vec3(1.5,-.94,0.);
-   p=stern+vec3(age*15.,age*age*4.52,sin(a)*(1.1+2.*age))+vec3(sin(id),sin(a*31.),cos(id))*(.46+age);
-   size*=1.32;alpha=sin(3.14159*age)*.52;
+   int j=int(age*21.);
+   vec3 stern=mix(bubbleTrack[j],bubbleTrack[j+1],fract(age*21.));
+   float expand=.45+1.08*age;
+   p=stern+vec3(sin(id)*expand,age*age*3.9+cos(a*31.)*expand,sin(a)*(1.+age)+cos(id)*expand);
+   size*=1.32;
+   alpha=sin(3.14159*age)*.52*(1.-smoothstep(-.65,0.,p.y));
+   if(impact.w<0.)alpha*=smoothstep(.0,.31,impact.z-age*1.97);
    if(id<2000.){
     p=eye()+mod(position*42.+vec3(0.,clock*.48,0.)-eye(),42.)-21.;
     size*=.68;alpha=.46*(1.-smoothstep(13.,21.,distance(p,eye())));
@@ -642,8 +647,8 @@ function crown(){
    p+=vec3(t*sin(a*21.)*.53,r*cos(a)+.81*t*t*position.y,r*sin(a));
    p+=vec3(sin(3.*t+id),cos(5.*t-id),sin(a*17.+t))*.41;
    float fluff=step(.82,fract(id));
-   float k=1.-smoothstep(.72+position.x*.37,2.38+.8*position.y,t);
-   float size=mix(.014+.074*fract(id*3.),.47+.46*position.z,fluff);
+   float k=1.-smoothstep(.33+position.x*.81,1.77+.72*position.y+.41*position.x,t);
+   float size=mix(.014+.066*fract(id*3.),.42+.39*position.z,fluff);
    mist=vec3(k*smoothstep(.0,.83,-p.y),fluff,id);
    gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
    gl_PointSize=clamp(size*50.*projectionMatrix[1][1]*frame.y/gl_Position.w,1.,100.);
