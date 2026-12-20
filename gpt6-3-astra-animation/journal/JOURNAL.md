@@ -131,3 +131,11 @@ The model took the swan analogy literally and **quantified it**: a surface run a
 Its own reviewers, briefed verbatim with `reviewer-brief.md`: 6, 6.5, 6.5. With the same brief, the model's reviewers now **agree with mine** (6–6.5), which confirms that the earlier 7.2 came from leading briefs. Its own read: "the simulation produces measurable acceleration and drag, but the reviewers didn't consistently *feel* that change through the dragon's posture."
 
 Side by side v6 vs v7 (Felipe) → `compare-06-vs-07.md`.
+
+**Comparative judge (Felipe), v6 vs v7:** **v6 = 6.5, v7 = 7.5; keep v7.** Much better on water exit ("the dragon can beat its wings hard and still fail to get clear of the sea"); better on destruction, sailors, camera and story (the rescue gives the attack a consequence). Worse on stunts (lost the early full roll) and glitches (the sailor's boots sink through the raft). Key diagnosis: **"Watch the breastbone, not the wingtips... the spray tells me how close the dragon came to the sea. The body should tell me how hard it was to miss it."**
+
+Progress chain (side by side): v1 6 → v4 8 | v4 6.5 → v5 8 | v5 6.5 → v6 7.5 | v6 6.5 → v7 7.5. Every round wins its pairwise comparison by about 1–1.5 points, while blind scores sit at 6–6.5. Each pairwise judge re-anchors the older version near 6.5, so the chain shows a consistent direction but no absolute level.
+
+## Iteration 8: posture, "watch the breastbone" (Dakota, resumed, +3 reviewers)
+
+Prompt: forward the comparative judge's diagnosis almost verbatim as the brief. Every wingbeat must show in the torso (shoulders haul down, wings bow, chest accelerates, then sags until the next beat; head steady like a bird's). Lifting off the water: pelvis hangs, feet skip a crest, tail peels free last. Loop pull-out: head leads, back bends, tail whips through late. Plus 5 small fixes.
