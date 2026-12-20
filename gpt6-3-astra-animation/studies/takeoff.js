@@ -1,10 +1,10 @@
 'use strict';
 studies.takeoff={label:'Water takeoff',start:34,length:7.625,width:35.5,center:[-11.93,5.69,0],view:[-77,0,86],
- prepare(){buildLaunch(trajectory,34,7.625);}
+ prepare(){studyLaunch(trajectory,34,7.625);}
 };
 // Muscles drive the humerus; the forearm yields under load. Integrate
 // the reaction on the body, including buoyancy and drag on re-entry.
-function buildLaunch(frames,start,length){
+function studyLaunch(frames,start,length){
  const strokes=[[0,.03],[.37,.29],[.86,1.08],[1.03,1.01],[1.58,-.56],[1.81,-.62],
   [2.14,-.48],[2.68,.37],[2.82,.42],[3.12,-.28],[3.35,-.18],
   [3.43,-.23],[3.61,.24],[3.97,1.2],[4.12,1.08],[4.58,-.73],[4.83,-.76],

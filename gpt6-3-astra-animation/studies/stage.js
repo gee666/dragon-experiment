@@ -8,6 +8,14 @@ function makeStage(shot){
  const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
  const target=new T.Vector3(...shot.center);
  const overhead=shot===studies.swim;
+ function pose(s){
+  navigate(s);
+  if(shot===studies.takeoff||shot===studies.dive){
+   const q=readState(trajectory,s);
+   U.swimBend.value.w=q.diveMix*q.reach;
+   U.runStep.value.set(1.1+q.reach*PI,q.diveMix?0:envelope(3.96,6.33,s-34,.34));
+  }
+ }
  lens.position.copy(target).add(new T.Vector3(...shot.view));
  lens.lookAt(target);
  const water=`
@@ -94,7 +102,7 @@ function makeStage(shot){
   window.measurePose=(t,draw)=>{
    if(draw||overhead)renderFrame(t);
    else if(shot===studies.rescue)studyRaft(t);
-   else {U.clock.value=shot.start+t*(shot.speed??1);navigate(U.clock.value)}
+   else {U.clock.value=shot.start+t*(shot.speed??1);pose(U.clock.value)}
    const pts=probe();
    return pts.map(p=>{
     const ndc=p.clone().project(lens);
@@ -110,7 +118,7 @@ function makeStage(shot){
   backdrop.material.uniforms.extent.value.set(width,height,target.x,target.y);
   const s=shot.start+t*(shot.speed??1);
   U.clock.value=s;
-  if(shot===studies.rescue)studyRaft(t);else navigate(s);
+  if(shot===studies.rescue)studyRaft(t);else pose(s);
   if(overhead){
    const a=readState(trajectory,s).head;
    lens.up.set(-sin(a),0,-cos(a));

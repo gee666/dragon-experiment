@@ -60,6 +60,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="studies/takeoff.js"></script>
 <script src="studies/dive.js"></script>
 <script src="studies/rescue.js"></script>
+<script src="studies/film-motion.js"></script>
 <script src="studies/cut.js"></script>
 <script src="studies/probe.js"></script>
 <script src="sea.js"></script>
@@ -1022,10 +1023,9 @@ void main(){
   float drag=max(rowing.z*smoothstep(.28,1.17,impact.z),runStep.y*.71);
   float stow=.89+.09*effort.w-.48*drag-.24*rowing.w*sign(limb);
   stow=mix(stow,.04-.92*cos(stride-.27),kick);
-  // Unfold the loaded leg ahead of the hip, drive the toes aft
-  // on contact and let the knee lead the return.
+  ${studyName==='takeoff'||studyName==='dive'?`
   stow=mix(stow,-.39+.62*sin(stride),kick*strokeRig.x);
-  stow-=swimBend.w*(hind?1.21:.45);
+  stow-=swimBend.w*(hind?1.21:.45);`:''}
   stow-=.24*strain.y*float(hind);
   stow=mix(stow,hind?.82:.77,rowing.x);
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
@@ -1036,7 +1036,7 @@ void main(){
   float ankle=hind?(-.17+.032*sin(phase-1.28))*leg*smoothstep(0.,27.,position.y-heel.y):0.;
   float flex=leg*smoothstep(-19.,3.,position.y-palm.y)*
              ((hind?-.081:.11)+.03*cos(phase-1.77)+.045*gape());
-  float recovery=mix(max(0.,-sin(stride)),max(0.,-cos(stride)),strokeRig.x);
+  float recovery=${studyName==='takeoff'?'mix(max(0.,-sin(stride)),max(0.,-cos(stride)),strokeRig.x)':'max(0.,-sin(stride))'};
   // Fold the hock on the return. Keep the knee below the pelvis.
   lower+=kick*leg*(.32*max(0.,sin(stride))-.19*recovery)*smoothstep(0.,79.,position.x-joint.x);
   ankle+=kick*leg*recovery*1.11*smoothstep(-2.,32.,position.y-heel.y);

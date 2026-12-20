@@ -1,10 +1,10 @@
 'use strict';
 studies.dive={label:'Dive recovery',start:46,length:5,width:44.8,center:[-15.4,10.28,0],view:[-138,-1,86],speed:.75,
- prepare(){buildDive(trajectory,46,3.75);}
+ prepare(){studyDive(trajectory,46,3.75);}
 };
 // Integrate speed along the tangent and rotate it only as fast as
 // the spread wings can supply normal acceleration. No altitude target.
-function diveMotion(t,body){
+function studyForces(t,body){
  const {v,a}=body,open=smooth(.74,1.39,t);
  const pressure=.174*v*v*open;
  const catchAir=1-smooth(1.49,2.09,t);
@@ -19,7 +19,7 @@ function diveMotion(t,body){
  return {support,open,beat,rate};
 }
 
-function buildDive(frames,start,length){
+function studyDive(frames,start,length){
  const path={x:0,y:16.66,a:-.41,v:8.3};
  const rig={keel:0,keelRate:0,hind:0,hindRate:0,neck:0,neckRate:0,
   pitch:path.a,pitchRate:0,wrist:.1,wristRate:0};
@@ -36,7 +36,7 @@ function buildDive(frames,start,length){
  const key=[[0,.06],[.59,.06],[.89,.19],[1.19,.03],[1.42,.86],[1.53,.89],[1.84,-.43],[1.97,-.38],[2.32,1.23],[2.42,1.15],[2.78,-.54],[3.09,-.52],[3.57,.92],[3.82,.71]];
  for(let j=0;j<=Math.ceil(Hz*length)+1;j++){
   const i=first+j,t=j/Hz,q=frames[i];
-  const {support,open,beat,rate}=diveMotion(t,path);
+  const {support,open,beat,rate}=studyForces(t,path);
   const g=support/gravity,heavy=max(0,g-1);
   const arm=track(key,t)[0],speed=(arm-track(key,t-dt)[0])/dt;
   spring(rig,'wrist',arm+.19*heavy-.066*speed,17,.69);

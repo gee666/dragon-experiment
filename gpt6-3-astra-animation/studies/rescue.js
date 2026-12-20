@@ -1,6 +1,6 @@
 'use strict';
 studies.rescue={label:'Rescue',start:157.25,length:8.25,width:4.85,
- center:[0,.59,.62],view:[-9,1.38,-1.98],prepare(){prepareRescue()}};
+ center:[0,.59,.62],view:[-9,1.38,-1.98],prepare(){prepareStudyRescue()}};
 // Each four-vector is a handle on the rocking deck, in metres.
 // Order: pelvis and lean, knee and ankle on each side, hands, head.
 function makePair(){
@@ -68,7 +68,7 @@ const helper=[
  [6.28,.446,-.087,-.122,.07],[6.59,.448,-.089,-.12,.045],[6.92,.396,-.136,-.437,-.18],[7.256,.412,-.134,-.31,-.01],
  [7.41,.436,-.115,-.19,.165],[7.89,.462,-.085,-.08,.118],[8.32,.497,-.05,.08,.16]
 ];
-function posePair(t,j){
+function studyPair(t,j){
  let [y,z,a,n]=track(swimmer,t),[u,v,b,m]=track(helper,t);
  // An elbow gives; the helper is dragged forward a fraction later.
  const slip=envelope(3.09,3.82,t,.295);
@@ -143,11 +143,11 @@ function posePair(t,j){
  }
  return {load:grip*(.19+.45*first+.41*haul+.21*hook+.31*envelope(3.79,5.06,t,.28)),haul,kick};
 }
-function prepareRescue(){
+function prepareStudyRescue(){
  const q={pitch:0,pitchRate:0,heave:.1,heaveRate:0},j=makePair();
  raftPath=[];
  for(let n=0;n<Hz*9;n++){
-  const t=n/Hz,{load,haul,kick}=posePair(t,j);
+  const t=n/Hz,{load,haul,kick}=studyPair(t,j);
   const moment=j[8].z+.31*sin(j[8].w)+load*min(j[0].z,1.05);
   spring(q,'pitch',.145*moment-.048*haul-.085*kick+.049*envelope(3.84,4.51,t,.28)-.034*envelope(6.81,7.4,t,.27),8.1,.45);
   spring(q,'heave',.19-.105*load-.086*envelope(3.96,4.44,t,.2)-.145*envelope(5.29,5.66,t,.145),.84*10,.61);
@@ -156,6 +156,6 @@ function prepareRescue(){
 }
 function studyRaft(t){
  const h=readState(raftPath,t);
- posePair(t,U.pairPose.value);
+ studyPair(t,U.pairPose.value);
  U.hatchFrame.value.makeRotationX(h.pitch).setPosition(0,h.heave+.039*sin(4.11*t),-.14*h.pitch);
 }
