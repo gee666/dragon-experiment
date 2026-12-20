@@ -179,3 +179,7 @@ Recording: `journal/video/10-film.mp4`. Model proof: `10-model-*.jpg`, including
 All 5 addressed in order. The pull-out flares and compresses. The rescue now has forearms on the edge, a knee, the raft rolling toward the swimmer, and a collapse. The missed snap costs balance (a wing catches the water). The survivors' raft is now a recognisable foredeck hatch that tears free on camera. A warning cannon shot crosses beneath the dragon during the climb and links the hunt to the battle.
 
 Model's reviewers: blind 6.5 and 6; side by side **v9 6.5 vs v10 7** ("B wins on what happens to one piece of wood"). Model's honest read: storytelling improved more than perceived weight; blind scores haven't broken through.
+
+## Rounds 11+: AUTONOMOUS self-improvement (Dakota, resumed, ~15 reviewer agents)
+
+The coordinator steps out of the loop to answer the user's question: *where does Astra end up when it improves on its own?* Instructions: record each round; review it with a fresh blind reviewer (verbatim brief) and a side-by-side reviewer against the previous round (not told which is newer); choose the problems to fix itself; fix and verify; commit each round itself; append its own journal entry. At least 4 rounds. Stop early only after 2 consecutive blind 8+ scores. Revert any round that loses the side-by-side.
