@@ -360,8 +360,47 @@ function easeIntoLoop(){
   trajectory[k].tilt=mix(a,b,u*u*(3-2*u))+u*(1-u)*((1-u)*m-u*n);
  }
 }
+// The full ascent carries momentum through the cut. Use velocity
+// constraints on the breach rather than switching straight from
+// swimming thrust to planing at the first exposed rib.
+function loadedLaunch(){
+ const first=34*Hz,last=Math.round(38.62*Hz);
+ const before=trajectory[first],after=trajectory[last];
+ const keys=[
+  [34,before.y,before.vy,before.x,-before.v],
+  [34.66,1.46,8.53,-366.36,-4.65],
+  [35.25,4.28,.59,-370.77,-10.6],
+  [35.8,3.04,-4.81,-377.57,-12.8],
+  [36.16,1.34,-1.95,-381.35,-7.1],
+  [36.43,1.47,2.17,-383.18,-8.63],
+  [37.12,3.64,1.46,-391.83,-13.26],
+  [37.65,3.03,-2.31,-397.44,-10.74],
+  [38.06,4.45,7.86,-403.65,-17.08],
+  [last/Hz,after.y,after.vy,after.x,-after.v]
+ ];
+ let j=1;
+ for(let i=first+1;i<last;i++){
+  const t=i/Hz,q=trajectory[i];
+  while(t>keys[j][0])j++;
+  const a=keys[j-1],b=keys[j],span=b[0]-a[0],u=(t-a[0])/span;
+  for(const k of [1,3]){
+   const m=a[k+1],n=b[k+1],d=(b[k]-a[k])/span;
+   const c=3*d-2*m-n,e=m+n-2*d;
+   const position=a[k]+span*u*(m+u*(c+e*u)),rate=m+u*(2*c+3*e*u);
+   if(k===1){q.y=position;q.vy=rate;}
+   else{q.x=position;q.v=-rate;}
+  }
+  q.angle-=.31*envelope(34.64,35.36,t,.29);
+  q.tilt+=.45*envelope(34.19,35.47,t,.54)-.24*envelope(35.31,36.48,t,.41)+.18*envelope(36.29,37.15,t,.38);
+  const depth=swellHeight(q.x,q.z,t)-q.y;
+  q.submerged=smooth(-1.02,1,depth+.79);
+  q.angleRate-=.31*(envelope(34.64,35.36,t+dt,.29)-envelope(34.64,35.36,t-dt,.29))/(2*dt);
+  q.wet=q.span*smooth(-.83,.45,depth-4.5*sin(q.angle)+.62);
+ }
+}
 function bakeWorld(){
  simulateFlight();
+ loadedLaunch();
  easeIntoLoop();
  trajectory.forEach((q,i)=>{
   const t=i/Hz;

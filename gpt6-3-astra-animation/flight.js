@@ -17,7 +17,7 @@ for(const [a,b] of reels){
  for(let i=0;i<=Math.round((b-a)*100);i++){
   const s=a+i*.01;
   samples.push(elapsed);
-  elapsed+=.01*(1+.39*envelope(35.27,38.53,s,.39)+.33*envelope(46.59,48.57,s,.49)
+  elapsed+=.01*(1+.14*envelope(35.27,38.53,s,.39)+.33*envelope(46.59,48.57,s,.49)
     +.47*envelope(151.5,153.49,s,.36)+.25*envelope(154.29,156.51,s,.4)+.28*envelope(158.46,160.42,s,.34));
  }
  edit.push({a,b,samples,length:samples.at(-1)});
@@ -266,17 +266,13 @@ function coverage(s,p,eye,look){
    const back=event===100.12?1.35:0;
    setup(.41*lag+back,lift-p.y,0,-7.35+side*11.+2.18*smooth(1.35,3.18,u),3.28+2.67*smooth(1.21,3.28,u)-lift,12.3+side+2.7*smooth(1.35,3.,u));
    if(event===34.9){
-    // Travelling low and side-on, letting the animal run from right
-    // to left across the frame. The cutter is already on that line.
-    // Set the lens just above the swells. Don't follow the breast
-    // through recovery: the final drive must carry it past the horizon.
-    const turn=smooth(33.8,35.87,s),a=1.17-1.49*turn,d=22-6.9*turn;
-    const settle=smooth(34.35,35.78,s),rise=smooth(37.67,38.6,s);
-    const surge=smooth(37.61,38.74,s);
-    const dx=mix(-5.33,-1.72,settle)+2.73*surge-2.02*smooth(37.96,38.43,s);
-    const level=mix(1.6,3.64,settle)+1.55*rise;
-    setup(dx,level-p.y,0,d*sin(a)-.57*settle,
-          mix(5.7,2.04,settle)-level,d*cos(a)+1.43*settle+2.*rise);
+    // The lens carries on past the animal as its belly hits water.
+    // Keep the horizon steady until the third beat clears the wake.
+    const clear=smooth(34.12,35.35,s),plant=smooth(35.42,36.17,s);
+    const leap=smooth(36.15,37.54,s),exit=smooth(37.5,38.45,s);
+    const y=3.32+1.24*clear-.91*plant+1.54*exit;
+    setup(-4.6+5.5*clear-4.1*plant+3.44*leap-1.24*exit,
+      y-p.y,0,4.61-9.*clear,2.89-y,16.48-.74*clear+1.68*exit);
    }
    if(event===76.22){
     const rise=smooth(76.12,77.61,s);

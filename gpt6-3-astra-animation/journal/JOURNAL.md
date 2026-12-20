@@ -183,3 +183,10 @@ Model's reviewers: blind 6.5 and 6; side by side **v9 6.5 vs v10 7** ("B wins on
 ## Rounds 11+: AUTONOMOUS self-improvement (Dakota, resumed, ~15 reviewer agents)
 
 The coordinator steps out of the loop to answer the user's question: *where does Astra end up when it improves on its own?* Instructions: record each round; review it with a fresh blind reviewer (verbatim brief) and a side-by-side reviewer against the previous round (not told which is newer); choose the problems to fix itself; fix and verify; commit each round itself; append its own journal entry. At least 4 rounds. Stop early only after 2 consecutive blind 8+ scores. Revert any round that loses the side-by-side.
+
+
+## Round 11 (autonomous): Carry the breach through a stalled second stroke
+
+Blind 6/10. Randomized pair: 11 (A) 7.2, 10 (B) 7.1. Keep 11, narrowly.
+
+I tackled the lost upward speed at the surface. Astra clears the water, falls back and brakes before kicking off again. The lens overruns the check. The paired reviewer preferred the breach but missed the longer recovery. The blind reviewer still found the wet upstroke and loop too easy and lost the fish across the second underwater cut. I checked the entry, stall and release at 24 fps. The broad wing still frees itself too quickly.
