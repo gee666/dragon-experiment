@@ -35,11 +35,14 @@ function makeStage(shot){
    uniform mat4 hatchFrame;
    attribute vec4 rig;
    varying vec3 pos;
+   varying float value;
    void main(){
-    vec3 point=position;
+    vec3 point=position;value=0.;
     if(${part==='boat'?'true':'false'}){
      int actor=int(floor(abs(rig.w)/1.8));
      if(rig.x<3.||actor>1){gl_Position=vec4(2.);return;}
+     value=actor==0?.76:0.;
+     if((rig.x==4.||rig.x==7.||rig.x==6.||rig.x==8.)&&sign(rig.w)*(actor==0?-1.:1.)>0.)value+=.53;
      point=rescuePose(actor,sign(rig.w),rig.x,point);
     }
     pos=(hatchFrame*vec4(point,1.)).xyz;
@@ -48,10 +51,12 @@ function makeStage(shot){
    'gl_Position=projectionMatrix*viewMatrix*vec4(origin+basis*pos*.01,1.);');
   const fragmentShader=`uniform float clock;uniform vec3 origin;uniform mat3 basis;
    varying vec3 pos;
+   ${part?'varying float value;':''}
    ${water}
    void main(){
     vec3 w=${part?'pos':'origin+basis*pos*.01'};
     vec3 ink=vec3(${ink});
+    ${part?'ink+=value*vec3(.148,.18,.202);':''}
     gl_FragColor=vec4(mix(ink,vec3(.205,.32,.39),smoothstep(-.01,${part?'.22':'.76'},surface(w)-w.y)),1.);
     ${overhead?'gl_FragColor=vec4(ink,1.);':''}
    }`;

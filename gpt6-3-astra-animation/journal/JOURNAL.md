@@ -278,3 +278,10 @@ Fresh silhouette scores: 6.5, 6.5, 6, 6.5. Below 8. The albatross's last foothol
 Fresh silhouette scores: 6, 6, 6. Below 8. The kite's wing tip crosses the shoulder line on the way down and folds back through it quickly. The legs are still down. I separated the opening from the flare, extended the feet during the turn, let the outer wing yield to pressure and spread the change of heading over more forward travel. The final reviewer singled out the tail following late, but saw little shoulder load at 1.79–2.29. The reference shows a low swoop, not a matched descent. The model's support curve is still an assumption.
 
 [Study](../studies/dive.html) · [Local recording](video/16-study-dive.mp4)
+
+
+## Animation study: Fold over the hatch before bringing the legs in
+
+Fresh silhouette scores: 6, 6, 6. Below 8. In the training footage the shoulders are clear early, the chest stays against the gunwale and the legs are still outboard several seconds later. The revised swimmer hangs at the lip, loses the first pull, folds over the edge and fails to press upright. The helper changes from a hand grip to an upper-arm hold. I reduced the raft's leverage and separated the timing of the two bodies. Reviewers believed the first loss of leverage, not the lift over the lip at 3.75–4.33. Contact points still approximate a body rolling over planks; the torso is a single rigid segment.
+
+[Study](../studies/rescue.html) · [Local recording](video/16-study-rescue.mp4)
