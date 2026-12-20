@@ -30,7 +30,9 @@ function reference(){
 function traces(list,real){
  const index=data.axes==='rail'?5:data.axes==='bend'?0:1;
  return data.labels.map((_,k)=>list.map(row=>{
-  if(row[k][0]===null||row[index][0]===null)return null;
+  if(row[k][0]===null)return null;
+  if($('absolute').checked)return -row[k][1]*(real?data.height:540);
+  if(row[index][0]===null)return null;
   const value=p=>real?p[1]*data.height+(data.axes==='bend'?.22*p[0]*320:0):
     data.axes==='bend'?p[1]*540:-p[2];
   return value(row[index])-value(row[k]);
@@ -38,6 +40,8 @@ function traces(list,real){
 }
 function plot(){
  if(!ready)return;
+ $('units').textContent=$('absolute').checked?'Screen height (includes camera motion)':
+  data.axes==='bend'?'Cross-track offset from head':data.axes==='rail'?'Height above rail':'Height relative to wing root';
  const w=chart.clientWidth,h=335,c=chart.getContext('2d');
  chart.width=w*2;chart.height=h*2;c.scale(2,2);
  const left=w<570?109:155,step=(w-left-18)/(points.length-1);
@@ -49,12 +53,19 @@ function plot(){
  data.labels.forEach((label,k)=>{
   const y=13+53*k;
   c.fillStyle=colors[k];c.fillRect(9,y+12,7,7);
-  c.fillStyle='#ecf1f2';c.fillText(label,22,y+20);
+  c.fillStyle='#ecf1f2';c.fillText(label,22,y+20,left-27);
   c.fillStyle='#30434a';c.fillRect(0,y+43,w,1);
   for(const [j,lines] of series.entries()){
    const line=lines[k],valid=line.filter(v=>v!==null);
    const lo=Math.min(...valid),hi=Math.max(...valid);
    if(hi===lo||!valid.length)continue;
+   if(w>=720){
+    const unit=j&&data.axes!=='bend'&&!$('absolute').checked?' m':' px';
+    c.fillStyle=j?'#67dfd5':'#efb75f';
+    c.font='11px monospace';
+    c.fillText((hi-lo).toFixed(j?2:0)+unit,j?84:22,y+36);
+    c.font='13px system-ui';
+   }
    c.lineWidth=2;c.strokeStyle=c.fillStyle=j?'#67dfd5':'#efb75f';
    let last=false;
    line.forEach((v,i)=>{
@@ -83,7 +94,8 @@ function show(i){
  dots(c,sample,0,0,960,540);
  $('rt').textContent=data.file+'.webm  /  '+seconds.toFixed(3)+' s';
  $('mt').textContent=(ref.value==='rescue'?'Crew':ref.value==='swim'?'Astra • plan':'Astra')+'  /  '+t.toFixed(3)+' s';
- $('status').textContent=(i+1)+' / '+points.length;
+ const contact=data.contact?.[i]?(data.axes==='rail'?' · chest on rail':' · water contact'):'';
+ $('status').textContent=(i+1)+' / '+points.length+contact;
  if(film.readyState>=1&&!film.error)film.currentTime=seconds+.002;
  if(film.error||film.readyState<1)reference();
  plot();
@@ -94,7 +106,7 @@ function load(){
  points=data.rows.map(row=>data.labels.map((_,i)=>row[i*2]===null?[null,null]:[row[i*2]/320,row[i*2+1]/data.height]));
  slider.max=points.length-1;slider.value=0;
  $('status').textContent='Loading rig…';$('note').textContent=data.note;
- $('units').textContent=data.axes==='bend'?'Cross-track offset from head':data.axes==='rail'?'Height above rail':'Height relative to wing root';
+ $('absolute').checked=false;
  film.src='../journal/reference/'+data.file+'.webm';
  frame.src='../index.html?study='+ref.value+'&measure=1';
  reference();$('model').getContext('2d').clearRect(0,0,960,540);
@@ -119,4 +131,5 @@ slider.oninput=()=>show(+slider.value);
 window.onkeydown=e=>{
  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();stop();show(+slider.value+(e.code==='ArrowRight'?1:-1))}
 };
+$('absolute').onchange=plot;
 window.onresize=plot;ref.onchange=load;load();

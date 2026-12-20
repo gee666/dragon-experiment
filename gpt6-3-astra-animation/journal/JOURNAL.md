@@ -285,3 +285,8 @@ Fresh silhouette scores: 6, 6, 6. Below 8. The kite's wing tip crosses the shoul
 Fresh silhouette scores: 6, 6, 6. Below 8. In the training footage the shoulders are clear early, the chest stays against the gunwale and the legs are still outboard several seconds later. The revised swimmer hangs at the lip, loses the first pull, folds over the edge and fails to press upright. The helper changes from a hand grip to an upper-arm hold. I reduced the raft's leverage and separated the timing of the two bodies. Reviewers believed the first loss of leverage, not the lift over the lip at 3.75–4.33. Contact points still approximate a body rolling over planks; the torso is a single rigid segment.
 
 [Study](../studies/rescue.html) · [Local recording](video/16-study-rescue.mp4)
+
+
+## Animation reference: measure lag and travel on the revised rig
+
+The comparison now marks the actual wing attachment and distal toe, labels contacts and shows peak-to-peak travel. The frame-coordinate option exposes the motion of the reference point itself. [Study measurements](reference/SOURCES.md) show why the changes fell short. At the bottom of the dive the sampled breast begins rising about a tenth of a second before the wing root. In the rescue the hips reach rail height well before the legs clear, sooner than in the drill. The curves describe motion, not force or perceived exertion.

@@ -5,7 +5,7 @@
 function makeGauge(swim){
  const mesh=new T.BufferGeometry(),world=new T.Scene();
  const rest=swim?[[6,170,389,0],[0,351,545,0],[0,439,520,0],[0,556,555,0],[4,681,780,98],[0,417,891,-14]]:
-  [[6,211,375,34],[0,360,544,68],[0,380,666,0],[0,551,619,71],[1,775,-645,0],[4,684,780,94]];
+  [[6,211,375,34],[1,402,0,0],[0,380,666,0],[0,551,619,71],[1,775,-645,0],[4,684,835,94]];
  const values={position:[],normal:[],dye:[],metal:[],vaneData:[],part:[]};
  for(const [id,x,y,z] of rest){
   const {geometry:g}=actors.find(a=>a.regular.uniforms.part.value===id).obj;
@@ -54,6 +54,8 @@ function makeGauge(swim){
 function rescueGauge(){
  const j=U.pairPose.value;
  const joint=(n,d=0)=>new T.Vector3(j[n].x,j[n].y+d*cos(j[n].w),j[n].z+(n?1:-1)*d*sin(j[n].w));
- return [joint(8,.71),joint(0,.46),joint(0,.29),joint(0),joint(13),new T.Vector3(0,.16,1.21)]
+ const head=joint(8,.57);
+ head.y+=.14*cos(j[15].x);head.z+=.14*sin(j[15].x);
+ return [head,joint(0,.46),joint(0,.29),joint(0),joint(13),new T.Vector3(0,.16,1.21)]
   .map(p=>p.applyMatrix4(U.hatchFrame.value));
 }

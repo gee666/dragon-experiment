@@ -3,7 +3,7 @@
 // camera and fragment pass are different. World units here are metres.
 const studyName=new URLSearchParams(location.search).get('study');
 const studies=Object.create(null);
-studies.swim={label:'Underwater turn',start:78,length:16,width:16.4,center:[0,0,0],view:[0,80,.1],prepare(){streamTail()}};
+studies.swim={label:'Underwater turn',start:78,length:16,width:19.3,center:[0,0,0],view:[0,80,.1],prepare(){streamTail()}};
 function makeStage(shot){
  const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
  const target=new T.Vector3(...shot.center);

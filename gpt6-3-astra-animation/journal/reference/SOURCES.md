@@ -4,6 +4,17 @@ The six WebMs beside this file are local, unmodified Commons downloads, includin
 
 I marked visible silhouettes by hand on decoded frames. A wing root is a shoulder proxy, breast means the lower chest outline, and pelvis means the rear trunk above the leg. None is a joint recovered in 3D. Ambiguity from motion blur and occlusion is several pixels and about one sampling interval. The [comparison](../../studies/compare.html) uses the marked data even without the local WebMs. Times are playback times, indices zero-based. For the swimmer the shoulder and chest are inferred from the back of the jacket; the rail is a local datum. The human footage is an assisted drill, not a diagnosis of exhaustion. I found no reliable continuous steep plunge to airborne recovery shot in the free material reviewed, so the three bird observations are kept separate.
 
+### How the comparison works
+
+The [sample rows](../../studies/landmarks.js) are x,y pairs in each listed crop scaled to 320 pixels wide. Each interval is linear in playback time. By default the graph subtracts the wing root, rail or snout to reduce camera movement. Use frame coordinates to see the datum move too. Each line is scaled independently. The comparison shows isolated study time, not edited film time.
+
+Dragon markers sample deformed vertices. The sailors use pose handles. I checked the revised studies at 0.1 s intervals:
+
+- Takeoff, 4.81–7.60 s. Wingtip high at about 5.41. Breast and hip bottom near 5.51. The sampled toe clears mean water level between 5.91 and 6.01, before the wingtip bottoms near 6.31. The delay is longer than in the bird. The wing root loses 1.21 m from 6.61 to 7.01 while the hip loses only 0.12 m.
+- Dive, 1.67–3.23 s. Breast bottoms near 2.07 and wing root near 2.17. The hip levels near 2.27–2.47. The lowest foot and tip are near 2.57. The breast starts up before the root, the opposite of the intended shoulder-led arrest.
+- Rescue, 2.82–6.02 s. Shoulders already clear, hips still about 27 cm below the edge at 2.82, close to level by 3.82. The helper's hand drops about 54 cm between 3.82 and 4.42 while changing grip. The pelvis comes up earlier relative to the chest than in the skiff footage.
+- Swim, 11.78–13.37 s. The rig is viewed from overhead along its changing heading, the reference along the wall. A reversal is a change of side relative to the head, not a stop in world space.
+
 ## albatross.webm
 
 [Laysan albatross takes off (54765778696).webm](https://commons.wikimedia.org/wiki/File:Laysan_albatross_takes_off_%2854765778696%29.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/a/a4/Laysan_albatross_takes_off_%2854765778696%29.webm)

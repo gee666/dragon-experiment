@@ -12,7 +12,7 @@ const observations={
   labels:["Eye","Wing root","Breast","Hip","Near tip","Visible foot"],
   axes:"height",
   contact:[1,0,0,1,1,0,1,1,0,0,0,0,0,0,0],
-  range:[4.91,6.3],
+  range:[4.81,7.6],
   note:"Last running steps. The waterline is not a fixed datum in this panning slow-motion shot. Watch the trailing foot and the high wing.",
   rows:[
    [237,89,197,82,211,99,165,96,208,113,153,128],
@@ -94,7 +94,7 @@ const observations={
   labels:["Helper head","Shoulder","Chest zone","Hip","Helper hand","Rail"],
   axes:"rail",
   contact:[0,0,0,0,0,0,1,1,1,1,1,1,1],
-  range:[0.54,5.82],
+  range:[2.82,6.02],
   note:"Assisted recovery drill. Watch the swimmer’s shoulder clear the rail while the hips stay below. The chest is estimated from the back of the jacket.",
   rows:[
    [151,75,168,104,168,112,null,null,145,106,170,96],
