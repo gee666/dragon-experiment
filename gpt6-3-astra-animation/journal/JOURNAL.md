@@ -235,3 +235,10 @@ Fixed camera, no spray, same sculpt. Fresh motion-only scores: 6, 6.5, 6, 6, 6.5
 Fresh mass scores: 6, 6, 6.5, 6. Did not pass 8/10. Lift normal to the velocity now limits the turn. I tried a later flare, a harder catch, a second loss of height and drag on the tail. The last version reaches about 5.5 body weights of support. The head leads the falling hips, but that load still reads as a smooth change of direction rather than a shock through the shoulders. The strongest reviewed version was the third. The clip here documents the fourth.
 
 [Page](../studies/dive.html) · [Clip](video/study-dive.mp4)
+
+
+## Animation study: Rescue contact test, below target
+
+Fresh mass scores: 6, 6.5, 6.5. Did not pass 8/10. The two bodies share the same moving grip. The planted knee and step under the rescuer, forearm, stalled first pull and recoil drive a spring-mounted deck. Reviewers believed the failed pull. They still saw the rocking deck doing the work as the swimmer cleared the edge, followed by too clean a rise to kneeling. The last test added a snag and second shove. The motion plays more clearly but the score did not increase.
+
+[Page](../studies/rescue.html) · [Clip](video/study-rescue.mp4)

@@ -27,22 +27,38 @@ function makeStage(shot){
    gl_FragColor=vec4(mix(sky,sea,smoothstep(-.012,.012,depth)),1.);
   }`}));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;world.add(backdrop);
- function silhouette(obj,ink){
+ function silhouette(obj,ink,part=''){
   const m=obj.material;
-  const vertexShader=m.vertexShader.replace('gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);',
+  const vertexShader=part?armSolver+rescueSkin+`
+   uniform mat4 hatchFrame;
+   attribute vec4 rig;
+   varying vec3 pos;
+   void main(){
+    vec3 point=position;
+    if(${part==='boat'?'true':'false'}){
+     int actor=int(floor(abs(rig.w)/1.8));
+     if(rig.x<3.||actor>1){gl_Position=vec4(2.);return;}
+     point=rescuePose(actor,sign(rig.w),rig.x,point);
+    }
+    pos=(hatchFrame*vec4(point,1.)).xyz;
+    gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+   }`:m.vertexShader.replace('gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);',
    'gl_Position=projectionMatrix*viewMatrix*vec4(origin+basis*pos*.01,1.);');
   const fragmentShader=`uniform float clock;uniform vec3 origin;uniform mat3 basis;
    varying vec3 pos;
    ${water}
    void main(){
-    vec3 w=origin+basis*pos*.01;
+    vec3 w=${part?'pos':'origin+basis*pos*.01'};
     vec3 ink=vec3(${ink});
-    gl_FragColor=vec4(mix(ink,vec3(.205,.32,.39),smoothstep(-.04,.76,surface(w)-w.y)),1.);
+    gl_FragColor=vec4(mix(ink,vec3(.205,.32,.39),smoothstep(-.01,${part?'.22':'.76'},surface(w)-w.y)),1.);
    }`;
   const mesh=new T.Mesh(obj.geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:m.uniforms,side:T.DoubleSide}));
   mesh.frustumCulled=false;world.add(mesh);
  }
- for(const a of actors){
+ if(shot===studies.rescue){
+  silhouette(hatch,'.16,.21,.25','raft');
+  silhouette(flotilla[10],'.065,.095,.136','boat');
+ }else for(const a of actors){
   // One lighter ink for the receding wing and feet, no lighting.
   silhouette(a.obj,a.regular.uniforms.part.value<0?'.195,.255,.305':'.065,.095,.136');
  }
@@ -70,7 +86,8 @@ function makeStage(shot){
   lens.updateProjectionMatrix();
   backdrop.material.uniforms.extent.value.set(width,height,target.x,target.y);
   const s=shot.start+t*(shot.speed??1);
-  U.clock.value=s;navigate(s);
+  U.clock.value=s;
+  if(shot===studies.rescue)studyRaft(t);else navigate(s);
   renderer.setRenderTarget(null);renderer.render(world,lens);
  };
 }

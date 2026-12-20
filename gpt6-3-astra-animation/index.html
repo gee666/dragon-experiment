@@ -60,6 +60,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="studies/stage.js"></script>
 <script src="studies/takeoff.js"></script>
 <script src="studies/dive.js"></script>
+<script src="studies/rescue.js"></script>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'), T=THREE;
@@ -73,6 +74,7 @@ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/429496
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 const backbone=makeBackbone();
 U.joints={value:backbone.joints};
+U.pairPose={value:makePair()};
 U.strokeRig={value:new T.Vector4()};
 U.pivots={value:backbone.neutral};
 U.bubbleTrack={value:Array.from({length:22},()=>new T.Vector3())};
