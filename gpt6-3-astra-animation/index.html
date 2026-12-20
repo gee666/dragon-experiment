@@ -56,11 +56,12 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="contact.js"></script>
 <script src="rescue.js"></script>
 <script src="crew.js"></script>
-<script src="sea.js"></script>
 <script src="studies/stage.js"></script>
 <script src="studies/takeoff.js"></script>
 <script src="studies/dive.js"></script>
 <script src="studies/rescue.js"></script>
+<script src="studies/cut.js"></script>
+<script src="sea.js"></script>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'), T=THREE;
@@ -951,9 +952,9 @@ vec3 flap(vec3 p,float side){
   // the fluid, keeping the wrist from cutting deeply underwater.
   float resistance=strokeRig.w;
   float high=smoothstep(-.46,.86,strokeRig.y);
-  p.x+=reach*(186.+76.*(1.-high)+16.*side);
-  p.y+=reach*side*39.;
-  p.z*=1.-.25*resistance*reach;
+  p.x+=strokeRig.x*reach*(186.+76.*(1.-high)+16.*side);
+  p.y+=strokeRig.x*reach*side*39.;
+  p.z*=1.-.25*resistance*reach*strokeRig.x;
  }
  // The near wrist is still buried while the trunk rights itself.
  // Fold the loaded membrane back along the flow, then flick it dry.
@@ -1192,6 +1193,7 @@ void main(){
   vec3 w=origin+.01*(basis*pos);
   float limit=wing?-.12:-.62;
   float yielding=wing?smoothstep(22.,221.,-position.y):lash;
+  yielding*=strokeRig.x;
   float wet=max(0.,limit-w.y);
   w.y+=yielding*(wet-.29*(1.-exp(-wet/.29)));
   w.x+=yielding*min(1.2,wet*.38);
@@ -2347,9 +2349,9 @@ bakeWorld();
 U.runner.value.copy(route(96.39)).add(new T.Vector3(-5.18,-.37,-1.72));
 U.goldArc.value.copy(route(78.16)).add(new T.Vector3(-8.43,0.,-.71));U.goldArc.value.y=4.39;
 makeWorld();
-const study=studies[studyName];
+const study=Object.hasOwn(studies,studyName)?studies[studyName]:null;
 if(study)study.prepare();
-else buildWater();
+else {installStudies();buildWater();}
 let ignition=-100;
 function breathe(){
  if(paused)pause();

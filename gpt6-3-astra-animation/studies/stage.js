@@ -2,7 +2,7 @@
 // Study pages run the same sculpt and vertex rig as the film. Only the
 // camera and fragment pass are different. World units here are metres.
 const studyName=new URLSearchParams(location.search).get('study');
-const studies={};
+const studies=Object.create(null);
 function makeStage(shot){
  const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
  const target=new T.Vector3(...shot.center);

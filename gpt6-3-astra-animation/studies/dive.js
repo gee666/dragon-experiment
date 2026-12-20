@@ -54,6 +54,6 @@ function buildDive(frames,start,length){
    gazePitch:.22*rate-.49*dip,bow:0,distalWater:.95,streamline:0,
    tailWet:0,tailDrag:0,rudder:.28+.14*envelope(.25,1.81,t,.62)-.36*envelope(1.49,2.29,t,.3)+.06*smooth(2.68,3.48,t),
    glide:1-beat,pitchMemory:TAU+rig.pitch,arm:arm-.04*heavy,tip:rig.wrist-.05*heavy,effort:0,reach:0,
-   diveLoad:heavy,flightFold:tuck});
+   mixRig:1,diveMix:1,diveLoad:heavy,flightFold:tuck});
  }
 }

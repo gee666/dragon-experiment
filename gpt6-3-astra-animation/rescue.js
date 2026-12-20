@@ -71,19 +71,24 @@ function floatHatch(t){
  const righting=.092*envelope(155.98,157.18,t,.56);
  const dip=.302*smooth(158.19,158.99,t)*(1.-smooth(159.26,159.93,t))
     -.13*envelope(159.62,160.64,t,.47);
- const pitch=tilt*(.86-.49*envelope(158.17,160.,t,.53))+dip;
- const pose=new T.Quaternion().setFromEuler(new T.Euler(pitch,.13*sin(u),angle-.24*press+righting,'YZX'));
+ const support=smooth(156.91,157.4,t)*(1-smooth(160.63,161.38,t));
+ const reaction=raftPath&&support?readState(raftPath,rescueTime(t)):null;
+ const pitch=reaction?tilt*.44+reaction.pitch:tilt*(.86-.49*envelope(158.17,160.,t,.53))+dip;
+ const attitude=reaction?mix(tilt*.86+dip,pitch,support):pitch;
+ const pose=new T.Quaternion().setFromEuler(new T.Euler(attitude,.13*sin(u),angle-.24*press+righting,'YZX'));
  const peeling=new T.Quaternion().setFromRotationMatrix(start);
  peeling.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.61*free));
  // The split corner slaps the wave first and rocks back once.
  const slap=envelope(.52,1.29,free,.31)-.46*envelope(1.07,1.68,free,.28);
  peeling.slerp(pose,smooth(.15,1.52,free));
  peeling.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),.3*slap));
- return new T.Matrix4().makeRotationFromQuaternion(peeling).setPosition(x,y,z);
+ const settle=reaction?support*(reaction.heave-.12-.11*smooth(159.3,161.,t)):0;
+ return new T.Matrix4().makeRotationFromQuaternion(peeling).setPosition(x,y+settle,z);
 }
 function setLifeline(t){
  hatch.visible=t>=143.43;
  if(!hatch.visible)return;
+ if(raftPath&&t>156.71)posePair(rescueTime(t),U.pairPose.value);
  const deck=floatHatch(U.clock.value);
  U.hatchFrame.value.copy(deck);
  U.cast.value.setFromMatrixPosition(deck);
@@ -295,5 +300,10 @@ const helpingHand=`
   vec3 drift=mix(landing[actor],root,approach);
   drift.y=mix(landing[actor].y+.41+.075*sin(clock*6.7),root.y,smoothstep(.87,1.,approach));
   at=mix(at,drift+mate,smoothstep(153.11,154.34,clock));
+  float shared=smoothstep(156.87,157.51,clock)*(1.-smoothstep(160.61,161.34,clock));
+  if(shared>0.){
+   vec3 planted=rescuePose(actor,sg,rig.x,position);
+   at=mix(at,(hatchFrame*vec4(planted,1.)).xyz,shared);
+  }
  }
 `;

@@ -6,7 +6,7 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.43],[91.14,99.12],[34.16,49.41],
+const reels=[[0,30.65],[74.79,85.43],[91.14,99.12],[31.29,49.41],
  [109.68,112.84],[61.99,67.86],[143.43,163.05]];
 // A short high-frame-rate insert on the takeoff and the turn. Integrate
 // shutter duration against source seconds so entry and exit have no cut.
@@ -17,9 +17,9 @@ for(const [a,b] of reels){
  for(let i=0;i<=Math.round((b-a)*100);i++){
   const s=a+i*.01;
   samples.push(elapsed);
-  elapsed+=.01*(1+.14*envelope(35.27,38.53,s,.39)+.33*envelope(46.59,48.57,s,.49)
+  elapsed+=.01*(1-.18*envelope(31.62,35.74,s,.48)+.22*envelope(46.59,48.91,s,.49)
     -.07*envelope(42.9,43.91,s,.39)+.36*envelope(44.29,45.91,s,.48)-.29*envelope(45.88,47.19,s,.41)
-    +.47*envelope(151.5,153.49,s,.36)+.25*envelope(154.29,156.51,s,.4)+.28*envelope(158.46,160.42,s,.34));
+    +.47*envelope(151.5,153.49,s,.36)+.25*envelope(154.29,156.51,s,.4)+.86*envelope(157.16,161.15,s,.36));
  }
  edit.push({a,b,samples,length:samples.at(-1)});
 }
@@ -156,10 +156,11 @@ function posture(state,s){
  if(state.flightFold!==undefined)return {roll:0,paddle:0,tuck:0,fold:state.flightFold,pull:0};
  const roll=rollAt(s)-.61*envelope(160.17,162.82,s,1.21);
  const dive=s<60?0:s<81?1:2;
- const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58);
+ const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58)*(1-(state.mixRig||0));
  const tuck=max(envelope(17.21,18.29,s,.45)*.42,envelope(145.47,147.19,s,.58)*.92);
- const fold=max(1-state.span,.86*envelope(45.68,46.91,s,.31));
- return {roll,paddle,tuck,fold,pull:envelope(46.56,48.11,s,.42)};
+ const free=1-(state.diveMix||0);
+ const fold=max(1-state.span,.86*free*envelope(45.68,46.91,s,.31));
+ return {roll,paddle,tuck,fold,pull:free*envelope(46.56,48.11,s,.42)};
 }
 function navigate(t){
  // The action has a finite score. The ocean, weather and flight rig
@@ -237,11 +238,16 @@ function navigate(t){
  }
  let hit=-10;for(const event of waterHits)if(s>=event-1.63)hit=event;
  const impact=route(hit);U.impact.value.set(impact.x,impact.z,s-hit,route(hit+.1).y>impact.y?1:-1);
- if(state.arm!==undefined){
-  U.strokeRig.value.set(1,state.arm,state.tip,state.effort);
-  U.runStep.value.set(1.1+state.reach*PI+.59*sin(s*4.),state.flightFold===undefined?.71*(1-smooth(4.29,6.74,state.y)):0);
-  U.beat.value=state.stroke;
-  U.gaze.value.set(0,0);U.aim.value.w=0;U.breath.value=-100;
+ if(state.mixRig){
+  const k=state.mixRig;
+  U.strokeRig.value.set(k,state.arm,state.tip,state.effort);
+  U.runStep.value.set(1.1+state.reach*PI+.59*sin((s+(s<40?3:0))*4.),state.diveMix?0:.71*(1-smooth(4.29,6.74,state.y)));
+  if(study){
+   U.gaze.value.set(0,0);U.aim.value.w=0;U.breath.value=-100;U.snap.value=0;
+  }else if(s<40){
+   U.impact.value.set(trajectory[31*Hz+40].x,p.z,s-31.41,1);
+   U.hunt.value.set(0,0,-8,0);
+  }
  }else U.strokeRig.value.set(0,0,0,0);
  updateWorld(s,p);
  return {s,p,heading,pose};
@@ -250,6 +256,7 @@ function navigate(t){
 // the snout arrives, and stays on the entry until the splash folds over.
 function entryHold(h){return h===entries[2]?.35:.8}
 function submerged(s){
+ if(s>=31.21&&s<=38.46)return false;
  return waterHits.some((start,i)=>i%2===0&&s>start+entryHold(start)&&s<waterHits[i+1]-(i===4?.85:1.44));
 }
 function coverage(s,p,eye,look){
@@ -269,6 +276,16 @@ function coverage(s,p,eye,look){
   eye.lerp(new T.Vector3(6.4,4.8-p.y,18.6),dive);
   return;
  }
+ // Hold the framing on the first splashdown. Pick up the chase
+ // again as the wings catch, without leaving the body screen-locked.
+ if(s>=31.21&&s<38.46){
+  const back=route(34.58).sub(p);
+  const shelf=smooth(31.81,32.86,s)*(1-smooth(34.96,37.11,s));
+  const clear=smooth(36.19,38.07,s);
+  const x=mix(-1.8,back.x*.74,shelf),y=3.21+2.2*clear;
+  setup(x,y-p.y,0,-5.92-1.48*shelf,2.44-y+.53*clear,16.75+1.44*shelf+1.66*clear);
+  return;
+ }
  const event=waterHits.find((h,i)=>i%2?s>=h-(i===5?.85:1.44)&&s<h+(i===1?3.56:i===3?1.37:3.79):s>=h-1.86&&s<=h+entryHold(h));
  if(event){
   const u=s-event,out=launches.includes(event);
@@ -279,15 +296,6 @@ function coverage(s,p,eye,look){
    const lag=1.47*sin(u*2.48)-.76*smooth(1.,3.2,u);
    const back=event===100.12?1.35:0;
    setup(.41*lag+back,lift-p.y,0,-7.35+side*11.+2.18*smooth(1.35,3.18,u),3.28+2.67*smooth(1.21,3.28,u)-lift,12.3+side+2.7*smooth(1.35,3.,u));
-   if(event===34.9){
-    // The lens carries on past the animal as its belly hits water.
-    // Keep the horizon steady until the third beat clears the wake.
-    const clear=smooth(34.12,35.35,s),plant=smooth(35.42,36.17,s);
-    const leap=smooth(36.15,37.54,s),exit=smooth(37.5,38.45,s);
-    const y=3.32+1.24*clear-.91*plant+1.54*exit;
-    setup(-4.6+5.5*clear-4.1*plant+3.44*leap-1.24*exit,
-      y-p.y,0,4.61-9.*clear,2.89-y,16.48-.74*clear+1.68*exit);
-   }
    if(event===76.22){
     const rise=smooth(76.12,77.61,s);
     setup(-3.52,1.62-p.y,0,8.+1.9*rise,2.9-1.3*rise,15.33);
@@ -434,10 +442,10 @@ if(s>=42.95&&s<49.73){
   // Let the animal climb across the frame, don't tow it skyward.
   const crest=smooth(42.91,44.7,s),down=smooth(45.97,47.58,s);
   const rise=smooth(47.93,49.55,s);
-  const aimY=mix(11.42+8.33*crest,4.55,down)+1.82*rise;
+  const aimY=mix(11.42+8.33*crest,5.05,down)+1.82*rise;
   const off=mix(mark.x*(1-.27*crest)-2,-1.43,down);
   setup(off,aimY-p.y,0,mix(3.8-6.3*crest,-6.31,down)+8.8*rise,
-        mix(11.4+2.92*crest,2.48,down)-aimY+1.49*rise,37.-6.48*crest-14.84*down+5.12*rise);
+        mix(11.4+2.92*crest,2.48,down)-aimY+1.49*rise,37.-6.48*crest-12.97*down+4.08*rise);
   return;
  }
  if(s>142.8&&s<=148.22){

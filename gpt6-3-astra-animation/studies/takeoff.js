@@ -42,7 +42,7 @@ function buildLaunch(frames,start,length){
    scapula:-.11*power+.098*recover+.22*strain+.39*buckle+.34*envelope(4.11,4.76,t,.27),eyeLift:-.051*vy-.49*envelope(2.96,3.47,t,.24),
    gazePitch:-.51*muscle.tilt+.35*buckle,bow:0,distalWater:.91,streamline:0,tailWet:0,tailDrag:0,
    rudder:.2-.38*envelope(1.54,3.65,t,.74)+.058*smooth(5.84,7.06,t)-.26*envelope(4.57,6.25,t,.49),glide:0,pitchMemory:muscle.tilt,
-   arm:angle+.33*drag+.31*envelope(5.6,6.53,t,.31),tip:muscle.wrist+.91*drag+.17*strain+.39*envelope(5.8,6.51,t,.23),effort:load,reach:stroke});
+   mixRig:1,diveMix:0,arm:angle+.33*drag+.31*envelope(5.6,6.53,t,.31),tip:muscle.wrist+.91*drag+.17*strain+.39*envelope(5.8,6.51,t,.23),effort:load,reach:stroke});
   // Break the recovery into plunge, catch and release. Rotation
   // about the shoulder carries the head and drives the hips opposite.
   const gather=envelope(3.88,4.65,t,.26)+envelope(5.36,5.89,t,.2)+envelope(6.54,7.12,t,.26);

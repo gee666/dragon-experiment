@@ -87,7 +87,7 @@ const surfaceEffects=`
 `;
 
 // World-space geometry has its own metre-scale projection and atmospheric falloff.
-const stageVertex=armSolver+`
+const stageVertex=armSolver+rescueSkin+`
 varying vec3 tint,at;
 attribute vec3 pigment;
 attribute vec4 rig;
@@ -137,8 +137,15 @@ ${deckCrew}
      p.x=mix(p.x,-.82+.19*(p.x+.82),burn);
      p.z=mix(p.z,.19*sin(13.*p.x+p.y),burn);
     }
-    p.yz=spin((1.61-rudder.x)*tear)*(p.yz-vec2(1.34,0.))+vec2(1.34,0.);
-    p.y-=tear*.67;
+    // Break above the partners. The heel of the spar clears the
+    // rail before it falls below deck, even during the hull's kick.
+    float outboard=smoothstep(1.4,1.97,age);
+    float sink=smoothstep(1.97,2.54,age);
+    p.y=max(p.y,1.17);
+    p.yz=spin((1.43-.32*rudder.x)*tear)*(p.yz-vec2(1.51,0.))+vec2(1.51,0.);
+    p.z+=outboard*2.51;
+    p.y+=.71*tear-2.93*sink;
+    p.y-=.12*max(0.,p.z-2.51)*sink;
     // The slack shrouds sink with the spar rather than trailing
     // rigidly across the foreground as the hatch floats away.
     if(rig.x<0.&&rig.y>.5)p.y-=3.4*smoothstep(152.29,153.99,clock);
@@ -152,6 +159,10 @@ ${overboard}
   p.xz=spin(-rudder.y)*p.xz;
  }
  at=kind==4.?(hatchFrame*vec4(p,1.)).xyz:p+anchor;
+ // A broken spar cannot lever back into the air with the keel.
+ if(vessel==10.&&(rig.x== -1.||rig.x==1.||rig.x==2.)){
+  at.y-=14.*smoothstep(153.03,156.13,clock);
+ }
  gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
 }`;
 const stageFragment=`
@@ -693,7 +704,7 @@ function quarry(o){
  attribute vec3 pigment;
  void main(){
   float dt=hunt.z;
-  if((abs(dt)>3.26&&!(clock>91.13&&clock<96.35))||(clock>=35.04&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if((abs(dt)>3.26&&!(clock>91.13&&clock<96.35))||(clock>=31.21&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
   float caught=hunt.w;
   float miss=(1.-caught)*smoothstep(-.49,.15,dt);
   float swallow=(.24*smoothstep(.88,1.07,dt)+.76*smoothstep(1.13,1.31,dt))*caught;

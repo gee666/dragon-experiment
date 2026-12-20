@@ -40,18 +40,20 @@ function sparProbe(a,t,side,s){
  const recovery=smooth(.02,.98,-sweep);
  const u=t-closeTo(launches,t);
  const haul=smooth(-.73,-.14,u)*(1.-smooth(.08,.46,u));
- const foot=surfaceStride(u,a.y);
+ const foot=a.mixRig?0:surfaceStride(u,a.y);
+ const k=a.mixRig||0;
  const root=mix(.21+.87*a.angle+side*.09*a.bank-.21*a.bow,-.19+.27*a.flex,pull)+.38*haul+.13*foot;
  const outer=mix(-.23+.96*a.angle-.127*a.angleRate+1.22*a.flex+.28*a.bow,1.13*a.flex+.21*a.bow,pull)+.48*haul+.23*foot;
- const bend=.5*(outer-root)*s/625,angle=root+2*bend;
+ const start=mix(root,a.arm,k),end=mix(outer,a.tip,k);
+ const bend=.5*(end-start)*s/625,angle=start+2*bend;
  const length=s*(abs(bend)<.001?1.:sin(bend)/bend);
  const x=558+.49*max(0,s-345),f=s/645;
  const depth=-19+.21*(69-116*sin(b-.4-.58*f)+15*recovery-119*haul);
  const tuck=fold*smooth(0,320,s);
  const aft=x+17-28*sweep+41*recovery-507+tuck*s*.64+22*sin(.79*t);
- const localY=502-length*sin(root+bend)+27*sweep+9*sin(b-.8)+21*f*f+depth*cos(angle)
+ const localY=502-length*sin(start+bend)+27*sweep+9*sin(b-.8)+21*f*f+depth*cos(angle)
    -(99+95*pull)*a.flex*smooth(0,345,s)+tuck*.11*s-100*a.scapula;
- const span=(54+length*cos(root+bend)+23*sweep-12*recovery+depth*sin(angle)+f*(48+38*sweep-36*recovery))*(1-tuck*.58);
+ const span=(54+length*cos(start+bend)+23*sweep-12*recovery+depth*sin(angle)+f*(48+38*sweep-36*recovery))*(1-tuck*.58);
  const bank=.023*sin(t*1.5)+.016*cos(b-.6)-.06*paddle*sin(a.scull);
  const roll=.072*sin(t*.87)+.035*sin(b);
  const up=517-localY-aft*bank+side*span*roll-riseAt(a,pull);
@@ -60,9 +62,10 @@ function sparProbe(a,t,side,s){
  const finUp=517-(507-.105*s+.49*edge)-riseAt(a);
  const check=side>0?smooth(79.01,79.24,t)*(1-smooth(79.38,79.89,t)):0;
  const dragged=check*smooth(36,492,s);
- return [.01*(mix(aft,-110+edge+.56*s+22*sin(.79*t),dart)+192*dragged),
-         .01*(mix(up,finUp,dart)-dragged*(112+77*smooth(79.22,79.55,t))),
-         side*.01*mix(span,60+s*.218-.21*edge+38*smooth(0,280,s),dart)-.82*dragged];
+ const reach=k*smooth(0,345,s);
+ return [.01*(mix(aft,-110+edge+.56*s+22*sin(.79*t),dart)+192*dragged+reach*(186+76*(1-smooth(-.46,.86,a.arm))+16*side)),
+         .01*(mix(up,finUp,dart)-side*39*reach-dragged*(112+77*smooth(79.22,79.55,t))),
+         side*.01*(1-.25*a.effort*reach)*mix(span,60+s*.218-.21*edge+38*smooth(0,280,s),dart)-.82*dragged];
 }
 // Dynamic pressure streams the wet tail aft. Use the free tip's
 // immersion to load a hinge, then let the stored bend unwind in air.
@@ -73,6 +76,8 @@ function streamTail(){
   const a=trajectory[i],t=i/Hz,u=t-closeTo(launches,t);
   const trailing=max(envelope(1.94,5.08,t,.8),envelope(109.24,113.6,t,.71),envelope(146.84,148.91,t,.44));
   const skim=max(trailing,envelope(.15,5.36,u,.96),envelope(46.71,49.54,t,.45));
+  if(a.mixRig===1)continue;
+  const solved=a.rudder;
   a.rudder=0;
   if(!skim){hinge.lift=hinge.liftRate=0;continue;}
   frame.set(a.bank+rollAt(t),a.head,-a.tilt,'YZX');
@@ -84,7 +89,7 @@ function streamTail(){
   const peel=smooth(2.98,3.5,u)*smooth(2.4,5.8,a.vy)*(1-trailing);
   const load=(Math.asin(rise)+.27*peel)*smooth(2,11,a.v)*skim;
   spring(hinge,'lift',load,load>hinge.lift?24:7,.91);
-  a.rudder=hinge.lift*skim;
+  a.rudder=mix(hinge.lift*skim,solved||0,a.mixRig);
  }
 }
 function recordContacts(){
@@ -147,7 +152,8 @@ function recordContacts(){
     const side=2*j-1;
     // Plant on alternate sides and throw a narrow rooster tail on push-off.
     const u=t-closeTo(launches,t);
-    const run=surfaceStride(u,a.y),step=runStride(u,a.v)+PI*(1-j);
+    const run=a.mixRig?(a.diveMix?0:.71*(1-smooth(4.29,6.74,a.y))):surfaceStride(u,a.y);
+    const step=(a.mixRig?1.1+a.reach*PI+.59*sin((t+3)*4):runStride(u,a.v))+PI*(1-j);
     const plant=max(0,sin(step));
     const toe=point(...backbone.probe([1.19-run*1.52*cos(step),-1.87+a.hip-run*(1.07*sin(step)+.18),side*1.15],440));
     sample(t,12+j,toe,.42,.81,5.61*run*plant);
@@ -408,7 +414,7 @@ function broadside(){
   if(shot.boat===4)continue;
   if(shot.warning){
    end.x-=4.48;
-   end.y+=shot.miss;
+   end.y+=shot.miss-1.68;
    end.z+=.3;
   }else if(shot.boat===2){
    end.x-=7.48;end.y=0.;end.z+=.91*shot.miss+1.12;

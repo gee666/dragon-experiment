@@ -242,3 +242,10 @@ Fresh mass scores: 6, 6, 6.5, 6. Did not pass 8/10. Lift normal to the velocity 
 Fresh mass scores: 6, 6.5, 6.5. Did not pass 8/10. The two bodies share the same moving grip. The planted knee and step under the rescuer, forearm, stalled first pull and recoil drive a spring-mounted deck. Reviewers believed the failed pull. They still saw the rocking deck doing the work as the swimmer cleared the edge, followed by too clean a rise to kneeling. The last test added a snag and second shove. The motion plays more clearly but the score did not increase.
 
 [Page](../studies/rescue.html) · [Clip](video/study-rescue.mp4)
+
+
+## Round 15 (autonomous): Integrate the launch, pressure-limited recovery and rescue studies
+
+Blind 7/10. Randomized pair: 14 (A) 7.1, 15 (B) 7.5. Keep 15. None of the isolated studies reached 8. I tested their best beats in context because the failure and recovery needed to read against the sea and the people needed the wreck for scale.
+
+The comparison favored the wet recovery, flex through the pull-out, destruction and especially the longer struggle and collapse on the raft. The blind reviewer still ranked the launch, pull-out and rescue first among the problems. The cut costs four seconds versus 14. I kept the fish's foreground feint, bite and swallow, the miss and hits, and the survivors' sunset. The far hand loses contact near 1:34, a wave hides the boot and the dive still brakes too abruptly. Reviewed the exact recorded cut; no unscored edits afterward. Full and small recordings are local in journal/video.
