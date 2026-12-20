@@ -390,6 +390,12 @@ function loadedLaunch(){
    if(k===1){q.y=position;q.vy=rate;}
    else{q.x=position;q.v=-rate;}
   }
+  // A soaked wrist feathers out over the whole recovery, instead
+  // of snapping up at the offshore (dry) angular speed.
+  const recover=s=>-.66+1.43*smooth(35.94,36.36,s);
+  const feather=envelope(35.8,36.52,t,.13);
+  q.angle=mix(q.angle,recover(t),feather);
+  q.angleRate=mix(q.angleRate,(recover(t+dt)-recover(t-dt))/(2*dt),feather);
   q.angle-=.31*envelope(34.64,35.36,t,.29);
   q.tilt+=.45*envelope(34.19,35.47,t,.54)-.24*envelope(35.31,36.48,t,.41)+.18*envelope(36.29,37.15,t,.38);
   const depth=swellHeight(q.x,q.z,t)-q.y;

@@ -6,7 +6,7 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,99.27],[34.05,49.41],
+const reels=[[0,30.65],[74.79,85.43],[91.14,99.27],[34.05,49.41],
  [109.68,112.84],[61.99,67.86],[143.43,163.05]];
 // A short high-frame-rate insert on the takeoff and the turn. Integrate
 // shutter duration against source seconds so entry and exit have no cut.
@@ -299,39 +299,28 @@ function coverage(s,p,eye,look){
  }
  if(submerged(s)){
   const second=s>80;
-  if(s>88.68&&s<92.19){
-   const turn=smooth(89.95,90.99,s),v=readState(trajectory,s);
-   const a=(v.head-1.57)*turn,d=12-5.7*turn;
-   // Look down the back into the bend before coming level with the
-   // jaws. Keep the escaping fish in the same quadrant of the frame.
-   const sweep=1-smooth(89.14,90.29,s);
-   setup(-2.73,1.32,1.48*turn,d*sin(a),turn*(6*sin(v.tilt)+1.63)-1.,d*cos(a));
-   look.x+=3.22*sweep;look.y-=.77*sweep;
-   eye.x+=10.7*sweep;eye.y+=11*sweep;eye.z-=3.75*sweep;
-   // Rise around the searching head to reveal the change of course.
-   const circle=smooth(90.69,92.35,s);
-   look.lerp(new T.Vector3(-1.38,.68,.03),circle);
-   eye.lerp(new T.Vector3(-2.56,5.76,7.21),circle);
-   return;
-  }
-  let attack=0;
-  for(const bite of hunts)attack=max(attack,envelope(bite-2.25,bite+2.12,s,.98));
-  if(s>94.23&&s<99.28){
+  if(s>91.13&&s<99.28){
    const angle=.48+.12*cos((s-95.)*1.83);
    const k=envelope(94.23,98.64,s,.78);
    const a=-angle-.31;
    const lead=4.08+1.88*(1-smooth(96.37,97.12,s));
-   const d=mix(17.,8.06,k)+2.67*(1-smooth(96.23,96.79,s));
+   const d=mix(17.,8.06,k)+1.83*(1-smooth(96.08,96.61,s));
    setup(-lead*cos(angle),.62,-lead*sin(angle),d*sin(a),.28,d*cos(a));
    const lag=envelope(95.46,97,s,.52)*(s-96.23)*2.9;
    look.x+=lag;eye.x+=lag;
-   const wide=1-smooth(94.94,96.34,s);
-   const bearing=-.71-.16*smooth(94.26,95.66,s);
-   const frame=new T.Vector3(-2.36,.16,1.73);
-   look.lerp(frame,wide);
-   eye.lerp(frame.add(new T.Vector3(7.12*sin(bearing),12.14,7.12*cos(bearing))),wide);
+   // Start on the search. The quarry cuts across the foreground
+   // while Astra is looking away. Rise with the school to reveal
+   // the turn, then come back to the jaw without a cut.
+   const wide=smooth(91.18,93.38,s);
+   const pos=new T.Vector3(-2.22-.52*wide,.63,2.5-3.88*wide);
+   const follow=new T.Vector3(-4.17,2.6,6.3).lerp(new T.Vector3(-3.6,8.5,8.7),wide);
+   const shift=1-smooth(94.93,96.34,s);
+   look.lerp(pos,shift);
+   eye.lerp(pos.add(follow),shift);
    return;
   }
+  let attack=0;
+  for(const bite of hunts)attack=max(attack,envelope(bite-2.25,bite+2.12,s,.98));
   const entry=max(envelope(24.08,28.44,s,.96),envelope(83.01,87.73,s,1.25));
   const az=(1-attack)*mix(.31*cos(s*1.15),second?.48:-.29,entry);
   const range=mix(17.5-5.1*envelope(26.14,35.9,s,1.43),10.7,attack);

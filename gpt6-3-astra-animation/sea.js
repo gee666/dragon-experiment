@@ -693,7 +693,7 @@ function quarry(o){
  attribute vec3 pigment;
  void main(){
   float dt=hunt.z;
-  if(abs(dt)>3.26||(clock>=35.04&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if((abs(dt)>3.26&&!(clock>91.13&&clock<96.35))||(clock>=35.04&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
   float caught=hunt.w;
   float miss=(1.-caught)*smoothstep(-.49,.15,dt);
   float swallow=(.24*smoothstep(.88,1.07,dt)+.76*smoothstep(1.13,1.31,dt))*caught;
@@ -716,11 +716,6 @@ function quarry(o){
    float run=clock-29.6;
    vec3 cruising=vec3(-3.4-.61*sin(run*2.),1.14+.71*cos(run*2.37),-.48+.31*sin(run*3.));
    lead=mix(lead,cruising,smoothstep(29.6,30.69,clock)*(1.-smoothstep(32.42,33.61,clock)));
-  }
-  if(clock>90.25&&clock<92.22){
-   float flee=clock-90.25;
-   lead.z+=8.21*flee*flee;
-   lead.y+=1.62*flee;
   }
   vec3 rigPos=mouth+lead+p;
   if(abs(clock-78.42)<3.26){
@@ -749,6 +744,20 @@ function quarry(o){
    rigPos=mix(flee+p,meal,take);
    if(dt>1.32){gl_Position=vec4(2.,2.,2.,1.);return;}
   }
+   // Hold the same fish through the feint and the searching turn.
+   if(clock>91.13&&clock<96.31){
+    float turn=smoothstep(90.76,91.13,clock);
+    float x=clock-91.9;
+    vec3 pass=runner+vec3(23.16-6.86*x,3.12+.79*cos(x*2.)-1.47*x,13.47-3.76*x);
+    vec3 race=runner+(clock-96.39)*vec3(-2.45,.16,-1.08);
+    race.y+=.29*sin((clock-96.39)*5.);
+    vec3 path=mix(pass,race,smoothstep(94.,95.28,clock));
+    vec3 fin=position*1.54;
+    fin.z+=.19*wag*smoothstep(-.1,.6,position.x);
+    fin.xz=rot(mix(.5,.415,smoothstep(94.,95.28,clock)))*fin.xz;
+    fin.xy=rot(.17*wag)*fin.xy;
+    rigPos=mix(rigPos,.01*toRig(path+fin),turn*(1.-smoothstep(95.64,96.3,clock)));
+   }
   tint=mix(vec3(1.45,.67,.013),vec3(1.62,1.18,.39),smoothstep(-.06,.19,-position.y));
   if(pigment.r<.15&&pigment.g<.19)tint=vec3(.07,.04,.03);
   if(pigment.r>.91&&pigment.b<.28)tint=vec3(1.72,.42,.015);

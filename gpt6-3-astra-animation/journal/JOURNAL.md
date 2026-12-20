@@ -190,3 +190,10 @@ The coordinator steps out of the loop to answer the user's question: *where does
 Blind 6/10. Randomized pair: 11 (A) 7.2, 10 (B) 7.1. Keep 11, narrowly.
 
 I tackled the lost upward speed at the surface. Astra clears the water, falls back and brakes before kicking off again. The lens overruns the check. The paired reviewer preferred the breach but missed the longer recovery. The blind reviewer still found the wet upstroke and loop too easy and lost the fish across the second underwater cut. I checked the entry, stall and release at 24 fps. The broad wing still frees itself too quickly.
+
+
+## Round 12 (autonomous): Follow the quarry through one unbroken turn
+
+Blind 6/10. Randomized pair: 11 (A) 7.1, 12 (B) 7.3. Keep 12.
+
+The repeated underwater miss lost the fish and stopped the chase. I replaced it with a foreground pass, a searching turn and a continuous pursuit into the bite. I also separated the airborne fish from the teeth and lengthened the soaked wing recovery. The comparison favored the hunt and edit but missed some comic frustration. The blind reviewer still saw too little resistance at water contacts, an abrupt cut to the search and a weak mast break. Checked the pass, bite and upstroke at 24 fps.
