@@ -67,3 +67,17 @@ Recording: `journal/video/04-film.mp4` (2:55). Client frames: `04-film-*.jpg`; m
 The model implemented the beat list nearly literally and named its proof shots after the beats (`04-model-04-wing-strike`, `04-model-05-sag`, `04-model-06-second-lift`). The breakout now shows sheets of spray from the wing strike and water running off the wings and tail. The fire comes from the open mouth. The ending keeps living. Visible new weakness: the spray sheets look like flat, sharp-edged glassy panels.
 
 Fresh blind judge (Leni) → `review-04.md`.
+
+**Judge result (Leni, blind):** 17 items; **6/10 again.** The beat-by-beat direction was implemented literally, but the judge still reads the weight as "performed": the splash starts after the body is already out, it erupts at the wingtip, the pull-out is effortless, the explosion barely moves the boat, and the sinking looks like scenery being lowered.
+
+**Finding:** more prompt specificity raised the *literal* compliance but not the *perceived* quality. Scores: 5 → 6 → 6 → 6.
+
+Side experiment: a comparative judge (Horatia) watches v1 against v4 side by side to measure the real progress that blind absolute scoring may hide → `compare-01-vs-04.md`.
+
+## Iteration 5: plateau-breaker, "rethink from the ground up" + the model gets its own reviewers (Dakota, resumed)
+
+Prompt style changes completely: no more symptom lists. Tell the model the honest score history and the common thread from all four reviews, then ask it to **rethink from the ground up** so that weight, resistance and consequences emerge from how the world works rather than being acted out per shot. It gets a free hand to rebuild the system and restructure or cut beats. **New:** the model may launch up to 3 of its own blind reviewer agents (same protocol as the coordinator's) to check its progress before handing back. This tests self-directed improvement.
+
+**Comparative judge (Horatia), v1 vs v4 side by side:** **v1 = 6/10, v4 = 8/10.** v4 is "much better" in 5 of 9 categories (water entry and exit, hunting, boat attacks, fire readability, story) and "better" in the other 4. Quote: *"In A, I can follow the dragon's route. In B, I can tell what it wants, see it fail and recognize the moment it succeeds."*
+
+**Finding on measurement:** blind absolute scores stalled at 6 while the real progress was large. Each blind judge recalibrates to "a demanding studio bar" and grades what remains, not how far the film has come. **Side-by-side comparison is the better instrument for tracking progress; blind reviews are better for finding the next problems.** From now on, every round gets both.
