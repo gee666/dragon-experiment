@@ -211,3 +211,13 @@ I chose two small encounters where cause and effect were hard to see. The camera
 Blind 6/10. Randomized pair: 14 (A) 7.3, 13 (B) 7.0. Keep 14.
 
 I retimed the two climbing strokes, the pause at the apex and the braking stroke because the climb and dive looked equally easy. I also carried the wet wrist's drag through the shoulder and hips, softened two sharp tail bends and tightened the waterline cut. The paired reviewer preferred the recovery after the miss, second dive and water exit, but missed 13's stronger inverted silhouette. Both reviewers still found the dragon and sailors too light. The blind reviewer also saw the fallen mast pass through the flagship hull. Checked the dive, wing contact and pullout at 24 fps and from alternate angles.
+
+## Coordinator note after the autonomous rounds 11–14
+
+Autonomous results: blind 6, 6, 7, 6 (mean 6.25); every round won its randomized side-by-side by +0.1 to +0.3. The model **self-diagnosed the ceiling** ("the flight trajectory and the visible effort are still too independent... contact is more convincing visually than mechanically") and **proposed a change of method on its own**: stop polishing the whole film and build isolated animation studies (water take-off, dive recovery, rescue) that must sell weight in silhouette alone, then integrate them.
+
+Observation: left alone, the model keeps winning its side-by-sides but with **diminishing returns** (+0.1–0.3 per round, against +1–1.5 in the coordinator-driven rounds 5–9). The coordinator-driven rounds that landed biggest each introduced a **new kind of input**: a rebuild mandate, an animal analogy, the user's spine observation with frame strips. The model's own reviewers keep naming the same symptom, so self-review alone converges.
+
+## Phase A/B: autonomous studies → integration (Dakota, resumed, +15 reviewers)
+
+The coordinator approved the model's own plan unchanged and added a gate: each study needs ≥8 from a fresh single-question reviewer ("do I feel this body's mass and the cost of moving it?") before integration. Integration is then judged blind and side by side against round 14.
