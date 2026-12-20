@@ -228,3 +228,10 @@ The coordinator approved the model's own plan unchanged and added a gate: each s
 Fixed camera, no spray, same sculpt. Fresh motion-only scores: 6, 6.5, 6, 6, 6.5. Did not pass the 8/10 gate. I tried a failed lift, stronger braking on re-entry, an asymmetric collapse and a separate loading stroke before release. The failure reads; the escape still looks hoisted. Integrating buoyancy and wing-driven acceleration does not, by itself, create the visible tension between shoulder and belly that the release needs. Retained the last study for comparison, not as an approved result.
 
 [Page](../studies/takeoff.html) · [Clip](video/study-takeoff.mp4)
+
+
+## Animation study: Dive recovery test, below target
+
+Fresh mass scores: 6, 6, 6.5, 6. Did not pass 8/10. Lift normal to the velocity now limits the turn. I tried a later flare, a harder catch, a second loss of height and drag on the tail. The last version reaches about 5.5 body weights of support. The head leads the falling hips, but that load still reads as a smooth change of direction rather than a shock through the shoulders. The strongest reviewed version was the third. The clip here documents the fourth.
+
+[Page](../studies/dive.html) · [Clip](video/study-dive.mp4)

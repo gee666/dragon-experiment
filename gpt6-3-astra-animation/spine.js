@@ -26,7 +26,7 @@ function makeBackbone(){
   };
   const courseChange=clamp(at(.2,'head')-at(-.26,'head'),-.8,.8);
   const spinRate=clamp((rollAt(t+.23)-rollAt(t-.23))*.64,-1,1);
-  const coiling=envelope(42.52,48.27,t,.63);
+  const coiling=q.flightFold===undefined?envelope(42.52,48.27,t,.63):0;
   const looping=coiling*(1-.94*pull);
   const wet=smooth(7,3,q.y)*(1-paddle);
   const turning=clamp(q.bank*1.8+courseChange,-1,1);
@@ -79,6 +79,10 @@ function makeBackbone(){
    side=mix(side,wave*sin(phase)+.61*q.steer*cos(s*.006),paddle);
    up=mix(up,.33*cos(phase-.63)+.24*girdle-.23*neck,paddle);
    twist+=paddle*(.31*cos(phase)+.14*sin(q.scull-s*.006));
+   if(q.flightFold!==undefined){
+    up-=clamp(delta*.64,-.75,.42);
+    up+=q.diveLoad*.089*sin((s-195)*.009);
+   }
    const free=(1-smooth(0,.98,fire)*neck)*(1-striking*neck);
    tangent.subVectors(neutral[min(i+1,jointCount-1)],neutral[max(0,i-1)]).normalize();
    // Smooth the tangent over the throat/chest junction. A vertical

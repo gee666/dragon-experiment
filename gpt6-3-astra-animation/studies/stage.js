@@ -69,7 +69,7 @@ function makeStage(shot){
   lens.left=-width/2;lens.right=width/2;lens.top=height/2;lens.bottom=-height/2;
   lens.updateProjectionMatrix();
   backdrop.material.uniforms.extent.value.set(width,height,target.x,target.y);
-  const s=shot.start+t;
+  const s=shot.start+t*(shot.speed??1);
   U.clock.value=s;navigate(s);
   renderer.setRenderTarget(null);renderer.render(world,lens);
  };

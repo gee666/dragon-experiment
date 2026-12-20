@@ -153,6 +153,7 @@ function stroke(s){
 const hunts=[29.37,78.42,90.31,96.55];
 function riseAt(state){return -100*state.breast}
 function posture(state,s){
+ if(state.flightFold!==undefined)return {roll:0,paddle:0,tuck:0,fold:state.flightFold,pull:0};
  const roll=rollAt(s)-.61*envelope(160.17,162.82,s,1.21);
  const dive=s<60?0:s<81?1:2;
  const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58);
@@ -238,7 +239,7 @@ function navigate(t){
  const impact=route(hit);U.impact.value.set(impact.x,impact.z,s-hit,route(hit+.1).y>impact.y?1:-1);
  if(state.arm!==undefined){
   U.strokeRig.value.set(1,state.arm,state.tip,state.effort);
-  U.runStep.value.set(1.1+state.reach*PI+.59*sin(s*4.),.71*(1-smooth(4.29,6.74,state.y)));
+  U.runStep.value.set(1.1+state.reach*PI+.59*sin(s*4.),state.flightFold===undefined?.71*(1-smooth(4.29,6.74,state.y)):0);
   U.beat.value=state.stroke;
   U.gaze.value.set(0,0);U.aim.value.w=0;U.breath.value=-100;
  }else U.strokeRig.value.set(0,0,0,0);
