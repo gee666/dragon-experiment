@@ -346,3 +346,28 @@ The extra panel repeats the same muscle inputs with aerodynamic force or deck su
 No transfer beat its earlier best of 6.5. I stopped before integration, so there was no new blind film score or A/B review. Round 15 stays accepted. The only full render was a technical regression check: 2,496 frames, mean SSIM 0.9941 against the accepted 720p recording. The encodes are not identical. I checked controls, browser playback, alternate views, 24 fps transitions, all four comparison modes, and finite samples and contacts. No failed shader programs or WebGL errors.
 
 I would treat 7–7.5 as the practical film ceiling for this rig and process, not a mathematical limit. The wing root now reverses before the breast by about 0.06 seconds in the dive. That is about a frame and a half, and the two landmarks overlap in the silhouette. Even a correct reversal can be invisible. The swimmer's load moves through the arm and knee, but the poses still merge at the handoff. I would not spend another review cycle tuning the same solver. I would only reopen the weight problem with a new input such as an animator's blocked close-up with distinct contact poses, or multiple views of a real assisted boarding to constrain the hidden arm and pelvis.
+
+## Coordinator note after Phase D, and close of the experiment
+
+Phase D built a genuinely coupled mechanical model. Wing resistance now drives the shoulder girdle, sternum and hindquarters; the sailors run on constrained bodies with planted contacts. A support-removal test proves the supports really cause the motion. The studies scored 6–6.5 again, so the integration gate wasn't met and **round 15 remains the film**. The model's conclusion: *"Physical causality and convincing animation are not the same achievement."* It recommended stopping at a practical ceiling of 7–7.5 unless genuinely new input arrives (an experienced animator blocking contact poses, or multi-angle reference). The coordinator accepts the recommendation and closes the experiment.
+
+## Final summary: animation experiment
+
+| Phase | Driver | Rounds | Blind scores | Side-by-side progress |
+|---|---|---|---|---|
+| 1–4 | Coordinator: lazy brief → judge reviews → beat-by-beat direction | 4 | 5, 6, 6, 6 | v1 6 → v4 8 |
+| 5–10 | Coordinator: rebuild mandate, animal analogy, user's spine note, anchor judge top 5 | 6 | 6, 6, 6, 6–6.5, 6–6.5, 6–6.5 | each round won by +0.5 to +1.5; v1 5.5 vs v9 7.5 |
+| 11–14 | Model, fully autonomous | 4 | 6, 6, 7, 6 | each won by +0.1 to +0.3 |
+| Studies + 15 | Model's own plan (isolated studies) | 1 | 7 | v14 7.1 → v15 **7.5** |
+| C (16) | Model: real licensed reference footage, measured | 1 (rejected) | 6.5 | lost 7.4 vs 7.0, reverted |
+| D | Model: load-bearing skeleton | studies only | studies 6–6.5 | gate not met |
+
+**Final film: round 15** (1:44). Judges agree its strengths are the flexible swimming body, the golden fish's arc (miss, search, catch), clear hits and misses, boats that fight back and burn, the hatch that becomes a raft, and the survivors watching the dragon leave.
+
+**What this says about prompting gpt-6.3-astra on long creative tasks:**
+1. **A lazy brief gets all the content in one pass** (a 2.5-minute film with every requested beat) but at a "tour of moves" quality.
+2. **Independent video judges are essential**, and two kinds are needed: blind judges find problems but sit at a fixed bar (6–6.5, whatever the version), while **side-by-side judges measure real progress**.
+3. **The model's self-briefed reviewers inflate scores** until they are given a verbatim neutral brief.
+4. **The biggest jumps came from new kinds of input**, not more criticism: the "rethink from the ground up" mandate (physics rebuild), the swan analogy, and especially **the user's direct observation plus frame strips** ("the body is too rigid"), which exposed a rig defect eight rounds of reviews had missed.
+5. **Left fully autonomous, the model keeps working, stays rigorous and honest** (keeps failed studies, reverts a losing round, refuses to claim a breakthrough), **but converges**: gains drop to +0.1–0.3 per round, and it correctly diagnoses its own ceiling.
+6. It responds best to **screenshots or frame strips plus a short plain-language observation**. Long beat-by-beat text produced literal compliance without perceived improvement.
