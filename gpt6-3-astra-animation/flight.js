@@ -17,7 +17,8 @@ for(const [a,b] of reels){
  for(let i=0;i<=Math.round((b-a)*100);i++){
   const s=a+i*.01;
   samples.push(elapsed);
-  elapsed+=.01*(1+.39*envelope(35.27,38.16,s,.59)+.33*envelope(46.59,48.57,s,.49));
+  elapsed+=.01*(1+.39*envelope(35.27,38.53,s,.39)+.33*envelope(46.59,48.57,s,.49)
+    +.47*envelope(151.5,153.49,s,.36)+.25*envelope(154.29,156.51,s,.4)+.28*envelope(158.46,160.42,s,.34));
  }
  edit.push({a,b,samples,length:samples.at(-1)});
 }
@@ -198,11 +199,16 @@ function navigate(t){
  // Attention leads the body. Check the harmless miss, flinch toward
  // the cutter that just fired and glance back on the last wingbeat.
  const lookBack=envelope(14.52,16.43,s,.56);
- const threat=envelope(38.54,39.99,s,.36)+.61*envelope(110.8,113.,s,.61);
+ const threat=envelope(38.18,39.99,s,.36)+.61*envelope(110.8,113.,s,.61);
  const parting=envelope(159.77,161.71,s,.68);
  U.gaze.value.x-=1.34*lookBack+.93*threat+1.45*parting;
  U.gaze.value.y+=.52*lookBack+.38*parting+.62*threat;
- U.snap.value=max(U.snap.value,.26*envelope(15.24,15.86,s,.27));
+ // Track the warning round down under the wing, then look back
+ // along its line to the cutter. The intake precedes the reply.
+ const startle=envelope(38.08,38.67,s,.25);
+ U.gaze.value.y+=1.88*startle;
+ U.gaze.value.x+=.44*startle;
+ U.snap.value=max(U.snap.value,.26*envelope(15.24,15.86,s,.27),.59*startle);
  U.beat.value=b+max(0,t-duration)*1.57;
  // The mass is above the nominal shoulder line on recovery, below it
  // on loading. Tail muscles respond later than the breast.
@@ -267,7 +273,7 @@ function coverage(s,p,eye,look){
     const turn=smooth(33.8,35.87,s),a=1.17-1.49*turn,d=22-6.9*turn;
     const settle=smooth(34.35,35.78,s),rise=smooth(37.67,38.6,s);
     const surge=smooth(37.61,38.74,s);
-    const dx=mix(-5.33,-1.72,settle)+5.16*surge;
+    const dx=mix(-5.33,-1.72,settle)+2.73*surge-2.02*smooth(37.96,38.43,s);
     const level=mix(1.6,3.64,settle)+1.55*rise;
     setup(dx,level-p.y,0,d*sin(a)-.57*settle,
           mix(5.7,2.04,settle)-level,d*cos(a)+1.43*settle+2.*rise);
@@ -275,6 +281,10 @@ function coverage(s,p,eye,look){
    if(event===76.22){
     const rise=smooth(76.12,77.61,s);
     setup(-3.52,1.62-p.y,0,8.+1.9*rise,2.9-1.3*rise,15.33);
+    // Come level with the jaw without resetting the distance to the fish.
+    const chase=smooth(76.58,77.59,s);
+    look.lerp(new T.Vector3(-4.35,2.6-p.y,0),chase);
+    eye.lerp(new T.Vector3(-4.97,4.06-p.y,14.4),chase);
    }
   }else{
    const steep=event===entries[2],lift=max(1.25,p.y-.9);
@@ -339,14 +349,20 @@ function coverage(s,p,eye,look){
  }
  // Stay on the quarry through the failed leap and the decision to dive again.
  if(s>=77.59&&s<81.62){
-  const dive=smooth(78.22,79.34,s);
-  const banking=smooth(78.63,81.51,s);
-  setup(-4.35,2.6-p.y+5.9*banking,0,-.62+12.*banking,1.46+4.*dive,14.4+7.87*dive);return;
+  const dive=smooth(78.3,79.4,s),banking=smooth(79.64,81.62,s);
+  setup(-4.35+3.53*dive,2.6-p.y+.57*dive+3.22*banking,0,
+        -.62-3.4*dive+12*banking,1.46+1.57*dive,14.4+4.14*dive);
+  // Carry the camera past the check instead of matching the braking
+  // body, so the sudden loss of speed is visible against the foam.
+  const check=smooth(78.86,79.61,s)*(1-smooth(79.8,80.9,s));
+  eye.x-=check*2.7;look.x-=check*2.7;eye.y-=check*1.32;
+  return;
  }
  // Attack and reverse angle. Light the sail on screen before cutting in to
  // the crew, then hold on the damage as the attacker passes out of shot.
  for(const cue of attacks){
   const [at,i,hit]=cue,u=s-at;
+  if(i===10&&s>151.52)continue;
   if(u<(i===1?-2.36:i===4?-1.61:-1.48)||u>(i===2?2.75:i===10?2.61:i===1?4.02:4.46))continue;
   const target=strikePoint(cue,s).sub(p);
   const wide=clamp((Math.hypot(target.x,target.z)-8)*.49,0,6);
@@ -371,9 +387,7 @@ function coverage(s,p,eye,look){
     // Hold the bow lookout in the left of frame until the fire reaches us.
     eye.copy(q).add(new T.Vector3(-6.84,2.55,2.81));
     look.set(-.23,-3.13,-1.39);
-   }else if(u<1.74){
-    setup(q.x+1.7,3.28-p.y,q.z,-6.,2.76,18.7);
-   }else setup(q.x,3.46-p.y,q.z,-7.,3.78,19.9);
+   }else setup(q.x+1.7,3.28-p.y,q.z,-6.,2.76,18.7);
    return;
   }
   if(!hit){
@@ -419,6 +433,11 @@ function coverage(s,p,eye,look){
   const sight=top.clone().add(new T.Vector3(.51*(axis.x-2),-3.55+3.18*smooth(45.44,46.18,s),0));
   look.lerp(sight,arc*.82);
   eye.lerp(top.add(new T.Vector3(-3.74+.36*axis.x,-7.5,26.94)),arc*.91);
+  // Let the breast sink past a stationary waterline, then let the
+  // chin follow it down before we tilt up with the recovery.
+  const near=smooth(46.68,47.43,s)*(1-smooth(47.93,49.46,s));
+  look.lerp(new T.Vector3(-1.43,4.55-p.y,0),near);
+  eye.lerp(new T.Vector3(-6.31,2.48-p.y,15.68),near);
   return;
  }
  if(s>142.8&&s<=148.22){
@@ -433,8 +452,23 @@ function coverage(s,p,eye,look){
   }
   return;
  }
- if(s>=152.31){
-  const k=smooth(152.31,156.41,s);
+ if(s>151.52){
+  // Stay with the torn coaming through the blast and the drop.
+  if(s<154.18){
+   const ship=shipAt(10,s).sub(p),deck=U.cast.value.clone().sub(p);
+   const k=smooth(151.92,153.43,s),r=smooth(152.44,154.24,s);
+   const part=smooth(151.72,152.55,s);
+   look.copy(ship).add(new T.Vector3(0,2.1,-1)).lerp(deck,.46+.48*k);
+   eye.copy(look).add(new T.Vector3(-10.68+4.6*r,8.35-.94*part-3.41*r,-4.36+5.35*r));
+   return;
+  }
+  if(s<157.26){
+   const grip=U.cast.value.clone().sub(p);
+   const k=smooth(155.52,157.26,s);
+   look.copy(grip).add(new T.Vector3(1.03-1.03*k,.49,-.16+1.19*k));
+   eye.copy(grip).add(new T.Vector3(.99-7.56*k,1.87+1.08*k,3.76-1.2*k));
+   return;
+  }
   if(s>=157.26){
    const grip=U.cast.value.clone().sub(p);
    const k=smooth(157.33,159.68,s);
@@ -442,19 +476,11 @@ function coverage(s,p,eye,look){
    // Stay on the raft. Their eye-line reveals the departing dragon.
    const up=smooth(159.39,161.85,s);
    look.lerp(grip.clone().add(new T.Vector3(.63,1.4,-.26)),up);
-   eye.lerp(grip.add(new T.Vector3(-5.22,1.68,4.71)),up);
+   eye.lerp(grip.clone().add(new T.Vector3(-5.22,1.68,4.71)),up);
+   const close=smooth(157.31,158.74,s)*(1-smooth(159.61,161.23,s));
+   eye.lerp(grip.clone().add(new T.Vector3(-3.65,1.85,1.62)),close);
+   look.lerp(grip.add(new T.Vector3(0,.54,.77)),close);
    return;
-  }
-  if(s<157.26){
-   const target=shipAt(10,s);
-   target.y=2.7+1.6*(1.-k);
-   const shift=target.sub(p);
-   if(s<154.16){
-    const frame=target.clone().multiplyScalar(.49);
-    setup(frame.x,6.97-p.y,frame.z,-7.,4.31,36.2);
-   }else{
-    setup(shift.x,shift.y-1.69,shift.z,-10.61,4.94+5.48*k,12.72);
-   }
   }
  }
 }

@@ -100,7 +100,12 @@ function recordContacts(){
   const change=abs(fraction-past)*v;
   const cutting=4*fraction*(1.-fraction);
   const slip=Math.hypot(vx,vz);
-  const energy=m*(r*change+(.21*slip+extra)*cutting)*(id>=100?.68:1.);
+  // A blade coming out of the water pulls a low sheet, not the
+  // high impact plume of an entering spar. The broad chest carries
+  // a thicker bow wave through the first reach.
+  const exit=smooth(.2,2.,vy);
+  const displaced=skirt?1-.56*exit:id<2?1+1.06*exit:id>=100?.68:1.;
+  const energy=m*(r*change+(.21*slip+extra)*cutting)*displaced;
   // A large volume moving just below the surface pushes up a bow wave.
   const swell=m*max(0,vy)*exp(-max(0,depth)*.75)*smooth(-r,0,depth);
   if(energy<.075&&swell<.35)return;
@@ -152,6 +157,15 @@ function recordContacts(){
      const span=128+k*92;
      sample(t,14+j*6+k,point(...backbone.probe(sparProbe(a,t,side,span),280)),.35,.41+.42*a.span,9.2*a.press,true);
     }
+   }
+  }
+  if(t>152.8&&t<160.65){
+   // Slap at the leading corners, followed by the opposite edge as
+   // the hatch rights itself. Keep the contacts as the men climb.
+   const frame=floatHatch(t);
+   for(let j=0;j<6;j++){
+    const x=j<3?-.91:.91,z=(j%3-1)*1.13;
+    sample(t,80+j,new T.Vector3(x,.02,z).applyMatrix4(frame),.19,t<154?.97:.21);
    }
   }
   for(let i=0;i<fleet.length;i++){
@@ -216,7 +230,7 @@ function buildWater(){
    const a=rand()*TAU,dirX=cos(a),dirZ=sin(a);
    const spread=r*(.81+.64*rand());
    const speed=sqrt(force)*(.45+rand()*.8);
-   const high=(.52+rand()**2)*speed*(skirt?1.46:2.11);
+   const high=(.52+rand()**2)*speed*(skirt?(vy>0?.96:1.46):2.11);
    const lateral=skirt?1.46:1.5;
    launch.push(x+spread*dirX,y+rand()*.24-.11,z+spread*dirZ,t);
    // Water picked up on the travelling edge still has some of
@@ -321,7 +335,7 @@ function fans(){
    const speed=sqrt(min(18,e.energy))*(.55+.74*rand());
    const width=.18+rand()*.63;
    centers.push(e.x+c*e.r*.83,e.y,e.z+s*e.r*.83,e.t);
-   vectors.push(c*speed+e.vx*.17,speed*1.93,s*speed+e.vz*.17,width);
+   vectors.push(c*speed+e.vx*.17,speed*(e.skirt&&e.vy>0?.87:1.93),s*speed+e.vz*.17,width);
    vars.push(rand()*127.,rand(),rand());
   }
  }
@@ -367,11 +381,17 @@ function broadside(){
  for(const [i,shot] of guns.entries()){
   const start=shot.boat?localDeck(shot.boat,shot.fire,2.5,1.81,.84):localDeck(10,shot.fire,4.85-(i-2)*.28,1.91,1.15);
   const end=route(shot.fire+shot.flight);
-  end.x-=i<5?1.1:5.;
-  end.y=i<5?end.y+shot.miss:0.;
-  end.z+=shot.boat?.91*shot.miss:0.;
-  if(shot.boat===2){end.x-=6.38;end.y=0.;end.z+=1.12;}
   if(shot.boat===4)continue;
+  if(shot.warning){
+   end.x-=4.48;
+   end.y+=shot.miss;
+   end.z+=.3;
+  }else if(shot.boat===2){
+   end.x-=7.48;end.y=0.;end.z+=.91*shot.miss+1.12;
+  }else{
+   end.x-=i<5?1.1:5.;
+   end.y=i<5?end.y+shot.miss:0.;
+  }
   const v=end.clone().sub(start).multiplyScalar(1/shot.flight);
   v.y+=.5*gravity*shot.flight;
   // Ballistic intersection with the moving wave field.

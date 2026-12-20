@@ -23,28 +23,66 @@ function makeHatch(){
   rod([x,.19,-1.35],[x,.19,1.35],.032,'d5913d');
   for(let k=0;k<4;k++)rod([x,.06,.57+k*.06],[x,.23,.57+k*.06],.052,'cea671');
  }
+ // The pair of bolted straps stays with the panel from the blast
+ // to the last shot. Leave the broken ends of the boards exposed.
+ for(const z of [-.84,.77]){
+  plank(0,z,.91,.04,.17,'583325');
+  for(const x of [-.8,-.27,.27,.8])orb([x,.177,z],.035,.021,.035,'c08a47',6);
+ }
  for(const z of [-.94,.93])plank(0,z,1.06,.088,.008,'473125');
  hatch=finish(4);
 }
+// The hatch actually starts in the foredeck opening. The inboard
+// fasteners part first. The outboard edge carries the load until
+// the coaming tears away from the rolling hull.
+const releaseHatch=152.37;
+function boltedHatch(t){
+ const h=helm(10,t);
+ const lift=smooth(151.51,151.95,t);
+ const tear=smooth(151.94,releaseHatch,t);
+ const theta=lift*.92-.23*envelope(151.97,152.33,t,.17)+.47*tear;
+ const rail=1.25;
+ const frame=new T.Matrix4().makeRotationFromEuler(new T.Euler(h.heel,h.yaw,h.pitch,'YZX'));
+ frame.setPosition(h.x,h.y,h.z);
+ return frame.multiply(new T.Matrix4().makeTranslation(-2.51,1.21+.46*tear,rail+.76*tear))
+  .multiply(new T.Matrix4().makeRotationX(theta))
+  .multiply(new T.Matrix4().makeTranslation(0,0,-rail));
+}
 function floatHatch(t){
+ if(t<=releaseHatch)return boltedHatch(t);
  const launch=shipAt(10,151.44);
  const u=clamp(t-151.44,0,12.5);
- const travel=1-exp(-u*1.37);
- const x=launch.x-6.69*travel-.16*u,z=launch.z-5.7*travel+.23*u;
+ const free=t-releaseHatch;
+ const start=boltedHatch(releaseHatch);
+ const pivot=new T.Vector3().setFromMatrixPosition(start);
+ const slide=1-(1-min(1,free/1.84))**2;
+ const x=mix(pivot.x,launch.x-8.15-.16*u,slide),z=mix(pivot.z,launch.z-8.1+.23*u,slide);
  const h=(a,b)=>swellHeight(x+a,z+b,t);
  const angle=Math.atan2(h(.86,0)-h(-.86,0),1.72)*.68;
  const tilt=Math.atan2(h(0,-1)-h(0,1),2)*.66;
- const sea=(h(.79,.98)+h(-.79,.98)+h(.79,-.98)+h(-.79,-.98))*.25;
- const ballistic=2.26+7.3*u-4.905*u*u;
- const settled=smooth(1.67,1.93,u);
- const y=mix(ballistic,sea+.15+.14*smooth(159.3,161.,t),settled)+.24*exp(-max(0,u-1.93)*2)*sin(11*(u-1.93))*settled;
- const dip=.29*smooth(158.27,158.98,t)*(1.-smooth(159.09,159.81,t))
-    -.085*envelope(159.43,160.51,t,.49);
- const pitch=mix(4.7*u-TAU,tilt*.86+dip,settled);
- return new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,.13*sin(u),angle,'YZX')).setPosition(x,y,z);
+ const sea=(h(.79,.98)+h(.79,-.98)+h(-.79,.98)+h(-.79,-.98))*.25;
+ const ballistic=pivot.y+1.34*free-4.905*free*free;
+ const settled=smooth(.84,1.17,free);
+ const y=mix(ballistic,sea+.15+.14*smooth(159.3,161.,t),settled)
+   +.33*exp(-max(0,free-1.04)*2.61)*sin(9.6*(free-1.04))*settled;
+ // The two swimmers load different edges. The deck rolls back past
+ // level once each pelvis moves inboard, then settles on the swell.
+ const press=envelope(154.16,156.43,t,.66);
+ const righting=.092*envelope(155.98,157.18,t,.56);
+ const dip=.302*smooth(158.19,158.99,t)*(1.-smooth(159.26,159.93,t))
+    -.13*envelope(159.62,160.64,t,.47);
+ const pitch=tilt*(.86-.49*envelope(158.17,160.,t,.53))+dip;
+ const pose=new T.Quaternion().setFromEuler(new T.Euler(pitch,.13*sin(u),angle-.24*press+righting,'YZX'));
+ const peeling=new T.Quaternion().setFromRotationMatrix(start);
+ peeling.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.61*free));
+ // The split corner slaps the wave first and rocks back once.
+ const slap=envelope(.52,1.29,free,.31)-.46*envelope(1.07,1.68,free,.28);
+ peeling.slerp(pose,smooth(.15,1.52,free));
+ peeling.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),.3*slap));
+ return new T.Matrix4().makeRotationFromQuaternion(peeling).setPosition(x,y,z);
 }
 function setLifeline(t){
- hatch.visible=t>=151.44;
+ hatch.visible=t>=143.43;
  if(!hatch.visible)return;
  const deck=floatHatch(U.clock.value);
  U.hatchFrame.value.copy(deck);
@@ -68,47 +106,54 @@ const helpingHand=`
   bool saved=actor==1;
   float enter=smoothstep(153.11,saved?156.02:158.4,clock);
   float reach=smoothstep(157.12,158.24,clock);
-  float strain=smoothstep(158.37,158.89,clock);
-  float hook=smoothstep(158.58,159.04,clock);
-  float pull=smoothstep(158.99,159.69,clock);
-  float push=smoothstep(159.31,159.88,clock);
-  float breathe=smoothstep(159.64,160.28,clock);
-  float vault=smoothstep(154.69,155.42,clock);
-  float scramble=smoothstep(155.19,156.11,clock);
-  // Keep the hip outside until the knee and elbow can bear weight.
-  vec3 base=saved?vec3(-.09+1.53*(1.-scramble),-.21+.82*vault+.12*strain-.14*pull,.01+.34*reach-.23*strain-.35*pull):
-    vec3(-.01-.17*hook+.23*pull,-.22+.49*strain+.12*hook+.34*push-.15*breathe,1.79-.33*strain-.69*pull-.06*breathe);
+  float strain=smoothstep(158.39,158.94,clock);
+  float heave=smoothstep(158.57,159.1,clock);
+  float hook=smoothstep(159.,159.46,clock);
+  float pull=smoothstep(159.32,159.93,clock);
+  float push=smoothstep(159.65,160.04,clock);
+  float breathe=smoothstep(159.95,160.43,clock);
+  // Yellow shifts back first. Red bears on the edge with his
+  // forearm, then turns about one planted knee as the other leg trails.
+  vec3 base=saved?vec3(-.09,.61+.08*strain-.16*heave+.03*breathe,.01+.34*reach-.15*strain-.45*pull):
+    vec3(-.01-.17*hook+.23*pull,-.22+.3*strain+.25*heave+.1*hook+.19*push-.07*breathe,1.79-.28*strain-.2*heave-.17*hook-.36*pull-.06*breathe);
   vec3 root=(hatchFrame*vec4(base,1.)).xyz;
   vec3 delta=position-vec3(actor==0?-2.1:.42,1.71,actor==0?.78:-.68);
   float phase=clock*6.7+1.57*sg;
   float swimming=1.-smoothstep(.55,.97,enter);
-  float lean=saved?.31+.82*reach-.76*strain-.42*pull+.39*breathe:.43+.49*swimming+.22*strain+.14*hook-.28*pull-.45*push+.21*breathe;
-  float slump=smoothstep(159.87,160.25,clock)*(1.-smoothstep(160.34,160.94,clock));
+  float lean=saved?.31+.9*reach-.69*strain-.91*heave+.36*pull+.26*breathe:.43+.49*swimming+.42*strain+.11*hook-.4*pull-.34*push+.08*breathe;
+  float slump=smoothstep(160.04,160.43,clock)*(1.-smoothstep(160.54,161.06,clock));
   lean+=(saved?.075:.52)*slump;
   float rest=smoothstep(160.38,161.47,clock);
   lean+=rest*(saved?.06:.11)*sin(4.07*clock+(saved?.0:1.8));
   if(rig.x==6.||rig.x==8.){
    // The near knee plants while the other leg is still kicking.
    float lead=step(0.,sg);
-   float kneeOver=saved?scramble:mix(smoothstep(159.16,159.71,clock),hook,lead);
-   float footOver=saved?scramble:mix(smoothstep(159.35,159.99,clock),smoothstep(159.02,159.64,clock),lead);
+   float kneeOver=saved?1.:mix(smoothstep(159.44,159.99,clock),hook,lead);
+   float footOver=saved?1.:mix(smoothstep(159.55,160.08,clock),smoothstep(159.31,159.84,clock),lead);
    vec3 thigh=vec3(sg*.108,.03,0.),shin=vec3(sg*.13,-.33,0.),boot=vec3(sg*.17,-.67,0.);
    float signZ=saved?1.:-1.;
    vec3 hipJoint=thigh*vec3(signZ,1.,1.)+base;
    vec3 knee=hipJoint+vec3(sg*.09,-.29,-.13+.1*sin(phase));
    vec3 toe=knee+vec3(sg*.04,-.24,.28+.08*cos(phase));
    vec3 support=vec3(hipJoint.x+signZ*sg*.11,.284,base.z+signZ*.18);
-   if(!saved)support.z=mix(1.06,.54,lead>.5?pull:breathe);
+   if(saved)support.z=.19-.05*heave-.19*pull;
+   else support.z=lead>.5?.86-.18*breathe:.51;
+   if(!saved&&lead>.5)support.x=-.27;
    if(!saved&&lead>.5)support.y+=.19*sin(pi*hook);
    knee=mix(knee,support,kneeOver);
    vec3 plant=vec3(knee.x+.06*sg*signZ,.284,knee.z-signZ*.34);
-   if(!saved)plant.z=min(1.02,plant.z);
+   if(!saved)plant.z=min(1.1,plant.z);
    toe=mix(toe,plant,footOver);
    if(!saved){
     // Sweep around the outer edge, not through the planks.
     knee.z=max(knee.z,1.52*(1.-kneeOver));
     toe.z=max(toe.z,1.45*(1.-smoothstep(.23,.92,footOver)));
-    toe.y+=.27*sin(pi*footOver);
+    // The trailing boot kicks clear before swinging over the lip.
+    float kick=(1.-lead)*smoothstep(159.29,159.56,clock)*(1.-smoothstep(159.56,159.81,clock));
+    toe.y+=.19*sin(pi*footOver)+.48*kick;
+    toe.z+=.27*kick;
+    knee.z+=.13*kick;
+    toe=knee+(toe-knee)*min(1.,.407/max(.01,distance(knee,toe)));
    }
    vec3 solved=rig.x==6.?limbPoint(delta,thigh,shin,hipJoint,knee):limbPoint(delta,shin,boot,knee,toe);
    float inside=(1.-smoothstep(1.14,1.46,abs(solved.z)))*(1.-smoothstep(.91,1.06,abs(solved.x)));
@@ -146,12 +191,17 @@ const helpingHand=`
    if(!saved)start.xz=-start.xz;
    start.xy=spin((saved?-.15:.21)*slump)*start.xy;
    start+=base;
-   vec3 hand=vec3(-.04+(saved?sg:-sg)*.27,.46+.23*strain+.25*pull-.11*breathe,1.03-.32*strain-.23*pull);
+   vec3 hand=vec3(-.04+(saved?sg:-sg)*.27,.45+.22*strain+.19*heave+.07*pull-.12*breathe,1.03-.19*strain-.28*heave-.11*hook-.1*pull);
+   float haul=strain*(1.-pull);
+   if((saved?sg:-sg)<0.){
+    hand.x-=.14*haul;
+    hand.y-=.104*haul;
+   }
    hand.z+=(saved?-.028:.028)-.26*slump;
    hand.y-=.15*slump;
    // Red takes the pull on the camera side. His far hand
    // stays planted on the broken edge until the second boot clears.
-   float support=smoothstep(158.23,158.73,clock)*(1.-smoothstep(159.36,159.84,clock));
+   float support=smoothstep(158.23,158.73,clock)*(1.-smoothstep(159.47,159.96,clock));
    if(!saved&&sg<0.)hand=mix(hand,vec3(.43,.24,.84),support);
    if(saved&&sg>0.)hand=mix(hand,vec3(.36,.57,.58),support);
    vec3 between=hand-start;
@@ -159,16 +209,66 @@ const helpingHand=`
    vec3 outboard=vec3((saved?sg:-sg)*.5,-1.,.1);
    vec3 pivot=.5*(start+hand)+normalize(outboard-dot(outboard,direction)*direction)*
     sqrt(max(.002,.106-dot(between,between)*.25));
-   float brace=smoothstep(158.19,158.61,clock)*(1.-smoothstep(159.01,159.34,clock));
+   float brace=smoothstep(158.19,158.61,clock)*(1.-smoothstep(159.17,159.55,clock));
    if(!saved&&sg<0.)pivot=mix(pivot,vec3(.37,.31,1.14),brace);
    vec3 held=rig.x==4.?limbPoint(arm,shoulder,elbow,start,pivot):limbPoint(arm,elbow,wrist,pivot,hand);
    delta=mix(delta,held-base,smoothstep(157.32,158.41,clock));
   }
-  if(saved){
-   delta.xy=spin((.86-.61*vault)*(1.-scramble))*delta.xy;
-   if(clock<156.11)delta.y=max(delta.y,-.31-.41*(1.-vault));
+  if(saved&&clock<157.19){
+   // Approach the long rail from starboard. The forearms stop on
+   // the timber before the chest rotates over them.
+   float hookArm=smoothstep(154.16,154.72,clock);
+   float dragIn=smoothstep(154.64,155.29,clock);
+   float rollUp=smoothstep(155.21,155.75,clock);
+   float over=smoothstep(155.66,156.44,clock);
+   float turn=smoothstep(156.23,157.17,clock);
+   float yaw=1.571;
+   float bend=.58+.41*hookArm+.38*dragIn-.5*rollUp+.24*over-.8*turn;
+   vec3 seat=vec3(1.72-.28*hookArm-.43*dragIn-.22*rollUp-.53*over-.35*turn,
+     -.24+.34*hookArm+.26*dragIn+.26*rollUp-.12*over+.11*turn,-.26+.27*turn);
+   vec3 v=position-vec3(.42,1.71,-.68);
+   if(rig.x==4.||rig.x==7.){
+    vec3 shoulder=vec3(sg*.19,.46,0.),elbow=vec3(sg*.35,.21,0.),wrist=vec3(sg*.46,-.02,.155);
+    vec3 start=shoulder;
+    start.yz=spin(bend)*start.yz;start.xz=spin(yaw)*start.xz;start+=seat;
+    float plant=smoothstep(154.05,154.57,clock-.12*sg);
+    float advance=smoothstep(155.39,156.13,clock-.17*sg);
+    vec3 grip=mix(start+vec3(-.31,.09+.17*cos(phase),.18*sg),vec3(.61,.245,seat.z+.33*sg),plant);
+    grip.x-=advance*.78;
+    grip.y+=.18*sin(advance*pi);
+    vec3 joint=mix(start+vec3(-.19,-.13,.11*sg),vec3(.91,.292,seat.z+.35*sg),plant);
+    vec3 fore=grip-start;
+    vec3 axis=normalize(fore),outward=vec3(.68,-.46,sg*.59);
+    vec3 pivot=.5*(grip+start)+normalize(outward-axis*dot(outward,axis))*sqrt(max(.002,.1-dot(fore,fore)*.25));
+    joint=mix(joint,pivot,smoothstep(154.94,155.4,clock));
+    joint.y=max(.275*plant-.4*(1.-plant),joint.y);
+    v=rig.x==4.?limbPoint(v,shoulder,elbow,start,joint):limbPoint(v,elbow,wrist,joint,grip);
+   }else if(rig.x==6.||rig.x==8.){
+    vec3 thigh=vec3(sg*.108,.03,0.),shin=vec3(sg*.13,-.33,0.),boot=vec3(sg*.17,-.67,0.);
+    vec3 hip=seat+vec3(0.,.03,sg*.108);
+    float near=step(0.,sg);
+    float up=near>.5?smoothstep(155.04,155.59,clock):smoothstep(155.65,156.24,clock);
+    float heel=near>.5?smoothstep(155.38,155.9,clock):smoothstep(155.76,156.42,clock);
+    vec3 knee=mix(hip+vec3(.21,-.28+.09*sin(phase),sg*.08),vec3(mix(.16,.59,near),.292,seat.z+.22*sg),up);
+    knee.x+=.19*sin(pi*up);
+    knee.y+=.21*sin(pi*up);
+    vec3 foot=mix(knee+vec3(.24,-.23+.1*sin(phase),sg*.04),knee+vec3(.32,.015,sg*.07),heel);
+    foot.x=max(foot.x,1.24*(1.-smoothstep(.41,.93,heel)));
+    foot.y+=.16*sin(pi*heel);
+    foot=knee+(foot-knee)*min(1.,.419/max(.01,distance(knee,foot)));
+    v=rig.x==6.?limbPoint(v,thigh,shin,hip,knee):limbPoint(v,shin,boot,knee,foot);
+    v.y=max(v.y,mix(-1.5,.19,1.-smoothstep(1.03,1.22,v.x)));
+   }else{
+    if(rig.x==5.||rig.x==9.)v.yz=spin(-.63*bend)*(v.yz-vec2(.57,0.))+vec2(.57,0.);
+    v.yz=spin(bend)*v.yz;
+    v.xz=spin(yaw)*v.xz;
+    v+=seat;
+   }
+   delta=mix(v-seat,delta,turn);
+   base=seat;
+   root=(hatchFrame*vec4(base,1.)).xyz;
   }
-  float notice=smoothstep(160.26+(saved?.0:.24),161.31,clock);
+  float notice=smoothstep(160.54+(saved?.0:.19),161.49,clock);
   // Break the grip only once both knees are supported. Pivot the
   // entire upper body; the skull turns about the base of the neck.
   if(rig.x==9.||rig.x==5.){
@@ -191,9 +291,9 @@ const helpingHand=`
   delta.xz=spin((saved?-1.89:.75)*notice*swivel)*delta.xz;
   delta.y+=(.043+.038*sin(clock*4.07+float(actor)))*notice*smoothstep(-.14,.51,delta.y);
   vec3 mate=mat3(hatchFrame)*delta;
-  float approach=saved?smoothstep(153.11,154.8,clock):enter;
+  float approach=saved?smoothstep(153.11,154.42,clock):enter;
   vec3 drift=mix(landing[actor],root,approach);
-  drift.y=mix(landing[actor].y+.41+.075*sin(clock*6.7),root.y,smoothstep(.74,1.,approach));
+  drift.y=mix(landing[actor].y+.41+.075*sin(clock*6.7),root.y,smoothstep(.87,1.,approach));
   at=mix(at,drift+mate,smoothstep(153.11,154.34,clock));
  }
 `;

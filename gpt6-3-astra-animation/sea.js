@@ -128,7 +128,8 @@ ${deckCrew}
   if(vessel==0.&&p.y<.77)p.y-=.48*(1.-smoothstep(-.66,.77,p.y));
   if(vessel==10.){
    float tear=smoothstep(1.19,1.81,age);
-   if(rig.x<0.||rig.x==1.||rig.x==2.){
+   if(rig.x== -2.&&clock>=143.43)cloth=vec3(position.xz,-1.);
+   if(rig.x== -1.||rig.x==1.||rig.x==2.){
     // The failed rig stays laid outboard as the hull rolls. Counter
     // the list at the hinge, then fold charred canvas onto the spar.
     float burn=smoothstep(.31,2.3,age);
@@ -138,6 +139,9 @@ ${deckCrew}
     }
     p.yz=spin((1.61-rudder.x)*tear)*(p.yz-vec2(1.34,0.))+vec2(1.34,0.);
     p.y-=tear*.67;
+    // The slack shrouds sink with the spar rather than trailing
+    // rigidly across the foreground as the hatch floats away.
+    if(rig.x<0.&&rig.y>.5)p.y-=3.4*smoothstep(152.29,153.99,clock);
     tint*=1.-tear*.81;
    }
    p*=vec3(1.34,1.16,1.26);
@@ -177,9 +181,12 @@ void main(){
   lit+=vec3(.58,.18,.027)*spill*(.78+.22*cos(clock*18.+at.y))*(.5+.5*abs(N.y));
   lit+=.075*rim+.043*(hash(gl_FragCoord.xy)-.5);
   lit*=.62+.38*smoothstep(-.15,.89,at.y);
+ }else if(kind==4.){
+  lit+=.13*rim+.14*vec3(1.,.45,.11)*smoothstep(150.42,151.76,clock)*(1.-smoothstep(152.41,153.6,clock));
  }else{
   lit+=vec3(.8,.91,.99)*(.38*rim+pow(max(0.,dot(reflect(-V,N),normalize(vec3(.34,.89,.28)))),16.)*.92);
  }
+ if(kind==1.&&cloth.z<-.5&&abs(cloth.x*1.34+2.51)<.96&&abs(cloth.y)<.91)discard;
  if(kind==1.&&damage>0.&&cloth.z>.5){
   float fire=fb(cloth.xy*3.1)+.31*n(cloth.xy*15.);
   float edge=length((cloth.xy-vec2(.18,4.84))*vec2(1.,.78))-.93*fire;
@@ -225,19 +232,22 @@ function cutter(index){
  function hull(u,v,s){return [(u-.5)*(8.1+1.36*v),mix(-1.32,sheer(u),v),s*beam(u)*(.11+.89*pow(v,.46))]}
  for(const s of [-1,1]){
   sheet(36,14,(u,v)=>hull(u,v,s),(i,j)=>j===13?rim:j===12||j===9?stripe:j===10||j===11?'153844':shade(pine,.58+.39*rand()));
+  if(index===10)bind(-2,0,0,0);
   sheet(30,1,(u,v)=>[(u-.5)*9.24,sheer(u)-.11,s*v*beam(u)*.97],(i)=>shade('bb8050',i%2?.94:.84));
+  bind();
   for(let i=1;i<24;i++){
    const edge=u=>add(hull(u/24,1,s),[0,.26,0]);
    if(i%2===1)rod(hull(i/24,1,s),edge(i),.036,dark);
    rod(edge(i),edge(i+1),.038,rim);
   }
-  bind(-1,0,0,0);
+  bind(-1,1,0,0);
   for(const x of [-3.65,3.5])rod([x,1.32,s*.77],[-.83,7.53,0],.018,rope);
   bind();for(let j=0;j<8;j++)orb(hull(.21+j*.083,.79,s),.044,.044,.047,rim,5);
  }
  rod([-4.55,1.32,0],[-5.9,2.07,0],.099,pine,.058);
- bind(-1,0,0,0);
+ bind(-1,1,0,0);
  rod([-5.88,2.06,0],[-.82,7.85,0],.021,rope);
+ bind(-1,0,0,0);
  rod([-.82,.83,0],[-.82,8.36,0],.13,dark,.056);
  rod([-1.21,7.81,0],[2.86,3.47,0],.062,pine);
  for(let j=0;j<7;j++)rod([-.82,1.84+j*.76,0],[-.82,1.95+j*.76,0],.135,rim);
@@ -257,6 +267,9 @@ function cutter(index){
   bind(1,.09,0,0);
   sheet(14,18,(u,v)=>[3.23+u*(1.-v)*2.63,2.33+v*3.87,.47*sin(u*PI)*(1.-v)],(i,j)=>j<2||i==0?'eeb558':'212132');
   bind();
+  // Dark hold below the framed opening, visible through the gap.
+  quad([-2.65,.82,-.99],[-2.65,.82,.99],[-1.12,.82,.99],[-1.12,.82,-.99],'20171b');
+  for(const x of [-2.66,-1.08])rod([x,1.01,-1.],[x,1.01,1.],.052,dark);
   for(let x of [-3.76,-2.92,-2.06,1.2,2.06,2.92,3.76]){
    for(let s of [-1,1]){
     const a=[x,1.28,beam(.5+x/9.4)*s];
@@ -266,7 +279,7 @@ function cutter(index){
   }
  }
  // Coiled cargo, stave hoops, stern lamp.
- for(const x of [3.22,-2.83]){
+ for(const x of [3.22,index===10?-3.24:-2.83]){
   rod([x,1,0],[x,1.73,0],.36,pine,.36,12);orb([x,1.73,0],.36,.04,.36,'b48750');
   for(let y of [1.22,1.58])rod([x,y,0],[x,y+.058,0],.375,dark,.375,12);
  }
@@ -580,14 +593,24 @@ function updateWorld(t,origin){
    const h=age-jumps[j];
    rescue.visible=o.visible&&jump&&h>.8&&h<2.68;
    if(!jump)continue;
-   const when=alarm[i]+jumps[j],d=i===0?1.19:i===10?1.26+.09*j:1.12;
+   // The magazine kicks the midships hand up over the listing rail,
+   // to the stern side of the falling hatch, not through the hull.
+   const midships=i===10&&j===1;
+   const when=alarm[i]+jumps[j],d=i===0?1.19:midships?1.69:i===10?1.26+.09*j:1.12;
    const scale=i===10?1.3:1;
    const start=localDeck(i,when,[-2.1,.42,2.05][j]*scale,1.71*scale,(j===1?-.68:.78)*scale);
    uniforms.launch.value[j].set(start.x,start.y,start.z,d);
    const landing=uniforms.landing.value[j].copy(start);
-   landing.x+=([i===0?-3.49:-2.22,1.2,2.11][j]-fleet[i][2])*d;
-   landing.z+=(j===1?-1:1)*(i===10?(j===0?5.15:7.23):i===2?5.4:4.86);
+   landing.x+=([i===0?-3.49:-2.22,midships?.41:1.2,2.11][j]-fleet[i][2])*d;
+   landing.z+=(j===1?-1:1)*(i===10?(midships?4.15:j===0?5.15:7.23):i===2?5.4:4.86);
    landing.y=swellHeight(landing.x,landing.z,max(t,when+d))*.83-.76;
+   if(i===10&&j<2&&t>153.11){
+    // Keep the swimmer on the local swell all the way to the hatch.
+    const approach=smooth(153.11,j===1?154.42:158.4,t);
+    const edge=(j===1?new T.Vector3(1.72,0,-.26):new T.Vector3(-.01,0,1.79)).applyMatrix4(U.hatchFrame.value);
+    const at=landing.clone().lerp(edge,approach);
+    landing.y=mix(landing.y,swellHeight(at.x,at.z,t)-.88,smooth(153.11,153.84,t));
+   }
    if(rescue.visible){
     place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
     rescue.material.uniforms.age.value=h-d+(i===0?.012:.16);
@@ -774,6 +797,7 @@ function aftermath(){
    }
    if(effect.z== -2.){
     p.x-=1.37*min(1.,now);
+    p.z+=3.33*smoothstep(1.21,2.43,now);
     p.xz+=r*min(2.,now);
     alpha*=1.-smoothstep(4.7,6.9,now);
    }
@@ -826,7 +850,7 @@ function powderFlash(){
   float a=position.y*6.28318;
   vec3 dir=vec3(cos(a),position.z*1.63,sin(a));
   float seed=fract(position.z*113.);
-  vec3 p=vec3(boats[10].x,2.48,boats[10].y);
+  vec3 p=vec3(boats[10].x,2.48,boats[10].y+2.26);
   float size=.14;
   if(position.x<.39){
    float r=(1.-exp(-t*4.18))*(1.57+seed*3.98)*(.81+.34*sin(a*6.+position.z*3.1));

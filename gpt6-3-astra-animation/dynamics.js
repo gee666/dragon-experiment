@@ -141,6 +141,23 @@ function simulateFlight(){
    const run=launchRun(q,u,submerged,water,press,spread,short);
    lift=run.lift;ay=run.ay;ax=run.ax;
   }
+  // Overreach after the aerial miss. One wing stalls. Gravity
+  // wins until the next drive, and the low spar brakes in the sea.
+  const stumble=envelope(78.39,79.34,t,.18);
+  const splash=envelope(79.04,79.79,t,.21)*smooth(.8,-.8,bladeY-5*sin(q.bank));
+  if(t>78.39&&t<82.4){
+   const kick=envelope(79.16,80.,t,.2);
+   const arrest=kick*(14.1+5.94*max(0,-q.angleRate));
+   lift=lift*(1-.9*stumble)+arrest;
+   ay=mix(ay,-gravity-.31*q.vy,stumble)+arrest;
+   ax-=.142*splash*q.v*q.v;
+   ax+=4.14*envelope(79.65,81.,t,.27);
+   az+=stumble*5.4-splash*12.1;
+   // Skim back up only far enough to turn after the fish.
+   const check=envelope(80.,82.26,t,.25);
+   ay=mix(ay,clamp((7.93-3.62*smooth(80.65,81.96,t)-q.y)*3.-1.85*q.vy,-9.81,8.2),check);
+   ax+=check*2.54;
+  }
   ay-=submerged*.182*abs(q.vy)*q.vy;
   if(kicking)ax-=.9;
   // Roll into the vertical plane with kinetic energy. Integrate tangential
@@ -188,7 +205,8 @@ function simulateFlight(){
    spring(q,'tilt',pitch,7.4);
   }
   q.vz+=az*dt;q.z+=q.vz*dt;
-  spring(q,'bank',Math.atan2(az,gravity),5.5);
+  const drop=.94*envelope(78.36,79.48,t,.34)-.41*envelope(79.42,80.48,t,.42);
+  spring(q,'bank',Math.atan2(az,gravity)+drop,t>78.36&&t<80.48?7.8:5.5);
   spring(q,'flex',clamp((load-1)*.26+.5*press,-.11,.86),11,.5);
   q.span=spread;
   q.stroke=phase;
@@ -214,7 +232,9 @@ const guns=[
  {fire:144.83,flight:1.54,miss:-6.21,kick:-1},
  {fire:145.4,flight:1.44,miss:8.74,kick:1},
  {fire:146.47,flight:1.64,miss:-4.9,kick:-1},
- {fire:146.79,flight:1.45,miss:3.4,kick:1}
+ {fire:146.79,flight:1.45,miss:3.4,kick:1},
+ // This round crosses under the muzzle during the last drive.
+ {boat:2,fire:36.83,flight:1.39,miss:-3.29,kick:.66,warning:true}
 ];
 function hullRun(i){
  const [when,beam,speed]=fleet[i],pass=attacks.find(a=>a[1]===i);
@@ -418,6 +438,28 @@ function solveBody(){
   q.eyeLift=stable*clamp(spineY-q.y+2.08*(angle-q.tilt),-.73,.73)
     +pull*(1.53*pitchLead+.22*highG);
   q.eyeLift=clamp(q.eyeLift,q.breast-.76,q.breast+.87+.38*pull);
+  // Flare before the trough. At full span the spars hold while
+  // the breast continues down; unload into the next drive.
+  const catchAir=smooth(46.84,47.21,t)*(1-smooth(47.26,47.58,t));
+  const crush=smooth(47.24,47.54,t)*(1-smooth(47.54,47.99,t));
+  const rebound=smooth(47.61,47.92,t)*(1-smooth(47.93,48.33,t));
+  const sag=smooth(47.25,47.63,t)*(1-smooth(47.75,48.24,t));
+  const spread=envelope(46.77,47.49,t,.24);
+  const tension=smooth(47.16,47.55,t)*(1-smooth(47.55,47.81,t));
+  q.breast+=1.28*catchAir+.1*spread-.62*crush+.19*rebound;
+  q.hip+=.52*catchAir-.49*sag;
+  q.scapula+=.85*crush+.33*catchAir-.32*rebound+.26*tension-.34*spread;
+  q.eyeLift+=.38*catchAir-1.08*sag+.15*rebound-.29*envelope(47.45,48.05,t,.22);
+  q.gazePitch+=-.36*sag+.21*smooth(47.82,48.15,t)*(1-smooth(48.19,48.56,t));
+  q.flex+=.23*crush-.18*catchAir+.19*envelope(47.14,47.69,t,.22)+.13*tension-.22*spread;
+  // Take a bite of air on the way down, not after levelling out.
+  const drive=envelope(47.3,47.94,t,.25);
+  q.flex-=.28*drive;
+  q.scapula-=.39*drive;
+  const recoil=envelope(38.12,38.89,t,.27);
+  q.eyeLift+=.68*recoil;
+  q.gazePitch+=.19*recoil;
+  q.scapula+=.18*recoil;
   q.bow=arch;
   q.pitchMemory=mix(trajectory[max(0,i-delay)].tilt,trajectory[max(0,i-delay-1)].tilt,memory-delay);
   q.steer=paddle*clamp(at(i,.14).head-at(i,-.27).head,-.86,.86);

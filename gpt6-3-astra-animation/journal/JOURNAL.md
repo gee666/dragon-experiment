@@ -163,3 +163,19 @@ Model's reviewers (verbatim brief): blind 6 and 6.5; side by side **v8 6.5 vs v9
 **Lesson:** a direct, physical observation from someone *watching the motion*, plus frame strips as evidence, found a rig-level bug that eight rounds of reviewer lists had not. The judges kept describing the symptom ("rigid", "no stroke driving the body") without pointing at the cause.
 
 Anchor check: side by side **v1 vs v9** (whole-experiment progress) → `compare-01-vs-09.md`.
+
+**Anchor comparison (Eadric), v1 vs v9:** **v1 = 5.5, v9 = 7.5.** v9 is much better in 6 of 11 categories (water entry and exit, hunting, boat attacks, sailors, fire readability, story) and better in the other 5. Quote: *"In A, I watch the dragon perform. In B, I watch the yellow fish to see if it gets away, then the sailor in the water to see if he gets aboard... The dragon's weight has improved less than the storytelling."*
+
+Ranked blockers to 9: (1) the hardest pull-out is still too easy; (2) the rescue lacks a believable weight transfer; (3) the two take-offs feel alike, so the missed snap should cost balance; (4) the final wreck breaks up too fast to follow; (5) the hunt and the battle feel like separate shorts.
+
+## Iteration 10: anchor judge's ranked top 5 (Dakota, resumed)
+
+Prompt: forward the anchor judge's ranked top 5 verbatim as the brief.
+
+### Result of iteration 10
+
+Recording: `journal/video/10-film.mp4`. Model proof: `10-model-*.jpg`, including seven 6 fps strips (pull-out, boarding, rescue, miss, climb, hatch, warning).
+
+All 5 addressed in order. The pull-out flares and compresses. The rescue now has forearms on the edge, a knee, the raft rolling toward the swimmer, and a collapse. The missed snap costs balance (a wing catches the water). The survivors' raft is now a recognisable foredeck hatch that tears free on camera. A warning cannon shot crosses beneath the dragon during the climb and links the hunt to the battle.
+
+Model's reviewers: blind 6.5 and 6; side by side **v9 6.5 vs v10 7** ("B wins on what happens to one piece of wood"). Model's honest read: storytelling improved more than perceived weight; blind scores haven't broken through.
