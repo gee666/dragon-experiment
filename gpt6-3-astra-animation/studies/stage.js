@@ -1,0 +1,76 @@
+'use strict';
+// Study pages run the same sculpt and vertex rig as the film. Only the
+// camera and fragment pass are different. World units here are metres.
+const studyName=new URLSearchParams(location.search).get('study');
+const studies={};
+function makeStage(shot){
+ const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
+ const target=new T.Vector3(...shot.center);
+ lens.position.copy(target).add(new T.Vector3(...shot.view));
+ lens.lookAt(target);
+ const water=`
+ float surface(vec3 w){
+   return .049*sin(1.54*w.x-.81*clock)+.033*sin(.84*w.x+clock);
+ }
+ `;
+ const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+  uniforms:{...U,extent:{value:new T.Vector4()}},depthWrite:false,depthTest:false,
+  vertexShader:`varying vec2 uv0;
+    void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`varying vec2 uv0;uniform vec4 extent;uniform float clock;
+  ${water}
+  void main(){
+   vec3 w=vec3((uv0-.5)*extent.xy+extent.zw,0.);
+   float depth=surface(w)-w.y;
+   vec3 sky=mix(vec3(1.,.93,.78),vec3(.76,.82,.86),uv0.y);
+   vec3 sea=mix(vec3(.42,.57,.62),vec3(.22,.34,.42),smoothstep(0.,6.,depth));
+   gl_FragColor=vec4(mix(sky,sea,smoothstep(-.012,.012,depth)),1.);
+  }`}));
+ backdrop.frustumCulled=false;backdrop.renderOrder=-1;world.add(backdrop);
+ function silhouette(obj,ink){
+  const m=obj.material;
+  const vertexShader=m.vertexShader.replace('gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);',
+   'gl_Position=projectionMatrix*viewMatrix*vec4(origin+basis*pos*.01,1.);');
+  const fragmentShader=`uniform float clock;uniform vec3 origin;uniform mat3 basis;
+   varying vec3 pos;
+   ${water}
+   void main(){
+    vec3 w=origin+basis*pos*.01;
+    vec3 ink=vec3(${ink});
+    gl_FragColor=vec4(mix(ink,vec3(.205,.32,.39),smoothstep(-.04,.76,surface(w)-w.y)),1.);
+   }`;
+  const mesh=new T.Mesh(obj.geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:m.uniforms,side:T.DoubleSide}));
+  mesh.frustumCulled=false;world.add(mesh);
+ }
+ for(const a of actors){
+  // One lighter ink for the receding wing and feet, no lighting.
+  silhouette(a.obj,a.regular.uniforms.part.value<0?'.195,.255,.305':'.065,.095,.136');
+ }
+ const controls=document.querySelector('nav');
+ for(const id of ['detail','breath'])document.getElementById(id).hidden=true;
+ controls.querySelectorAll('[hidden]').forEach(e=>e.style.display='none');
+ document.getElementById('home').onclick=()=>{time=0;dirty=true;wake()};
+ canvas.style.cursor='pointer';
+ canvas.onclick=pause;
+ canvas.setAttribute('aria-label',shot.label+' silhouette. Click to pause. Left and right step one frame.');
+ window.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','KeyR'].includes(e.code))return;
+  if(!paused)pause();
+  time=e.code==='KeyR'?0:clamp(time+(e.code==='ArrowRight'?1:-1)/24,0,shot.length);
+  dirty=true;wake();
+ });
+ document.addEventListener('DOMContentLoaded',()=>{
+  const back=document.querySelector('#dragon-back');
+  back.href='index.html';back.target='_top';back.textContent='← Film';
+ });
+ return t=>{
+  const aspect=canvas.width/canvas.height;
+  const width=shot.width*max(1,aspect*9/16),height=width/aspect;
+  lens.left=-width/2;lens.right=width/2;lens.top=height/2;lens.bottom=-height/2;
+  lens.updateProjectionMatrix();
+  backdrop.material.uniforms.extent.value.set(width,height,target.x,target.y);
+  const s=shot.start+t;
+  U.clock.value=s;navigate(s);
+  renderer.setRenderTarget(null);renderer.render(world,lens);
+ };
+}

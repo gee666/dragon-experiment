@@ -57,6 +57,8 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="rescue.js"></script>
 <script src="crew.js"></script>
 <script src="sea.js"></script>
+<script src="studies/stage.js"></script>
+<script src="studies/takeoff.js"></script>
 <script>
 'use strict';
 const canvas=document.querySelector('canvas'), T=THREE;
@@ -70,6 +72,7 @@ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/429496
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 const backbone=makeBackbone();
 U.joints={value:backbone.joints};
+U.strokeRig={value:new T.Vector4()};
 U.pivots={value:backbone.neutral};
 U.bubbleTrack={value:Array.from({length:22},()=>new T.Vector3())};
 U.unproject={value:new T.Matrix4()};
@@ -896,6 +899,8 @@ vec3 flap(vec3 p,float side){
  float spear=action.y*(1.-rowing.x)*step(impact.w,-.5)*(1.-smoothstep(.92,1.49,impact.z));
  root=mix(root,.17,spear);
  outer=mix(outer,-.24,spear);
+ root=mix(root,strokeRig.y,strokeRig.x);
+ outer=mix(outer,strokeRig.z,strokeRig.x);
  float halfBend=.5*(outer-root)*s/625.;
  float angle=root+2.*halfBend;
  float sinc=abs(halfBend)<.001?1.:sin(halfBend)/halfBend;
@@ -938,6 +943,15 @@ vec3 flap(vec3 p,float side){
  fin.z=mix(fin.z,side*(60.+v*.218-.21*edge+blade*38.),dart);
  fin.y=mix(fin.y,507.-.105*v+.49*edge+rest.z*.66,dart);
  p=mix(p,fin,paddle);
+ if(strokeRig.x>0.){
+  // The elbows lead. The membrane bows and sweeps aft against
+  // the fluid, keeping the wrist from cutting deeply underwater.
+  float resistance=strokeRig.w;
+  float high=smoothstep(-.46,.86,strokeRig.y);
+  p.x+=reach*(186.+76.*(1.-high)+16.*side);
+  p.y+=reach*side*39.;
+  p.z*=1.-.25*resistance*reach;
+ }
  // The near wrist is still buried while the trunk rights itself.
  // Fold the loaded membrane back along the flow, then flick it dry.
  if(side>0.){
@@ -1170,6 +1184,15 @@ void main(){
   pos=mix(pos,ring,throat);
   vec3 outward=mat3(back,along,right)*normal;
   N=normalize(mix(N,outward*vec3(1.,-1.,1.),throat));
+ }
+ if(strokeRig.x>0.){
+  vec3 w=origin+.01*(basis*pos);
+  float limit=wing?-.12:-.62;
+  float yielding=wing?smoothstep(22.,221.,-position.y):lash;
+  float wet=max(0.,limit-w.y);
+  w.y+=yielding*(wet-.29*(1.-exp(-wet/.29)));
+  w.x+=yielding*min(1.2,wet*.38);
+  pos=toRig(w);
  }
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  vColor=dye;shine=metal;vN=vec3(N.x,-N.y,N.z);world=position;
@@ -2321,7 +2344,9 @@ bakeWorld();
 U.runner.value.copy(route(96.39)).add(new T.Vector3(-5.18,-.37,-1.72));
 U.goldArc.value.copy(route(78.16)).add(new T.Vector3(-8.43,0.,-.71));U.goldArc.value.y=4.39;
 makeWorld();
-buildWater();
+const study=studies[studyName];
+if(study)study.prepare();
+else buildWater();
 let ignition=-100;
 function breathe(){
  if(paused)pause();
@@ -2454,7 +2479,9 @@ canvas.ondblclick=e=>{if(e.pointerType!=='touch')reset()};
 canvas.onwheel=e=>{e.preventDefault();holdCamera();moveLens(exp(-e.deltaY*.001),e.clientX,e.clientY);wake()};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();pause()}if(e.code==='KeyB'&&!e.repeat)breathe();if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
 let lastShadow=-1,blast=0;
+const renderStudy=study?makeStage(study):null;
 function renderFrame(t){
+  if(renderStudy){renderStudy(t);return;}
   t=sourceTime(t);
   U.clock.value=t;
   direct(t,canvas.width,canvas.height);
@@ -2482,6 +2509,7 @@ function loop(now){
  const dt=dt0?clamp((now-dt0)/1000,0,.1):0;
  dt0=now;
  if(!paused)time+=dt;
+ if(study&&time>=study.length)time=0;
  U.turn.value.lerp(new T.Vector2(yaw,pitch),1-exp(-dt*8));
  U.lens.value.lerp(new T.Vector3(zoom,tx,ty),1-exp(-dt*9));
  const next=[time,U.turn.value.x,U.turn.value.y,U.lens.value.x,U.lens.value.y,U.lens.value.z,autoAz,autoEl,blast,manual?lockedAz:0,manual?lockedEl:0];

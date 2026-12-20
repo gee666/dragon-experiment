@@ -236,6 +236,12 @@ function navigate(t){
  }
  let hit=-10;for(const event of waterHits)if(s>=event-1.63)hit=event;
  const impact=route(hit);U.impact.value.set(impact.x,impact.z,s-hit,route(hit+.1).y>impact.y?1:-1);
+ if(state.arm!==undefined){
+  U.strokeRig.value.set(1,state.arm,state.tip,state.effort);
+  U.runStep.value.set(1.1+state.reach*PI+.59*sin(s*4.),.71*(1-smooth(4.29,6.74,state.y)));
+  U.beat.value=state.stroke;
+  U.gaze.value.set(0,0);U.aim.value.w=0;U.breath.value=-100;
+ }else U.strokeRig.value.set(0,0,0,0);
  updateWorld(s,p);
  return {s,p,heading,pose};
 }

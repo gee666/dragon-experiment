@@ -221,3 +221,10 @@ Observation: left alone, the model keeps winning its side-by-sides but with **di
 ## Phase A/B: autonomous studies → integration (Dakota, resumed, +15 reviewers)
 
 The coordinator approved the model's own plan unchanged and added a gate: each study needs ≥8 from a fresh single-question reviewer ("do I feel this body's mass and the cost of moving it?") before integration. Integration is then judged blind and side by side against round 14.
+
+
+## Animation study: Water takeoff test, below target
+
+Fixed camera, no spray, same sculpt. Fresh motion-only scores: 6, 6.5, 6, 6, 6.5. Did not pass the 8/10 gate. I tried a failed lift, stronger braking on re-entry, an asymmetric collapse and a separate loading stroke before release. The failure reads; the escape still looks hoisted. Integrating buoyancy and wing-driven acceleration does not, by itself, create the visible tension between shoulder and belly that the release needs. Retained the last study for comparison, not as an approved result.
+
+[Page](../studies/takeoff.html) · [Clip](video/study-takeoff.mp4)

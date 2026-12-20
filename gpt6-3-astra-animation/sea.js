@@ -3,7 +3,7 @@ const oceanFrame=`
 uniform mat3 basis;
 uniform vec3 origin;
 uniform vec4 action,impact,boats[11],wakeLine[11],effort,hunt,aim;
-uniform vec4 rowing,inertia,recoil,trunk,swimBend,strain;
+uniform vec4 rowing,inertia,recoil,trunk,swimBend,strain,strokeRig;
 uniform vec2 runStep;
 uniform vec3 goldArc,runner;
 uniform mat4 hatchFrame;
