@@ -1,6 +1,6 @@
 # Motion references for Astra
 
-The six WebMs beside this file are local, unmodified Commons downloads, including the specified Commons transcodes. They are ignored by Git. Each title links to the attribution and licence record; the download links reproduce the exact versions used. No reference footage is composited into the film.
+The six WebMs beside this file are local, unmodified Commons downloads, including the specified Commons transcodes. They are committed with this file under their listed licences. Each title links to the attribution and licence record; the download links reproduce the exact versions used. No reference footage is composited into the film.
 
 I marked visible silhouettes by hand on decoded frames. A wing root is a shoulder proxy, breast means the lower chest outline, and pelvis means the rear trunk above the leg. None is a joint recovered in 3D. Ambiguity from motion blur and occlusion is several pixels and about one sampling interval. The [comparison](../../studies/compare.html) uses the marked data even without the local WebMs. Times are playback times, indices zero-based. For the swimmer the shoulder and chest are inferred from the back of the jacket; the rail is a local datum. The human footage is an assisted drill, not a diagnosis of exhaustion. I found no reliable continuous steep plunge to airborne recovery shot in the free material reviewed, so the three bird observations are kept separate.
 
