@@ -249,3 +249,13 @@ Fresh mass scores: 6, 6.5, 6.5. Did not pass 8/10. The two bodies share the same
 Blind 7/10. Randomized pair: 14 (A) 7.1, 15 (B) 7.5. Keep 15. None of the isolated studies reached 8. I tested their best beats in context because the failure and recovery needed to read against the sea and the people needed the wreck for scale.
 
 The comparison favored the wet recovery, flex through the pull-out, destruction and especially the longer struggle and collapse on the raft. The blind reviewer still ranked the launch, pull-out and rescue first among the problems. The cut costs four seconds versus 14. I kept the fish's foreground feint, bite and swallow, the miss and hits, and the survivors' sunset. The far hand loses contact near 1:34, a wave hides the boot and the dive still brakes too abruptly. Reviewed the exact recorded cut; no unscored edits afterward. Full and small recordings are local in journal/video.
+
+## Coordinator note after the studies and round 15
+
+Studies: take-off best 6.5, dive recovery best 6.5, rescue best 6.5 (12 fresh reviewers); **none reached the 8 gate, and the model reported this honestly** instead of rounding up. Integrated round 15: blind 7; randomized side by side **v14 7.1 vs v15 7.5**. The model's key insight: *"the animation is considerably better at depicting the loss of control than the muscular effort of regaining it"*. Reviewers believed every *failure* (failed lift, failed haul) but not the *success*. Even a simulated 5.5 g pull-out didn't look expensive, so raising the numbers does not make the motion read.
+
+The model itself asked for a new input: **real motion reference**, with landmark timing measured and plotted against Astra's.
+
+## Phase C: real-world motion reference (Dakota, resumed, +15 reviewers)
+
+The coordinator delegates the reference hunt to the model: find freely licensed footage (water take-off by heavy birds, dive pull-outs, whole-body swimmers, people climbing onto rafts), log the sources and licences in `journal/reference/SOURCES.md` (clips kept out of git), measure landmark timing, build a comparison view, revise, then the same review gates.
