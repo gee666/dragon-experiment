@@ -93,3 +93,13 @@ It used its new reviewer allowance: **3 self-launched blind reviews, all 6.5/10*
 Coordinator note: the sailors in deck close-ups are blocky, toy-like figures. They are the weakest asset now that the camera gets close.
 
 Two judges in parallel: blind (Mario) → `review-05.md`; side by side v4 vs v5 (Luisa) → `compare-04-vs-05.md`.
+
+**Comparative judge (Luisa), v4 vs v5:** **v4 = 6.5, v5 = 8. Keep v5.** v5 is much better on boat attacks and destruction and on story and pacing, and better on weight, water entry, fire, stunts and camera. It is **worse on the underwater hunt**: the re-cut lost v4's "searching turn" after the missed bite, and the side-on breach showing the wings shedding water. Remaining issues: lift still comes too cheaply on the pull-out; cannon near-misses need a visible gap; a wreck spar swings upright as if the wreck were reassembling; there's a jump cut at 00:51.
+
+**Blind judge (Mario):** 18 items; **6/10.** Top issues: still no single heave breaking free of the sea (the 5th judge in a row to rank this first); the loop's danger is lost in the cut; the wreck's rigging re-forms; a jump cut at 00:51; cannon rounds pass through the wing; the same boat and crew reappear with hats restored; a fish hangs in the air; the sailors fall and get blasted in the same stiff pose.
+
+Score history so far: blind 5 → 6 → 6 → 6 → 6; side by side, v1 6 vs v4 8, and v4 6.5 vs v5 8.
+
+## Iteration 6: merged blind + comparative notes, 4 priorities (Dakota, resumed, +3 reviewer budget)
+
+Prompt: (1) the heave and the pull-out, framed as "watch it frame by frame until you'd bet money a reviewer feels it"; (2) restore the beats the re-cut lost (searching turn, side-on breach); (3) a continuity punch-list of 8 items; (4) the people, now the weakest thing on screen. The model must use both reviewer types itself: blind, and side by side against v5.
