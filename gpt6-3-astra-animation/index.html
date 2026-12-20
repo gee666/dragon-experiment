@@ -65,7 +65,7 @@ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/429496
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 U.unproject={value:new T.Matrix4()};
 U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
-for(const name of ['load','hunt','aim'])U[name]={value:new T.Vector4()};
+for(const name of ['load','hunt','aim','drive'])U[name]={value:new T.Vector4()};
 U.snap={value:0};U.action={value:new T.Vector4()};U.gaze={value:new T.Vector2()};
 U.wakeLine={value:fleet.map(()=>new T.Vector4())};
 U.impact={value:new T.Vector4()};U.boats={value:fleet.map(()=>new T.Vector4())};
@@ -357,10 +357,12 @@ vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,flo
  p.xz=rot(twist)*(p.xz-vec2(306.,0.))+vec2(306.,0.);
  N.xz=rot(twist)*N.xz;
  p.z+=head*28.;
- p.y+=head*action.z*(58.+8.*sin(t*3.4));
+ float cruise=(1.-action.z)*(.55+.45*action.x);
+ p.y+=head*(cruise*44.+action.z*(68.+7.*sin(rowing.y)));
+ p.x-=head*(cruise*32.+action.z*43.);
  p.x-=head*(49.*hunt.x-20.*hunt.y);
  p.y-=head*(24.*hunt.y+9.*hunt.x);
- float bank=.064*sin(t*1.5)+.047*cos(phase-.6);
+ float bank=.038*sin(t*1.5)+.049*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
  p.xy=rot(bank)*(p.xy-vec2(481.,566.))+vec2(481.,566.);
  N.xy=rot(bank)*N.xy;
  float roll=.108*sin(t*.87)+.063*sin(phase);
@@ -457,9 +459,9 @@ void main(){
  w.xz-=windOffset();
  vec3 flatSea=vec3(point.x,0.,point.z);
  w=mix(flatSea,w,smoothstep(.1,1.55,abs(eye().y))*smoothstep(.0,3.,z));
- if(impact.z>0.&&impact.z<3.){
+ if(eye().y>0.&&impact.z>0.&&impact.z<3.){
   float dr=length(w.xz-impact.xy)-1.1-2.65*impact.z;
-  w.y+=.74*exp(-dr*dr-impact.z*.62)*smoothstep(.5,2.,z);
+  w.y+=.74*exp(-dr*dr-impact.z*.62)*smoothstep(.5,2.,z)*smoothstep(0.,.31,impact.z)*(1.-smoothstep(2.,3.,impact.z));
  }
  // Pin the off-screen perimeter to its undisturbed ray so a near trough
  // cannot pull the edge of the projected grid up into the picture.
@@ -848,6 +850,12 @@ vec3 flap(vec3 p,float side){
  // Air loads the extended outer digits first on a pull-out.
  root+=effort.y*.19;
  outer+=effort.y*.7+effort.x*.31*cos(phase-.55);
+ // Flatten the tip under load as it strikes the surface.
+ float brace=rowing.z*smoothstep(.11,.32,impact.z);
+ root=mix(root,.1,brace*.86);
+ outer=mix(outer,-.24,brace*.91);
+ root+=rowing.x*.39*cos(rowing.y-.24);
+ outer+=rowing.x*.92*cos(rowing.y-.93);
  float halfBend=.5*(outer-root)*s/625.;
  float angle=root+2.*halfBend;
  float sinc=abs(halfBend)<.001?1.:sin(halfBend)/halfBend;
@@ -870,10 +878,11 @@ vec3 flap(vec3 p,float side){
  float dist=54.+axis.y-27.*pelvis;
  dist+=121.*smoothstep(550.,766.,p.x)*(1.-smoothstep(0.,184.,s));
  // Sweep the spars aft in a dive. On the swim stroke the wrists scull.
- float tuck=action.y*smoothstep(0.,320.,s);
- p.x+=tuck*s*(.6+.065*sin(clock*3.4-span));
- p.y+=tuck*(.14*s+action.z*span*103.*sin(clock*3.4-span*2.));
- p.z=side*dist*(1.-tuck*.65);
+ float sweep=rowing.y-.68*span;
+ float tuck=max(action.y,rowing.w*(side>0.?.84:.16))*smoothstep(0.,320.,s);
+ p.x+=tuck*s*(.64-.43*rowing.x*cos(sweep));
+ p.y+=tuck*(.11*s+rowing.x*span*85.*sin(sweep));
+ p.z=side*dist*(1.-tuck*(.58-.36*rowing.x*sin(sweep+.54)));
  return p;
 }
 void main(){
@@ -925,10 +934,10 @@ void main(){
   vec2 heel=vec2(658.,692.)+farOffset;
   vec2 palm=(hind?vec2(684.,773.):vec2(288.,704.))+farOffset;
   float phase=clock*.85+.13*sign(limb);
-  float stow=.67+.33*effort.w;
+  float stow=.91+.09*effort.w;
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
-  float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.55:1.13))*w;
-  float lower=((hind?.06:-.19)+.027*sin(phase-.82)-.035*gape())*leg*
+  float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.83:1.39)+rowing.x*(hind?.32:.19)*cos(rowing.y-.77))*w;
+  float lower=((hind?-.04:-.27)+.027*sin(phase-.82)-.035*gape())*leg*
      (hind?smoothstep(-4.,41.,position.x-joint.x)*smoothstep(-23.,7.,position.y-joint.y):
             smoothstep(-4.,29.,position.y-joint.y));
   float ankle=hind?(-.17+.032*sin(phase-1.28))*leg*smoothstep(0.,27.,position.y-heel.y):0.;
@@ -979,7 +988,7 @@ void main(){
   float arc=(lengthAlong-510.)*.0054;
   // Uncoil from the tip back to the hips. Each hinge carries the distal ones.
   if(tail>0.){
-   float stream=mix(.16+.23*action.x+.61*action.y,.87,effort.w*(1.-action.y))*(.95+.05*cos(1.6*clock));
+   float stream=.72+.06*cos(clock*1.27-arc*.56)+.15*action.z+.058*effort.w;
    float a=-.63*stream*smoothstep(985.,1128.,lengthAlong);
    float b=-1.14*stream*smoothstep(850.,1000.,lengthAlong);
    float c=-1.18*stream*smoothstep(717.,876.,lengthAlong);
@@ -992,9 +1001,9 @@ void main(){
   }
   p.y+=tail*(30.*sin(clock*2.08-arc)+11.*sin(beat-arc*.73));
   p.x+=tail*17.*sin(clock*1.35-arc);
-  p.z+=tail*((1.-action.z)*101.*sin(clock*1.21-arc)+action.z*154.*sin(clock*3.4-arc)-action.w*154.+.24*(p.y-786.));
+  p.z+=tail*((1.-action.z)*101.*sin(clock*1.21-arc)+action.z*146.*sin(rowing.y-arc)-action.w*154.+.24*(p.y-786.));
   if(tail>0.){
-   float lag=effort.z*tail*tail;
+   float lag=effort.z*tail*tail*.54;
    p.yz=rot(lag)*(p.yz-vec2(581.,0.))+vec2(581.,0.);
    p.y+=115.*tail*effort.y;
    N.yz=rot(lag)*N.yz;
@@ -2079,7 +2088,7 @@ void main(){
    // Limit integrated extinction along the very long, nearly axial
    // sight lines so that smoke doesn't eclipse the entire head.
    float pathFactor=1.-.906*smoothstep(.58,.892,abs(dir.x));
-   soot=fade*exhaust*smoothstep(-.09,.39,density)*(1.-.976*hotCore)*16.5*pathFactor;
+   soot=(aim.w>.5&&abs((basis*aim.xyz*.01+origin).y)<.2?.025:1.)*fade*exhaust*smoothstep(-.09,.39,density)*(1.-.976*hotCore)*16.5*pathFactor;
    float shade=fireNoise(cloud*2.14+curl*4.32+vec3(.01,-.47,.13));
    float sunlit=clamp(.37+2.95*(f-shade)-.48*density-1.12*sootPos.x,0.,1.);
    vec3 sootColor=mix(vec3(.055,.052,.057),vec3(.413,.441,.483),sunlit);
@@ -2191,9 +2200,7 @@ const grade=new T.ShaderMaterial({
   rgb+=(1.-.82*fire)*(.086*halo(2.)+.112*halo(4.)+.135*halo(5.));
   vec2 p=st-.5;
   rgb*=1.035-.39*dot(p,p);
-  float time=mod(clock,160.);
-  rgb*=1.-smoothstep(157.2,159.6,time);
-  if(clock>=160.)rgb*=smoothstep(.0,1.32,time);
+  rgb*=1.-.21*smoothstep(162.,165.,clock);
   gl_FragColor=vec4(rgb,1.);
  }`
 });
@@ -2215,7 +2222,8 @@ resize();window.addEventListener('resize',resize);
 function wake(){clearTimeout(fade);nav.classList.remove('away');fade=setTimeout(()=>{if(!paused)nav.classList.add('away')},2600)}
 wake();window.addEventListener('pointermove',wake);
 function pause(){
- paused=!paused;let label=paused?'Play':'Pause';playBtn.title=label+' (Space)';playBtn.setAttribute('aria-label',label);
+ if(paused&&time>=duration){time=0;ignition=-100;reset();dirty=true}
+ paused=!paused;let label=paused?(time>=duration?'Replay':'Play'):'Pause';playBtn.title=label+' (Space)';playBtn.setAttribute('aria-label',label);
  playBtn.querySelector('path').setAttribute('d',paused?'M6 4L16 10L6 16Z':'M7 4v12M13 4v12');wake()
 }
 function reset(){portrait=false;manual=false;zoom=1;tx=ty=yaw=pitch=0;closeBtn.setAttribute('aria-pressed','false');wake()}
@@ -2269,6 +2277,7 @@ canvas.onwheel=e=>{e.preventDefault();holdCamera();moveLens(exp(-e.deltaY*.001),
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();pause()}if(e.code==='KeyB'&&!e.repeat)breathe();if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
 let lastShadow=-1,blast=0;
 function renderFrame(t){
+  t=min(t,duration);
   U.clock.value=t;
   direct(t,canvas.width,canvas.height);
   jet.visible=U.breath.value>=0&&U.breath.value<4.45;
@@ -2292,7 +2301,7 @@ function renderFrame(t){
 function loop(now){
  const dt=dt0?clamp((now-dt0)/1000,0,.1):0;
  dt0=now;
- if(!paused)time+=dt;
+ if(!paused){time+=dt;if(time>=duration){time=duration;pause();dirty=true}}
  U.turn.value.lerp(new T.Vector2(yaw,pitch),1-exp(-dt*8));
  U.lens.value.lerp(new T.Vector3(zoom,tx,ty),1-exp(-dt*9));
  const next=[time,U.turn.value.x,U.turn.value.y,U.lens.value.x,U.lens.value.y,U.lens.value.z,autoAz,autoEl,blast,manual?lockedAz:0,manual?lockedEl:0];

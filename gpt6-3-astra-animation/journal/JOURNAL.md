@@ -39,3 +39,17 @@ Recording: `journal/video/02-film.mp4` (2:45). Client frames: `02-film-*.jpg`; m
 Visible from the contact sheets: boats now catch fire and keep burning with smoke for the rest of the film. Sailors dive overboard in close shots. A golden "escapee" fish gives the underwater hunt a through-line and ends in a visible catch. Wakes are broken and curved. The cyan fog transition is gone.
 
 A **fresh, blind judge (Blair)** reviews this recording without seeing v1, for an unbiased score → `review-02.md`.
+
+**Judge result (Blair, blind):** 18 items; **animation 6/10** (up from 5). Remaining top issues: the three boat attacks play like the same clip; wings still don't carry the weight; an island pops into view at 00:36; the breach splash goes off behind the dragon; fish clip through the deck and the jaw; foam blinks off; the loop restarts mid-chase.
+
+## Iteration 3: blind review + 4 client priorities (Dakota, resumed)
+
+Prompt: the review file, plus four client priorities ranked by impact: (1) weight, flagged by both reviewers, so the wings must visibly haul the body; (2) each boat attack must be its own story, not a replay; (3) zero tolerance for clipping, popping and blinking; (4) a seamless loop or a real ending. Then every item in the review.
+
+### Result of iteration 3
+
+Recording: `journal/video/03-film.mp4` (2:50). Client frames: `03-film-*.jpg`; model proof: `03-model-*.jpg`.
+
+The model restructured the story: three different attacks (a fire with a sailor overboard; a dismasting while the crew ducks; a flagship whose powder ignites after a delay, leaving it listing and sinking). It added a gull pursuit and two rolls in opposite directions, and ended on a sunset departure that holds, with a Replay. It reports fixing the island pop, the foam flash and the fish clipping.
+
+A fresh blind judge (Tahmasp) is scoring it → `review-03.md`.
