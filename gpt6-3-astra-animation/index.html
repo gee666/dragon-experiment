@@ -64,7 +64,7 @@ let seed=523712;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 U.unproject={value:new T.Matrix4()};
-U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
+U.releaseBeat={value:0};U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
 for(const name of ['load','hunt','aim','drive'])U[name]={value:new T.Vector4()};
 U.snap={value:0};U.action={value:new T.Vector4()};U.gaze={value:new T.Vector2()};
 U.wakeLine={value:fleet.map(()=>new T.Vector4())};
@@ -350,22 +350,33 @@ mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,float opening){
  p=(p-vec3(301.,400.,0.))*(1.+.2*head)+vec3(301.,400.,0.);
  float nod=head*(.048*sin(phase-.65)+.052*sin(t*1.33)+.105*opening-.34*gaze.y+.42*hunt.y+.15*hunt.x);
+ float twist=head*(-.12+.17*sin(.91*t)-.48*gaze.x);
+ float cruise=(1.-action.z)*(.55+.45*action.x);
+ float bank=.038*sin(t*1.5)+.049*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
+ float roll=.108*sin(t*.87)+.063*sin(phase);
+ // Undo the body transforms to aim the open jaw itself, not a ray
+ // pivoting independently behind the teeth. The jaw bisector is ~20°.
+ if(head>0.&&aim.w>.5){
+  vec3 goal=aim.xyz*vec3(1.,-1.,1.)+vec3(507.-22.*sin(.79*t),517.-altitude,0.);
+  goal.yz=rot(-roll)*(goal.yz-vec2(550.,0.))+vec2(550.,0.);
+  goal.xy=rot(-bank)*(goal.xy-vec2(481.,566.))+vec2(481.,566.);
+  goal-=vec3(301.-cruise*32.,409.+10.*sin(phase-1.)+cruise*44.,28.);
+  float a=smoothstep(-.78,-.06,breath)*(1.-smoothstep(2.44,3.24,breath));
+  nod=mix(nod,head*(.414-atan(goal.y,length(goal.xz))),a);
+  twist=mix(twist,head*atan(-goal.z,-goal.x),a);
+ }
  p.xy=rot(nod)*(p.xy-vec2(301.,409.))+vec2(301.,409.);
  p.y+=head*10.*sin(phase-1.);
  N.xy=rot(nod)*N.xy;
- float twist=head*(-.12+.17*sin(.91*t)-.48*gaze.x);
  p.xz=rot(twist)*(p.xz-vec2(306.,0.))+vec2(306.,0.);
  N.xz=rot(twist)*N.xz;
  p.z+=head*28.;
- float cruise=(1.-action.z)*(.55+.45*action.x);
  p.y+=head*(cruise*44.+action.z*(68.+7.*sin(rowing.y)));
  p.x-=head*(cruise*32.+action.z*43.);
  p.x-=head*(49.*hunt.x-20.*hunt.y);
  p.y-=head*(24.*hunt.y+9.*hunt.x);
- float bank=.038*sin(t*1.5)+.049*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
  p.xy=rot(bank)*(p.xy-vec2(481.,566.))+vec2(481.,566.);
  N.xy=rot(bank)*N.xy;
- float roll=.108*sin(t*.87)+.063*sin(phase);
  p.yz=rot(roll)*(p.yz-vec2(550.,0.))+vec2(550.,0.);
  N.yz=rot(roll)*N.yz;
  p-=vec3(507.,517.,0.);
@@ -391,7 +402,7 @@ vec3 emitter(vec3 p){
  return flyAt(p,N,1.,t,b,22.*cos(b-.49)+15.*sin(t*1.12)-4.,1.);
 }
 mat3 nozzle(out vec3 origin){
- vec3 mouth=vec3(228.,418.,0.);
+ vec3 mouth=vec3(193.,424.+31.*gape(),0.);
  origin=emitter(mouth);
  if(aim.w>.5){
   vec3 v=aim.xyz-origin;
@@ -400,8 +411,8 @@ mat3 nozzle(out vec3 origin){
   vec3 side=normalize(cross(vec3(0.,1.,0.),along));
   return mat3(along,cross(side,along),side);
  }
- vec3 along=emitter(mouth+vec3(-84.,55.,0.))-origin;
- vec3 up=emitter(mouth+vec3(55.,84.,0.))-origin;
+ vec3 along=emitter(mouth+vec3(-94.,34.,0.))-origin;
+ vec3 up=emitter(mouth+vec3(34.,94.,0.))-origin;
  vec3 side=emitter(mouth+vec3(0.,0.,100.))-origin;
  return mat3(normalize(along),normalize(up),normalize(side));
 }
@@ -459,6 +470,16 @@ void main(){
  w.xz-=windOffset();
  vec3 flatSea=vec3(point.x,0.,point.z);
  w=mix(flatSea,w,smoothstep(.1,1.55,abs(eye().y))*smoothstep(.0,3.,z));
+ if(eye().y>0.&&impact.w>0.&&impact.z> -1.6&&impact.z<3.3){
+  vec2 q=w.xz-origin.xz;
+  float age=impact.z;
+  vec2 b=(q+vec2(2.3,0.))*vec2(.32,.53);
+  float ridge=1.27*exp(-dot(b,b))*smoothstep(-1.51,-.89,age)*(1.-smoothstep(-.81,-.23,age));
+  vec2 wake=vec2(.85*q.x,.93*(abs(q.y)-4.8));
+  ridge+=.92*exp(-dot(wake,wake)*.44)*smoothstep(.19,.42,age)*(1.-smoothstep(.47,.95,age));
+  w.y+=ridge;
+  gradient-=b*ridge*vec2(.45,.64);
+ }
  if(eye().y>0.&&impact.z>0.&&impact.z<3.){
   float dr=length(w.xz-impact.xy)-1.1-2.65*impact.z;
   w.y+=.74*exp(-dr*dr-impact.z*.62)*smoothstep(.5,2.,z)*smoothstep(0.,.31,impact.z)*(1.-smoothstep(2.,3.,impact.z));
@@ -851,11 +872,15 @@ vec3 flap(vec3 p,float side){
  root+=effort.y*.19;
  outer+=effort.y*.7+effort.x*.31*cos(phase-.55);
  // Flatten the tip under load as it strikes the surface.
- float brace=rowing.z*smoothstep(.11,.32,impact.z);
- root=mix(root,.1,brace*.86);
- outer=mix(outer,-.24,brace*.91);
+ float brace=rowing.z*smoothstep(.2,.31,impact.z)*(1.-smoothstep(.54,.9,impact.z));
+ root=mix(root,.08,brace*.93);
+ outer=mix(outer,-.47,brace*.94);
  root+=rowing.x*.39*cos(rowing.y-.24);
  outer+=rowing.x*.92*cos(rowing.y-.93);
+ // Load transfers from the shoulder to the distal spars on the pull-out.
+ float catchLoad=effort.y*smoothstep(49.72,50.09,clock);
+ root=mix(root,.085,catchLoad);
+ outer=mix(outer,.08+.93*smoothstep(50.15,50.85,clock),catchLoad);
  float halfBend=.5*(outer-root)*s/625.;
  float angle=root+2.*halfBend;
  float sinc=abs(halfBend)<.001?1.:sin(halfBend)/halfBend;
@@ -879,7 +904,8 @@ vec3 flap(vec3 p,float side){
  dist+=121.*smoothstep(550.,766.,p.x)*(1.-smoothstep(0.,184.,s));
  // Sweep the spars aft in a dive. On the swim stroke the wrists scull.
  float sweep=rowing.y-.68*span;
- float tuck=max(action.y,rowing.w*(side>0.?.84:.16))*smoothstep(0.,320.,s);
+ float inside=side*effort.z<0.?1.:.14;
+ float tuck=max(action.y,rowing.w*inside*.82)*smoothstep(0.,320.,s);
  p.x+=tuck*s*(.64-.43*rowing.x*cos(sweep));
  p.y+=tuck*(.11*s+rowing.x*span*85.*sin(sweep));
  p.z=side*dist*(1.-tuck*(.58-.36*rowing.x*sin(sweep+.54)));
@@ -934,7 +960,8 @@ void main(){
   vec2 heel=vec2(658.,692.)+farOffset;
   vec2 palm=(hind?vec2(684.,773.):vec2(288.,704.))+farOffset;
   float phase=clock*.85+.13*sign(limb);
-  float stow=.91+.09*effort.w;
+  float drag=rowing.z*smoothstep(.28,1.17,impact.z);
+  float stow=.88+.09*effort.w-.53*drag-.16*rowing.w*sign(limb);
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
   float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.83:1.39)+rowing.x*(hind?.32:.19)*cos(rowing.y-.77))*w;
   float lower=((hind?-.04:-.27)+.027*sin(phase-.82)-.035*gape())*leg*
@@ -988,7 +1015,7 @@ void main(){
   float arc=(lengthAlong-510.)*.0054;
   // Uncoil from the tip back to the hips. Each hinge carries the distal ones.
   if(tail>0.){
-   float stream=.72+.06*cos(clock*1.27-arc*.56)+.15*action.z+.058*effort.w;
+   float stream=.72+.06*cos(clock*1.27-arc*.56)+.15*action.z+.058*effort.w+.13*rowing.w;
    float a=-.63*stream*smoothstep(985.,1128.,lengthAlong);
    float b=-1.14*stream*smoothstep(850.,1000.,lengthAlong);
    float c=-1.18*stream*smoothstep(717.,876.,lengthAlong);
@@ -1005,7 +1032,7 @@ void main(){
   if(tail>0.){
    float lag=effort.z*tail*tail*.54;
    p.yz=rot(lag)*(p.yz-vec2(581.,0.))+vec2(581.,0.);
-   p.y+=115.*tail*effort.y;
+   p.y+=tail*(132.*effort.y+164.*rowing.z*smoothstep(.42,1.1,impact.z));
    N.yz=rot(lag)*N.yz;
   }
   if(part==0.&&metal==10.&&position.x<559.&&position.y<626.){
@@ -2044,7 +2071,7 @@ void main(){
   float t=p.x;
   vec2 lateral=p.yz-jetPath(t);
   float r=length(lateral);
-  float width=(.014+.104*t+.018*smoothstep(.085,.46,t))*clamp(950./reach,.58,1.28);
+  float width=(.021+.123*t+.013*smoothstep(.085,.46,t))*clamp(950./reach,.58,1.28);
   float front=smoothstep(.0,.112,breath-t*.49);
   float gas=0.,soot=0.;
   vec3 source=vec3(0.);
@@ -2062,13 +2089,13 @@ void main(){
    float instability=(.56+.44*smoothstep(.015,.29,t))*(.63+.59*shear);
    float field=1.-r/width+instability*fold+.06*sin(phase);
    field-=aim.w>.5?.48*smoothstep(.87,1.,t):.65*smoothstep(.45,.965,t)+.85*smoothstep(.77,1.,t);
-   float flame=smoothstep(.108,.57,field);
+   float flame=max(smoothstep(.108,.57,field),(1.-smoothstep(.02,.19,t))*(1.-smoothstep(.38,.97,r/width)));
    float core=clamp(.48*field+.33-.55*t+1.28*(heat-.5)+1.04*(tongues-.5),0.,1.);
    vec3 color=mix(vec3(.41,.038,.008),vec3(1.07,.243,.012),smoothstep(.05,.44,core));
    color=mix(color,vec3(1.43,.87,.168),smoothstep(.39,.79,core));
    color=mix(color,vec3(1.58,1.16,.43),smoothstep(.79,1.,core));
    gas=flame*front*discharge*(42.+59.*exp(-10.*t))*(1.-smoothstep(.91,1.,t));
-   source=color*gas;
+   source=mix(color,vec3(1.78,1.07,.32),.78*(1.-smoothstep(.03,.25,t)))*gas;
   }
   // Smoke is a second, slower density field. It rises away from the hot
   // core and keeps expanding and losing opacity after the flame dies.
@@ -2120,6 +2147,27 @@ Object.assign(jet.material,{
  blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
  blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
 });
+// Continue the incandescent throat core through the teeth and into the
+// sampled jet. Depth testing keeps it behind the near lip in profile.
+const throatFlame=layer(new T.PlaneGeometry(1,1,36,24),fireFrame+`
+ varying vec2 st;
+ void main(){
+  vec3 source;mat3 axes=nozzle(source);
+  float u=uv.x,a=uv.y*6.283185;
+  vec3 back=emitter(vec3(241.,423.,0.));
+  vec3 center=mix(back,source,smoothstep(.0,.39,u))+axes[0]*max(0.,u-.39)*172.;
+  float pulse=sin(a*4.+clock*19.-u*11.)+sin(a*3.-clock*15.+u*28.);
+  float width=(9.+13.*smoothstep(.02,.57,u)+1.7*pulse)*burning();
+  vec3 ring=axes[1]*cos(a)+axes[2]*sin(a);
+  st=uv;
+  gl_Position=projectionMatrix*viewMatrix*vec4(center+ring*width,1.);
+ }`,`
+ varying vec2 st;
+ void main(){
+  float noise=fb(vec2(st.x*4.-clock*6.,sin(6.283*st.y)*2.));
+  vec3 color=mix(vec3(1.,.24,.015),vec3(1.18,1.,.51),noise*1.16);
+  gl_FragColor=vec4(color,burning()*(1.-smoothstep(.45,.94,st.x))*.91);
+ }`,3,true);
 const plume=layer(motes(1700),fireFrame+`
 varying vec4 flame;
 void main(){
@@ -2277,11 +2325,10 @@ canvas.onwheel=e=>{e.preventDefault();holdCamera();moveLens(exp(-e.deltaY*.001),
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();pause()}if(e.code==='KeyB'&&!e.repeat)breathe();if(e.code==='KeyR')reset();if(e.code==='KeyD')detail();if(e.code==='KeyF')fullscreen()});
 let lastShadow=-1,blast=0;
 function renderFrame(t){
-  t=min(t,duration);
   U.clock.value=t;
   direct(t,canvas.width,canvas.height);
   jet.visible=U.breath.value>=0&&U.breath.value<4.45;
-  plume.visible=U.breath.value>=0&&U.breath.value<2.56;
+  throatFlame.visible=plume.visible=U.breath.value>=0&&U.breath.value<2.56;
   let cycle=t%28.4;
   U.bolt.value=.78*exp(-abs(cycle-4.15)*15)+.41*exp(-abs(cycle-4.41)*14)+.39*exp(-abs(cycle-16.73)*10);
  if(lastShadow!==t){
@@ -2301,7 +2348,7 @@ function renderFrame(t){
 function loop(now){
  const dt=dt0?clamp((now-dt0)/1000,0,.1):0;
  dt0=now;
- if(!paused){time+=dt;if(time>=duration){time=duration;pause();dirty=true}}
+ if(!paused)time+=dt;
  U.turn.value.lerp(new T.Vector2(yaw,pitch),1-exp(-dt*8));
  U.lens.value.lerp(new T.Vector3(zoom,tx,ty),1-exp(-dt*9));
  const next=[time,U.turn.value.x,U.turn.value.y,U.lens.value.x,U.lens.value.y,U.lens.value.z,autoAz,autoEl,blast,manual?lockedAz:0,manual?lockedEl:0];

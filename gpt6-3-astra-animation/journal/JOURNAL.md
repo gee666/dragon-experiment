@@ -53,3 +53,17 @@ Recording: `journal/video/03-film.mp4` (2:50). Client frames: `03-film-*.jpg`; m
 The model restructured the story: three different attacks (a fire with a sailor overboard; a dismasting while the crew ducks; a flagship whose powder ignites after a delay, leaving it listing and sinking). It added a gull pursuit and two rolls in opposite directions, and ended on a sunset departure that holds, with a Replay. It reports fixing the island pop, the foam flash and the fish clipping.
 
 A fresh blind judge (Tahmasp) is scoring it → `review-03.md`.
+
+**Judge result (Tahmasp, blind):** 16 items; **6/10 again: a plateau.** Weight at the waterline is the number one issue for the third time running, named independently by three judges. New regressions: fire comes out above the snout or under the jaw; the last 5 seconds freeze dead and look like a stalled playback; the yellow fish turns and swims into the mouth on its own; the flagship crew don't react as the ship sinks.
+
+## Iteration 4: escalate to beat-by-beat direction on the plateau issue (Dakota, resumed)
+
+Diagnosis: "more weight" has been asked for three times and isn't landing. Switching the prompt for the top issue from a symptom description to **a beat-by-beat description of what the client wants to see** (still no technique): the surface bulging before the breach; the first downstroke hitting water, not air; the body sagging after the first beat; legs and tail dragging trails; water pouring off; slow, labouring climb. Similar beat lists were given for water entry and for the dive pull-out, plus 4 concrete bug fixes. This tests whether more specificity moves a stuck score.
+
+### Result of iteration 4
+
+Recording: `journal/video/04-film.mp4` (2:55). Client frames: `04-film-*.jpg`; model proof: `04-model-*.jpg` (impact, bubble cloud, wing strike, sag, second lift, mouth flame, tail catch, evacuation, sunset).
+
+The model implemented the beat list nearly literally and named its proof shots after the beats (`04-model-04-wing-strike`, `04-model-05-sag`, `04-model-06-second-lift`). The breakout now shows sheets of spray from the wing strike and water running off the wings and tail. The fire comes from the open mouth. The ending keeps living. Visible new weakness: the spray sheets look like flat, sharp-edged glassy panels.
+
+Fresh blind judge (Leni) → `review-04.md`.

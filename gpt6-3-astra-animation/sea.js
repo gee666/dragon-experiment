@@ -4,6 +4,7 @@ uniform mat3 basis;
 uniform vec3 origin;
 uniform vec4 action,impact,boats[11],wakeLine[11],effort,hunt,aim;
 uniform vec4 rowing;
+uniform float releaseBeat;
 uniform vec2 gaze;
 vec3 eye(){return origin+basis*cameraPosition*.01;}
 vec3 toRig(vec3 p){return transpose(basis)*(p-origin)*100.;}
@@ -45,6 +46,8 @@ const surfaceEffects=`
  float shade=exp(-.059*dot(dw,dw)-.057*abs(origin.y));
  col*=1.-.48*shade;
  float surf=0.;
+ float dome=exp(-dot((dw+vec2(2.3,0.))*vec2(.27,.41),(dw+vec2(2.3,0.))*vec2(.27,.41)));
+ if(impact.w>0.)col*=1.-.81*dome*smoothstep(-1.54,-1.,impact.z)*(1.-smoothstep(-.73,-.17,impact.z));
  for(int i=0;i<11;i++){
   vec2 uv=w.xz-boats[i].xy;
   if(dot(uv,uv)>1700.)continue;
@@ -62,7 +65,7 @@ const surfaceEffects=`
   float churn=smoothstep(.44,.71,.54*lace+.27*speck+.31*chop+.24*crest);
   float bow=abs(length((uv+vec2(1.,0.))*vec2(.41,1.))-1.5);
   float wash=(.62*body+(1.-smoothstep(.05,.64+.051*x,abs(rail)))*.71)*(.17+.95*churn);
-  surf+=max(.72*(1.-smoothstep(.01,.76,bow)),wash*smoothstep(-2.,3.,uv.x)*(1.-smoothstep(5.,25.,x)));
+  surf+=max(.91*(1.-smoothstep(.01,.84,bow))*boats[i].w,wash*boats[i].z*smoothstep(-2.,3.,uv.x)*(1.-smoothstep(5.,25.,x)));
 
  }
  float h=impact.z;
@@ -73,13 +76,17 @@ const surfaceEffects=`
    surf+=smoothstep(.4,.71,breath)*(1.-smoothstep(2.6,4.,breath))*(1.-smoothstep(1.,3.4,r+chop))*1.64;
   }
  }
- if(impact.w>0.&&h>-.52&&h<1.9){
+ if(impact.w>0.&&h>-.96&&h<3.2){
   vec2 local=(transpose(basis)*vec3(dw.x,0.,dw.y)).xz;
   float broad=smoothstep(.1,.43,h)*(1.-smoothstep(.82,1.38,h));
   float wash=length(vec2(local.x-1.-h*2.,.78*(abs(local.y)-3.7)));
   surf+=broad*1.39*(1.-smoothstep(.46,2.72,wash+chop));
   float bow=distance(local,vec2(-2.7,0.));
-  surf+=smoothstep(-.52,-.18,h)*(1.-smoothstep(.0,.41,h))*(1.-smoothstep(.22,1.9,bow));
+  surf+=smoothstep(-.95,-.61,h)*(1.-smoothstep(.0,.41,h))*(1.-smoothstep(.22,1.9,bow));
+  float track=abs(local.y+.5*sin(clock*3.2-local.x));
+  float churned=smoothstep(.15,.52,h)*(1.-smoothstep(1.87,3.17,h));
+  surf+=churned*smoothstep(.4,2.1,local.x)*(1.-smoothstep(4.,9.,local.x))*(1.-smoothstep(.08,.84,abs(track-.63+chop*.35)));
+ 
  }
  if(h>0.&&h<6.){
   float r=distance(w.xz,impact.xy);
@@ -87,7 +94,7 @@ const surfaceEffects=`
   surf+=smoothstep(.0,.26,h)*((1.-smoothstep(.18,1.65,arc))+(1.-smoothstep(1.,4.+2.*h,r))*.86)*(1.-smoothstep(1.1,6.,h));
  }
  // No anticipatory streaks. Only an actual low tail pass grazes the water.
- float graze=smoothstep(126.,128.,mod(clock,160.))*(1.-smoothstep(130.,132.,mod(clock,160.)));
+ float graze=smoothstep(126.,128.,clock)*(1.-smoothstep(130.,132.,clock));
  surf+=graze*smoothstep(3.,6.,dw.x)*(1.-smoothstep(6.,14.,dw.x))*(1.-smoothstep(.1,1.3,abs(dw.y+chop-.4)));
  col=mix(col,vec3(.8,.96,.95),clamp(surf*(.25+smoothstep(.31,.67,lace+speck*.38-.18)),0.,.94));
 `;
@@ -99,7 +106,7 @@ attribute vec3 pigment;
 attribute vec4 rig;
 uniform vec3 anchor;
 uniform float kind,capAge,rail,vessel;
-uniform vec3 landing;
+uniform vec3 landing[3],eject;
 uniform vec4 rudder;
 varying vec3 cloth;
 mat2 spin(float x){return mat2(cos(x),sin(x),-sin(x),cos(x));}
@@ -115,7 +122,9 @@ void main(){
    p.y+=panic*.19*billow;
   }
   if(rig.x==2.)p.z+=rig.y*clamp((p.x+.81)*.42,0.,1.)*(.56*sin(6.*clock-p.x*2.)+.19*cos(9.*clock-p.x*3.));
-  bool diver=(vessel==0.||vessel==2.||vessel==8.)&&abs(rig.w)<1.8;
+  int actor=int(floor(abs(rig.w)/1.8));
+  bool diver=(vessel==0.||vessel==2.)&&actor==0||vessel==10.;
+  float hit=age-eject[actor];
   if(rig.x>=3.){
    float role=floor(abs(rig.w)/1.8),sg=sign(rig.w);
    float center=role<.5?-2.1:role<1.5?.42:2.05;
@@ -123,17 +132,20 @@ void main(){
    float cycle=clamp((age+.77)/1.62,0.,1.)*12.56637;
    float stride=sin(cycle)*run;
    float duck=smoothstep(-.46,.26,age)*(1.-smoothstep(2.9,4.8,age));
-   if(diver)duck=.54*smoothstep(-.46,-.09,age)*(1.-smoothstep(.0,.19,age));
+   if(diver)duck=.7*smoothstep(-.43,-.1,hit)*(1.-smoothstep(.0,.23,hit));
    if(role==1.)duck=smoothstep(.76,1.23,age)*(1.-smoothstep(3.4,6.3,age));
    if(vessel==4.){
     // The lee stay parts. Everyone drops below the boom.
     duck=smoothstep(.12*role,.44+.12*role,age)*(1.-smoothstep(3.5,4.9,age));
     run=0.;stride=0.;
    }
-   if(vessel==10.)duck=smoothstep(-.6,.02,age)*(1.-smoothstep(1.,2.8,age));
+   if(vessel==10.){
+    duck=.61*smoothstep(-.47,-.02,hit)*(1.-smoothstep(.0,.3,hit));
+    stride=0.;run=0.;
+   }
    if(rig.x==4.||rig.x==7.){
     vec2 pivot=vec2(center+sg*.19,2.17);
-    float dive=diver?smoothstep(-.15,.28,age):0.;
+    float dive=diver&&vessel==0.?smoothstep(.02,.42,hit):0.;
     float reach=smoothstep(-.22,.04,capAge)*exp(-max(.0,capAge)*2.56);
     float alarm=panic*(.83+.23*sin(7.*clock+sg*2.+center));
     float angle=role==1.?sg*(.16+stride*.96+duck*.71):sg*(.09+.47*alarm);
@@ -160,13 +172,23 @@ void main(){
    }
    p.y-=.47*duck*smoothstep(.99,1.72,p.y);
    p.x-=duck*.31*smoothstep(1.33,2.17,p.y);
-   if(role==1.&&vessel!=4.){
+   if(role==1.&&vessel!=4.&&vessel!=10.){
     p.x-=2.04*clamp((age+.77)/1.62,0.,1.);
     p.y+=run*.064*abs(stride)*smoothstep(1.04,1.73,p.y);
     p.x-=run*.19*smoothstep(1.12,2.41,p.y);
    }
    if(vessel==4.)p.x+=.58*duck*smoothstep(1.,1.7,position.y);
-   if(vessel==10.)p.x+=(role-1.)*.48*panic;
+   if(diver){
+    float kick=smoothstep(.0,.17,hit)*(1.-smoothstep(.37,.88,hit));
+    p.y+=.19*kick*step(5.5,rig.x)*step(sg,0.);
+    p.z+=.34*kick*sg*smoothstep(.0,.6,1.7-p.y);
+    p.x+=.26*sg*sin(18.*hit)*kick*smoothstep(.0,.8,p.y-1.72);
+   }
+   if(vessel==8.&&role==0.){
+    float stumble=smoothstep(.03,.7,age);
+    p.xy=spin(-stumble*1.24)*(p.xy-vec2(-2.1,1.4))+vec2(-2.1,1.4);
+    p.x+=stumble*.46;
+   }
   }
   if(rig.x==5.&&capAge>0.){
    float h=capAge;
@@ -179,22 +201,34 @@ void main(){
   if(vessel==4.&&(rig.x==1.||rig.x==2.||rig.x<0.)){
    float broken=smoothstep(.78,2.15,age);
    // One whole spar with cloth still lashed to it falls over the lee side.
-   p.yz=spin(-1.73*broken)*(p.yz-vec2(1.39,0.))+vec2(1.39,0.);
+   float fold=broken*smoothstep(1.22,2.65,age);
+   if(rig.x==1.){
+    p.x=mix(p.x,-.82+(p.x+.82)*.48,fold);
+    p.z=mix(p.z,.32*sin(8.*p.x+position.y),fold);
+    tint*=1.-.62*broken;
+   }
+   p.yz=spin(-1.86*broken)*(p.yz-vec2(1.39,0.))+vec2(1.39,0.);
+   p.y-=fold*.47;
   }
   if(vessel==10.)p*=vec3(1.34,1.16,1.26);
-  if(diver&&rig.x>=3.&&age>0.){
-   float h=clamp(age/1.13,.0,1.);
-   vec3 hip=vec3(-2.1,1.67,.78*rail);
+  if(diver&&rig.x>=3.&&hit>0.){
+   float side=actor==1?-1.:rail;
+   bool jump=vessel==0.;
+   float h=clamp(hit/1.2,0.,1.);
+   float startX=actor==0?-2.1:actor==1?.42:2.05;
+   vec3 hip=vec3(startX,1.67,side*(actor==1?.68:.78));
+   if(vessel==10.)hip*=vec3(1.34,1.16,1.26);
    vec3 limb=p-hip;
-   limb.yz=spin(rail*2.24*smoothstep(.09,.96,h))*limb.yz;
+   float swim=smoothstep(1.44,2.16,hit);
+   float rotation=jump?2.65*smoothstep(.09,.83,h):(-1.53-.25*float(actor))*smoothstep(.0,.88,h);
+   limb.yz=spin(side*rotation*(1.-swim))*limb.yz;
+   if(!jump)limb.xy=spin(sin(h*5.)*.72*(1.-swim))*limb.xy;
    hip.yz=spin(rudder.x)*hip.yz;
    hip.xy=spin(rudder.w)*hip.xy;
    hip.xz=spin(-rudder.y)*hip.xz;
-   vec3 point=mix(hip+anchor,landing,h)+vec3(0.,4.9*h*(1.-h),0.);
-   float settle=smoothstep(1.09,1.49,age);
-   float swim=smoothstep(1.54,2.21,age);
-   point.y+=swim*(.55+.19*sin(4.*clock))-.34*settle;
-   limb.yz=spin(-rail*2.24*swim)*limb.yz;
+   vec3 point=mix(hip+anchor,landing[actor],1.-pow(1.-h,1.45));
+   point.y=mix(hip.y+anchor.y,landing[actor].y,h)+(jump?6.3:9.2)*h*(1.-h);
+   point.y+=swim*(.56+.16*sin(4.*clock+float(actor)))-.34*smoothstep(1.17,1.44,hit);
    at=point+limb;
    gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
    return;
@@ -266,7 +300,7 @@ function boatyard(){
  function finish(kind){
   const g=new T.BufferGeometry();
   for(const [name,a,n] of [['position',points,3],['pigment',paint,3],['rig',rigging,4]])g.setAttribute(name,new T.Float32BufferAttribute(a,n));
-  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1},rudder:{value:new T.Vector4()},damage:{value:0},rail:{value:1},vessel:{value:-1},landing:{value:new T.Vector3()}});
+  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1},rudder:{value:new T.Vector4()},damage:{value:0},rail:{value:1},vessel:{value:-1},landing:{value:Array.from({length:3},()=>new T.Vector3())},eject:{value:new T.Vector3()}});
  }
  return {tri,quad,sheet,orb,rod,finish,bind(...args){id=args.length?args:[0,0,0,0]}};
 }
@@ -276,7 +310,7 @@ function cutter(index){
  const stripe=['bb3023','167685','df7427','edb143'][style],dark='3b2220',rim='e4ad58',rope='866044',pine='90502c',canvas=style===3?'891d24':'fff0bf';
  const beam=u=>1.57*pow(max(0,sin(PI*u)),.59)*(.8+.33*u);
  const sheer=u=>1.06+.59*pow(abs(2*u-1),3);
- function hull(u,v,s){return [(u-.5)*(8.1+1.36*v),mix(-.84,sheer(u),v),s*beam(u)*(.11+.89*pow(v,.46))]}
+ function hull(u,v,s){return [(u-.5)*(8.1+1.36*v),mix(-1.32,sheer(u),v),s*beam(u)*(.11+.89*pow(v,.46))]}
  for(const s of [-1,1]){
   sheet(36,14,(u,v)=>hull(u,v,s),(i,j)=>j===13?rim:j===12||j===9?stripe:j===10||j===11?'153844':shade(pine,.58+.39*rand()));
   sheet(30,1,(u,v)=>[(u-.5)*9.24,sheer(u)-.11,s*v*beam(u)*.97],(i)=>shade('bb8050',i%2?.94:.84));
@@ -404,7 +438,14 @@ function shoal(bird=false,hero=false){
    drift.z+=flee*sign(delta.z)*4.;
    p.yz=mat2(cos(flee),-sin(flee),sin(flee),cos(flee))*p.yz;
    float race=smoothstep(108.,111.,clock)*(1.-smoothstep(116.,118.,clock));
-   drift=mix(drift,vec3(drift.x*.47,drift.y*.55-1.15,drift.z*.68),race);
+   drift=mix(drift,vec3(drift.x*.51,drift.y*.55-1.15,drift.z*.68),race);
+   float dodge=race*smoothstep(110.6+shoal.x*3.4,111.66+shoal.x*3.4,clock);
+   float turnSide=sign(shoal.z-.5);
+   drift.z+=dodge*turnSide*(3.+11.*shoal.y);
+   drift.y+=dodge*(1.5+8.*fract(id*7.));
+   drift.x+=dodge*(3.-9.*shoal.z);
+   float tilt=-1.21*turnSide*dodge;
+   p.yz=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p.yz;
    drift.y+=race*pow(abs(shoal.x-.5)*2.,2.)*6.*smoothstep(113.,116.,clock);
    p*=(.48+shoal.x*.27+race*.5)*smoothstep(6.,16.,distance(eye(),anchor+drift));
   }else{
@@ -456,15 +497,20 @@ function reef(){
  }
  return finish(2);
 }
+// The spray and the sheets use the same wing surface as the rig,
+ // sampled at the time each parcel of water left the trailing edge.
+function wetWing(phase){
+ return 'float '+phase+';\n'+anim.slice(0,anim.indexOf('void main()')).replace('float phase=beat+','float phase='+phase+'+');
+}
 function spray(){
- const wing='float previousBeat;\n'+anim.slice(0,anim.indexOf('void main()')).replace('float phase=beat+','float phase=previousBeat+');
+ const wing=wetWing('previousBeat');
  layer(motes(12400),wing+`
  varying float alpha,type;
  void main(){
   float id=position.x*3131.,a=position.y*6.283185;
-  float t=impact.z-position.z*.62+(impact.w>0.?.16:.31);
-  float shot=mod(clock,160.)-impact.z;
-  float burst=impact.w>0.?(shot>90.?1.09:shot>70.?.67:.87):1.07;
+  float t=impact.z-position.z*.64+(impact.w>0.?.11:.24);
+  float shot=clock-impact.z;
+  float burst=impact.w>0.?(shot>90.?1.16:shot>70.?.88:1.06):1.31;
   float size=.008+.049*pow(fract(id),4.);
   float power=(.36+.42*fract(id*3.7)+.32*pow(abs(sin(a*5.+position.z)),6.))*burst;
   float h=max(t,0.);
@@ -472,9 +518,9 @@ function spray(){
   vec3 p=vec3(impact.x,0.,impact.y)+vec3(r*cos(a)-h*2.9,h*(power*13.-5.9*h),r*sin(a));
   alpha=smoothstep(-.12,.03,t)*(1.-smoothstep(1.,2.5,t))*smoothstep(-.32,.25,p.y);
   type=0.;
-  if(impact.w>0.&&id>950.&&id<1490.){
+  if(impact.w>0.&&id>950.&&id<2140.){
    // Pin the spray to the swept wing, then let the crest lag aft.
-   float dt=impact.z-.21-position.z*.34;
+   float dt=impact.z-.19-position.z*.24;
    float side=position.x>.39?1.:-1.;
    float span=fract(71.*position.y);
    previousBeat=beat-1.86*max(0.,dt);
@@ -482,26 +528,26 @@ function spray(){
    vec3 N=vec3(0.);
    p=origin+basis*fly(v,N,0.)*.01;
    p.x+=dt*3.4+sin(a)*.35;
-   p.z+=side*dt*2.7;
-   p.y=dt*(4.8+4.*power-6.4*dt);
-   alpha=smoothstep(.0,.1,dt)*(1.-smoothstep(.49,1.21,dt));
-   size*=1.41;
+   p.z+=side*dt*(4.3+fract(id*5.2)*3.2);
+   p.y=dt*(5.7+5.*power-7.85*dt);
+   alpha=smoothstep(.0,.1,dt)*(1.-smoothstep(.38,1.11,dt));
+   size*=1.16;
   }
-  if(id>1490.){
+  if(id>2140.){
    float age=fract(clock*1.31+position.z);
    float side=position.y>.5?1.:-1.;
    float span=fract(position.y*2.);
    float fall=age*.61;
-   previousBeat=beat-fall*4.6;
+   previousBeat=mix(beat,releaseBeat,fall/.51);
    vec3 v=flap(vec3(562.+span*253.,-116.-span*464.,.0),side);
    vec3 N=vec3(0.);
    vec3 q=fly(v,N,0.)*.01;
    if(id>2730.)q=vec3(2.6+span,-2.4-.93*span,sin(clock*1.21-span*2.4)*.86);
    p=origin+basis*q+vec3(fall*3.8,-5.1*fall*fall-3.9*fall,side*fall);
    p+=vec3(sin(id*32.),cos(id*33.),sin(id*12.))*(.018+.26*age);
-   alpha=smoothstep(-.25,.11,impact.z-fall)*(1.-smoothstep(.74,2.7,impact.z))*(1.-age)*.83;
+   alpha=smoothstep(-.25,.11,impact.z-fall)*(1.-smoothstep(1.55,4.72,impact.z))*(1.-age)*.83;
    if(impact.w<0.)alpha=0.;
-   float graze=smoothstep(126.,128.,mod(clock,160.))*(1.-smoothstep(130.,132.,mod(clock,160.)));
+   float graze=smoothstep(126.,128.,clock)*(1.-smoothstep(130.,132.,clock));
    if(graze>0.){
     p=origin+vec3(3.2+age*6.,-origin.y+.24+sin(age*3.14)*span,side*age*1.1);
     alpha=sin(3.14*age)*graze*.46;
@@ -518,10 +564,10 @@ function spray(){
    p=neck+vec3(cos(a)*(.46+dt*1.5)+2.8*dt,-lift+dt*(5.+3.*fract(id)-7.5*dt),sin(a)*(.46+dt*2.));
    alpha=smoothstep(-.23,.21,lift)*(1.-smoothstep(.52,2.9,lift))*(1.-smoothstep(.34,.93,impact.z));
   }
-  float escape=mod(clock,160.)-80.47;
+  float escape=clock-81.16;
   if(escape>-.1&&escape<1.2&&id<322.){
    float dt=escape-position.z*.16;
-   p=vec3(-536.6,0.,-2.7)+vec3(cos(a),0.,sin(a))*(.21+1.27*dt);
+   p=vec3(origin.x-9.6+8.*escape,0.,origin.z-2.)+vec3(cos(a),0.,sin(a))*(.21+1.27*dt);
    p.y=dt*(3.79+1.84*fract(id)-5.8*dt);
    alpha=smoothstep(.0,.06,dt)*(1.-smoothstep(.45,1.,dt));
   }
@@ -586,7 +632,7 @@ function makeWorld(){
  fishFans(schools[0]);spray();crown();shoal(false,true);
  for(const cue of attacks)fires.push(aftermath());
  powderFlash();
- for(const boat of fleet)rescues.push(manOverboard());
+ for(const boat of fleet)rescues.push([manOverboard(),manOverboard(),manOverboard()]);
 }
 function place(o,p){o.material.uniforms.anchor.value.copy(p)}
 function updateWorld(t,origin){
@@ -607,23 +653,30 @@ function updateWorld(t,origin){
   uniforms.capAge.value=i===0?t-7.17:-1;
   uniforms.rail.value=i===8?-1:1;
   uniforms.rudder.value.set(heel,yaw,age,.032*sin(1.56*t+i));
-  uniforms.damage.value=i===4?0:damage;
+  uniforms.damage.value=damage;
   uniforms.vessel.value=i;
-  const rescue=rescues[i],jumper=i===0||i===2||i===8;
-  rescue.visible=jumper&&age>.84&&age<2.66&&o.visible;
-  if(jumper){
-   const landing=uniforms.landing.value.copy(shipAt(i,alarm[i]));
-   landing.x-=2.1+fleet[i][2]*1.07;
-   landing.z+=uniforms.rail.value*5.1;
-   landing.y=swellHeight(landing.x,landing.z,t)*.72-.84;
+  // The flagship's bow lookout jumps first. The port and aft hands
+  // are pitched out in different directions by the magazine blast.
+  const jumps=i===10?[.34,1.23,1.38]:[0,0,0];
+  uniforms.eject.value.fromArray(jumps);
+  for(let j=0;j<3;j++){
+   const rescue=rescues[i][j],jump=i===10||((i===0||i===2)&&j===0);
+   const h=age-jumps[j];
+   rescue.visible=o.visible&&jump&&h>.8&&h<2.68;
+   if(!jump)continue;
+   const landing=uniforms.landing.value[j].copy(shipAt(i,alarm[i]+jumps[j]));
+   landing.x+=[-2.8,.45,3.1][j]-fleet[i][2]*1.1;
+   landing.z+=(j===1?-1:1)*(i===10?7.45:4.3);
+   landing.y=swellHeight(landing.x,landing.z,t)*.83-.79;
    if(rescue.visible){
-    place(rescue,landing.clone().add(new T.Vector3(0,.88,0)));
-    rescue.material.uniforms.age.value=age-.945;
+    place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
+    rescue.material.uniforms.age.value=h-1.03;
    }
   }
   const past=x=>shipAt(i,t-x/fleet[i][2]).z-p.z;
   U.wakeLine.value[i].set(past(6),past(14),past(28),100);
-  U.boats.value[i].set(p.x,p.z,0,0);
+  const way=i===4?1.-smooth(1,4.8,age):i===10?1.-smooth(1.,5.,age):1.;
+  U.boats.value[i].set(p.x,p.z,way,i===10?1.-smooth(2.,9.,age):.44+.56*way);
  }
  const sites=[[1,-51],[16,59],[22,-64],[42,63],[55,-50],[69,64],[79,-53],[104,64],[115,-56],[125,52],[139,-58],[150,64]];
  const nearest=sites.map(([at,z],i)=>{
@@ -650,8 +703,8 @@ function updateWorld(t,origin){
    if(when===113){
     // A low flock races the dragon, then peels up into its first roll.
     p.copy(origin);
-    p.x-=9.2-1.42*dt;
-    p.y+=.47*dt+8.*smooth(1.,3.3,dt);
+    p.x-=7.54-2.45*dt;
+    p.y+=.47*dt+5.*smooth(2.,4.2,dt);
     p.z+=1.7*dt;
    }
   }
@@ -660,56 +713,126 @@ function updateWorld(t,origin){
  }
 }
 
-// Two ragged sheets peel back from the impact. The lip stretches into jets;
-// noise in sheet space tears holes in the thinning upper edge.
+// Side curtains follow a fan of ballistic paths instead of scaling a
+// circular mesh. Width, height and launch time vary along the impact line.
 function crown(){
- for(let i=0;i<2;i++){
-  layer(new T.PlaneGeometry(1,1,240,38),`
-  uniform float shell;
-  varying vec3 mist;varying vec2 sheet;
-  void main(){
-   float t=impact.z+(impact.w<0.?.28:.13)-shell*.14;
-   if(t<0.||t>2.35||eye().y<0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-   float a=uv.x*6.283185+shell*1.9;
-   vec2 radial=vec2(cos(a),sin(a));
-   float lobes=fb(radial*6.+shell*4.);
-   float jet=.52+.38*lobes+.31*pow(abs(sin(5.*a+lobes+2.6*t)),6.);
-   float shot=mod(clock,160.)-impact.z;
-   float force=(impact.w<0.?1.07:shot>90.?.92:shot>70.?.52:.7)*(1.-.27*shell);
-   float h=max(0.,t*(10.7*jet*force-6.48*t));
-   float v=uv.y;
-   float r=.78+shell*.49+t*(2.4+lobes)+v*v*t*(1.+2.3*lobes)+.11*sin(a*23.+v*9.);
-   vec2 xz=impact.xy+radial*r*vec2(impact.w<0.?1.36:.94,1.)-vec2(t*3.,0.);
-   if(impact.w<0.)xz.x+=1.5*v*sin(a)*sin(a);
-   else xz.x+=.84*v;
-   vec3 p=vec3(xz.x,mix(-.86,h,v),xz.y);
-   sheet=vec2(uv.x*62.,uv.y*4.5);
-   mist=vec3(v,smoothstep(.0,.69,h),t);
-   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
-  }`,`
-  varying vec3 mist;varying vec2 sheet;
-  void main(){
-   float v=mist.x;
-   float film=fb(sheet+vec2(mist.z*.86,-mist.z*3.3));
-   float bubbles=fb(sheet*vec2(4.,9.)+film*4.);
-   float mass=film+.46*bubbles-.42*v-.16*mist.z;
-   float alpha=mist.y*smoothstep(.04,.46,mass)*(1.-smoothstep(.81,1.,v));
-   vec3 water=mix(vec3(.071,.36,.43),vec3(.78,.94,.96),smoothstep(.36,1.,film+bubbles*.59));
-   gl_FragColor=vec4(water,alpha*(impact.w<0.?.66:.38));
-  }`,1,true,{shell:{value:i}});
+ const wing=wetWing('drained');
+ const fragment=`
+ varying vec2 pattern;
+ varying vec3 foam;
+ void main(){
+  vec2 p=pattern;
+  float mask=fb(p+vec2(0.,clock*-2.8));
+  float holes=fb(p*vec2(2.8,6.2)+mask*3.+clock*.4);
+  float edge=foam.x;
+  float film=smoothstep(.23,.73,mask+.56*holes-.48*edge);
+  float alpha=foam.y*film*(1.-smoothstep(.44,1.,edge));
+  vec3 col=mix(vec3(.034,.26,.35),vec3(.72,.91,.94),smoothstep(.34,1.,mask+.54*holes+foam.z));
+  gl_FragColor=vec4(col,alpha);
+ }`;
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+  layer(new T.PlaneGeometry(1,1,168,33),`
+   varying vec2 pattern;varying vec3 foam;
+   uniform float side,shell;
+   void main(){
+    float u=uv.x,v=uv.y;
+    bool exitSea=impact.w>0.;
+    float seed=side*31.+shell*72.+floor(clock-impact.z);
+    float front=fb(vec2(5.*u,seed));
+    float spray=n(vec2(39.*u,seed));
+    float delay=exitSea?.12+.08*u:-.19+.35*u;
+    float t=impact.z-delay-shell*.095-.09*front;
+    if(exitSea)t*=1.19+.64*exp(-3.*max(t,0.));
+    if(t<0.||t>2.6||eye().y<0.){gl_Position=vec4(2.);return;}
+    float breadth=sin(u*pi);
+    float speed=(exitSea?11.22:13.82)*(.57+.58*front+.18*spray)*(.56+.46*breadth)*(1.-.11*shell);
+    float height=max(0.,t*(speed-5.93*t));
+    float radius=(exitSea?1.75:.49)+t*(1.46+1.87*front)+t*v*(exitSea?6.27:3.36);
+    float x=mix(-2.95,exitSea?2.43:4.68,u);
+    x+=exitSea?-.72*t:(.52+u)*t;
+    x+=.42*sin(12.*u+3.7*v+seed)+shell*.52;
+    float z=side*(radius+.64*sin(9.*u+seed)+.78*shell+.54*front);
+    float y=mix(-.96,height,v)+.32*sin(13.*u+t*7.+v*5.)+.25*spray;
+    vec3 p=vec3(impact.x+x,y,impact.y+z);
+    pattern=vec2(u*15.+seed,v*3.+u*4.-t);
+    foam=vec3(v,.64*smoothstep(.05,.88,height)*smoothstep(.0,.48,breadth)*(1.-smoothstep(.62,1.18,t)),.06);
+    gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+   }`,fragment,1,true,{side:{value:side},shell:{value:i}});
  }
+ // Films of water tear into strands along the trailing digits, below
+ // the keel and along the length of the tail. Gravity separates them.
+ for(let band=0;band<4;band++){
+  layer(new T.PlaneGeometry(1,1,144,23),wing+`
+   uniform float band;
+   varying vec2 pattern;varying vec3 foam;
+   void main(){
+    float t=impact.z;
+    if(impact.w<0.||t<-.69||t>4.54||eye().y<0.){gl_Position=vec4(2.);return;}
+    float u=uv.x,v=uv.y,side=band<.5?1.:-1.;
+    vec3 N=vec3(0.),p;
+    float stream=n(vec2(14.*u+band*19.,clock*1.36));
+    bool web=band<1.5;
+    if(web){
+     vec3 site=vec3(651.+u*118.,-136.-u*426.,0.);
+     drained=beat;
+     vec3 q=flap(site,side);
+     p=origin+basis*fly(q,N,0.)*.01;
+     drained=mix(beat,releaseBeat,v*.82);
+     vec3 shed=origin+basis*fly(flap(site,side),N,0.)*.01;
+     p.xz=mix(p.xz,shed.xz,.68);
+     p.y=mix(p.y,min(p.y+.41*v,shed.y),.43);
+    }else if(band<2.5){
+     p=origin+basis*vec3(mix(-1.91,1.34,u),-1.42+.26*cos(u*6.28),.07);
+    }else{
+     p=origin+basis*vec3(mix(1.26,4.85,u),-1.31-u*1.4,.53*u*sin(1.21*clock-2.*u));
+    }
+    float wet=(1.-smoothstep(1.79,4.33,t))*smoothstep(-.57,.42,t);
+    float lengthV=(.62+stream*2.66)*wet;
+    float strength=smoothstep(-.14,.28,p.y)*wet;
+    p.y-=lengthV*v;
+    p.x+=v*(.28+.46*t)+.073*sin(13.*v+u*29.+clock*10.);
+    p.z+=side*v*(.21+.19*stream);
+    pattern=vec2(39.*u+band*25.,v*.91);
+    foam=vec3(v,.59*strength*smoothstep(.09,.62,stream)*smoothstep(.0,.23,sin(pi*u)),.22);
+    gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+   }`,fragment,2,true,{band:{value:band}});
+ }
+ // Entrained air remains with the shoulders across the underwater cut.
+ layer(motes(9200),`
+  varying vec3 mist;
+  void main(){
+   float t=impact.z;
+   if(impact.w>0.||t<0.||t>3.55||eye().y>0.){gl_Position=vec4(2.);return;}
+   float id=position.x*1347.,a=position.z*6.283185;
+   float r=(.61+sqrt(position.y)*1.6)*(.67+.39*t);
+   vec3 p=mix(origin+basis*vec3(mix(-3.95,5.,position.x),-.58,.0),vec3(impact.x,-1.35,impact.y),smoothstep(.75,3.46,t));
+   p+=vec3(t*sin(a*21.)*.53,r*cos(a)+.81*t*t*position.y,r*sin(a));
+   p+=vec3(sin(3.*t+id),cos(5.*t-id),sin(a*17.+t))*.41;
+   float fluff=step(.82,fract(id));
+   float k=1.-smoothstep(.72+position.x*.37,2.38+.8*position.y,t);
+   float size=mix(.014+.074*fract(id*3.),.47+.46*position.z,fluff);
+   mist=vec3(k*smoothstep(.0,.83,-p.y),fluff,id);
+   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+   gl_PointSize=clamp(size*50.*projectionMatrix[1][1]*frame.y/gl_Position.w,1.,100.);
+  }`,`
+  varying vec3 mist;
+  void main(){
+   float r=2.*length(gl_PointCoord-.5);
+   float k=mix(.38+.57*smoothstep(.55,.85,r),.104,mist.y)*(1.-smoothstep(.1+.68*(1.-mist.y),1.,r));
+   gl_FragColor=vec4(.71,.95,1.,mist.x*k);
+  }`,2,true,{},true);
 }
 
 // The gold runner is part of the same school, but gets its own blocking.
 // Sample the very same jaw transform as the teeth. On the last strike the
-// fish turns crosswise and follows the mandible until the dragon swallows.
+// fish stays pointed away from the jaws all the way through the snap.
 function quarry(o){
  o.material.vertexShader=glBase.replace('gl_FragCoord.xy','position.xy')+flight+`
  varying vec3 tint,at,cloth;
  attribute vec3 pigment;
  void main(){
   float dt=hunt.z;
-  if(abs(dt)>3.26||(dt>2.03&&mod(clock,160.)<38.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if(abs(dt)>3.26||(clock>=35.04&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
   float caught=hunt.w;
   float miss=(1.-caught)*smoothstep(-.49,.15,dt);
   float swallow=smoothstep(.94,1.49,dt)*caught;
@@ -717,7 +840,7 @@ function quarry(o){
   vec3 mouth=fly(vec3(134.,423.,0.),N,1.)*.01;
   vec3 p=position;
   float wag=sin(19.*clock-p.x*5.);
-  float flyby=1.-smoothstep(.6,2.,abs(clock-78.91));
+  float flyby=1.-smoothstep(.6,2.,abs(clock-79.58));
   p.z+=.15*smoothstep(-.17,.6,p.x)*wag;
   p.xy=rot(-.47*miss+.18*wag+flyby*(dt+.14))*p.xy;
   p*=1.54*smoothstep(-3.24,-2.68,dt)*(1.-smoothstep(2.09,3.2,dt));
@@ -726,21 +849,29 @@ function quarry(o){
   float clearance=1.71+.86*dt*dt;
   vec3 lead=vec3(-clearance,.14*sin(dt*4.),.22*cos(dt*3.));
   lead+=vec3(-.51*max(dt,0.),2.16,-1.01)*miss;
-  if(abs(clock-78.91)<3.26)lead.y-=min(23.,5.7*dt*dt);
+  if(abs(clock-79.58)<3.26)lead.y-=min(23.,5.7*dt*dt);
   lead.x-=flyby*max(0.,dt)*1.56;
+  // Hold the same screen direction and quarry across the first pursuit.
+  if(clock>29.6&&clock<33.61){
+   float run=clock-29.6;
+   vec3 cruising=vec3(-3.4-.61*sin(run*2.),1.14+.71*cos(run*2.37),-.48+.31*sin(run*3.));
+   lead=mix(lead,cruising,smoothstep(29.6,30.69,clock)*(1.-smoothstep(32.42,33.61,clock)));
+  }
   vec3 rigPos=mouth+lead+p;
   if(caught>.5){
-   // Enter head first in jaw space. The tail remains full size and
-   // bends along the palate as the fish passes the incisors.
-   float take=smoothstep(-.46,.06,dt);
-   float x=125.-position.x*105.+swallow*183.;
-   float free=1.-smoothstep(101.,139.,x);
-   float depth=max(0.,x-136.);
-   float mid=425.+(.43*gape())*max(0.,251.-x)-.17*depth;
-   float y=mid-position.y*78.+free*(17.+10.*wag);
-   vec3 meal=fly(vec3(x,y,position.z*88.+free*11.*wag),N,1.)*.01;
-   p.xz=rot(3.14159265*smoothstep(-.77,-.32,dt))*p.xz;
-   rigPos=mix(mouth+lead+p,meal,take);
+   // The fish keeps swimming away. The jaws overtake its tail.
+   float take=smoothstep(-.48,.02,dt);
+   float x=130.+position.x*109.+swallow*176.;
+   float free=1.-smoothstep(94.,142.,x);
+   float mid=424.+(.43*gape())*max(0.,251.-x)-.17*max(0.,x-136.);
+   float y=mid-position.y*79.+free*(10.+14.*wag);
+   vec3 meal=fly(vec3(x,y,position.z*88.+free*18.*sin(20.*clock+position.x*4.)),N,1.)*.01;
+   // Keep escaping straight ahead. The body sprint closes the gap,
+   // with the final half metre taken up by the neck rather than a U-turn.
+   float separation=4.61*(1.-smoothstep(-.62,-.01,dt));
+   vec3 runner=vec3(-4.02-separation,.42+.16*sin(dt*7.),.27);
+   vec3 pursuit=mix(mouth+lead,runner,smoothstep(-2.66,-1.36,dt));
+   rigPos=mix(pursuit+p,meal,take);
    if(dt>1.49){gl_Position=vec4(2.,2.,2.,1.);return;}
   }
   tint=mix(vec3(1.45,.67,.013),vec3(1.62,1.18,.39),smoothstep(-.06,.19,-position.y));
@@ -785,8 +916,9 @@ function aftermath(){
    alpha*=mix(.79*flame,.193,smoke)*(1.-smoothstep(10.,17.,now));
    if(seed<.093){c=vec3(1.,.65,.08);size=.056;p.y+=4.*t;alpha*=3.;}
    if(effect.z== -1.){
-    alpha*=1.-smoothstep(.49,.99,now);
-    p.y=anchor.y+(p.y-anchor.y)*.51;
+    alpha*=mix(1.-smoothstep(.82,2.71,now),1.-smoothstep(1.6,6.21,now),smoke);
+    p.y=mix(anchor.y,.33,smoothstep(.79,2.12,now))+(p.y-anchor.y)*.51;
+    p.z-=smoothstep(.72,2.18,now)*2.36;
    }
    if(effect.z== -2.){
     p.x-=1.37*min(1.,now);
@@ -819,11 +951,11 @@ function manOverboard(){
  uniform vec3 anchor;uniform float age;
  varying float alpha;
  void main(){
-  float u=age-position.z*.36+.14;
-  float h=u*(3.4+position.x*4.7-6.8*u);
-  float a=position.y*6.283185,r=.17+u*(.87+2.32*position.z);
+  float u=age-position.z*.37+.123;
+  float h=u*(2.65+position.x*5.59-6.94*u);
+  float a=position.y*6.283185,r=.11+u*(1.4+2.3*position.z)+.39*position.x*position.z;
   vec3 p=anchor+vec3(r*cos(a)+u*.36,h,r*sin(a));
-  alpha=smoothstep(0.,.08,u)*(1.-smoothstep(.55,1.18,u))*.48;
+  alpha=smoothstep(0.,.08,u)*(1.-smoothstep(.33,1.08,u))*.36;
   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
   gl_PointSize=clamp((1.3+position.z*4.9)*projectionMatrix[1][1]*frame.y/gl_Position.w,1.,22.);
  }`,`varying float alpha;void main(){
