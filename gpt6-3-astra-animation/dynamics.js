@@ -29,11 +29,12 @@ function simulateFlight(){
  for(let frame=0;frame<=duration*Hz;frame++){
   const t=frame*dt,a=closeTo(entries,t),end=closeTo(launches,t),u=t-end;
   const inSea=entries.some((start,i)=>t>start-.41&&t<launches[i]-.61);
-  const plunge=envelope(-1.67,.94,t-a,.8);
+  const plunge=envelope(-1.67,1.49,t-a,.8);
   const kicking=entries.some((start,i)=>t>start+.65&&t<launches[i]-1.28);
   const [goal,across]=track(course,t+.49);
   const evade=envelope(145.03,147.05,t,.45);
   const phase=stroke(t)[1];
+  const surge=end===launches[0]&&u>-.94&&u<3.7;
   const drive=max(0,sin(phase-.14));
   const scull=3.85*(t-a-1.08);
   const paddle=kicking?max(0,sin(scull-.4))**2:0;
@@ -93,13 +94,18 @@ function simulateFlight(){
    // residual lift and buoyancy oppose gravity. No height keys here.
    const power=max(0,-q.angleRate);
    const effort=clamp(1.-.077*max(0,q.y-5)-.063*max(0,q.vy-5),.18,1.);
-   lift=(.051*q.v*q.v+(u<1.17?3.55:6.03)*power*spread+19*press)*effort;
+   // In deep water the spars brace against the water for one full
+   // power stroke. The release is limited by the velocity of the blades.
+   const purchase=surge?max(0,1-q.vy/14):0;
+   const launchForce=(72*press+2.1*power*water)*purchase;
+   lift=(.051*q.v*q.v+(u<1.17?3.55:6.03)*power*spread+19*press)*effort+launchForce;
    ay=lift-gravity+submerged*8.4-.43*q.vy-2.25*max(0,q.angleRate)*clamp(1-q.y/5)*unfolding;
    if(u<.18)ay+=submerged*3.48-.69*q.vy;
    // Wet membrane resists the return stroke. Carrying that water gives
    // the chest a brief negative acceleration before the next catch.
-   if(u>.62&&u<1.65)ay-=max(0,q.angleRate)*1.52;
+   if(u>.62&&u<1.65)ay-=max(0,q.angleRate)*(surge?3.58:1.52);
    ax=1.4+1.92*power+press*4.3-drag*q.v*q.v;
+   if(surge)ax+=.51*launchForce-4.8*water-.51*submerged*q.v*q.v;
   }
   ay-=submerged*.182*abs(q.vy)*q.vy;
   if(kicking)ax-=.9;
@@ -133,8 +139,9 @@ function simulateFlight(){
    q.v=max(.22,q.v+ax*dt);q.vy+=ay*dt;
    q.x-=q.v*dt;q.y+=q.vy*dt;
    let pitch=Math.atan2(q.vy,q.v)-.13;
-   if(plunge>0)pitch=mix(pitch,-.96,plunge*.87);
+   if(plunge>0&&t<a)pitch=mix(pitch,-.96,plunge*.87);
    if(inSea)pitch=clamp(pitch,-.89,.8);
+   if(t-a>0&&t-a<1.58)pitch=mix(-.92,pitch,smooth(.72,1.57,t-a));
    if(takingOff)pitch=mix(pitch,.44,.64);
    spring(q,'tilt',pitch,7.4);
   }
@@ -149,7 +156,7 @@ function simulateFlight(){
   trajectory.push({...q,tilt:q.tilt+(exited?TAU:0),arc,glide,paddle,scull,submerged,press});
  }
 }
-const glides=[[1.08,2.28],[8.61,11],[15,19.36],[20.7,23],[41,42.16],[46.18,48.12],
+const glides=[[1.08,2.28],[8.61,11],[15,19.36],[21.97,23.78],[41,42.16],[46.18,48.12],
  [54,57],[58,61],[67,70],[81,84],[107,113],[117,119.75],[121.2,123.6],[128,132],[141,147],[157,160.8],[162.77,176]];
 
 // Floats are separated fore/aft and port/starboard. Their displaced volumes
@@ -159,11 +166,11 @@ const blastTime=151.44;
 const guns=[
  // The cutter shoots across the water. In the reverse shot the dragon
  // fires back, giving the chase a cause rather than another flyby.
- {boat:6,fire:102.21,flight:1.04,miss:2.8,kick:1},
+ {boat:2,fire:38.58,flight:1.18,miss:2.8,kick:1},
  {boat:4,fire:62.36,flight:1.05,miss:-1.91,kick:1},
- {fire:144.51,flight:1.49,miss:-3.1,kick:1},
- {fire:144.83,flight:1.54,miss:2.5,kick:-1},
- {fire:145.4,flight:1.44,miss:4.2,kick:1},
+ {fire:144.51,flight:1.49,miss:8.7,kick:1},
+ {fire:144.83,flight:1.54,miss:-10.8,kick:-1},
+ {fire:145.4,flight:1.44,miss:9.8,kick:1},
  {fire:146.47,flight:1.64,miss:-4.9,kick:-1},
  {fire:146.79,flight:1.45,miss:3.4,kick:1}
 ];

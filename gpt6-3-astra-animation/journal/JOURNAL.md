@@ -103,3 +103,11 @@ Score history so far: blind 5 → 6 → 6 → 6 → 6; side by side, v1 6 vs v4 
 ## Iteration 6: merged blind + comparative notes, 4 priorities (Dakota, resumed, +3 reviewer budget)
 
 Prompt: (1) the heave and the pull-out, framed as "watch it frame by frame until you'd bet money a reviewer feels it"; (2) restore the beats the re-cut lost (searching turn, side-on breach); (3) a continuity punch-list of 8 items; (4) the people, now the weakest thing on screen. The model must use both reviewer types itself: blind, and side by side against v5.
+
+### Result of iteration 6
+
+Recording: `journal/video/06-film.mp4` (1:36). Client frames: `06-film-*.jpg`; model proof: `06-model-*.jpg` (14, including search, heave, tail release, pull-out, wreck).
+
+The model ran **both reviewer types itself**: two blind reviews at **7.2/10** each, and a side-by-side review scoring v5 at 7.3 and **v6 at 8.1**. This is the first time a blind score went above 6.5. It made a few more tweaks after those reviews and disclosed them as unscored.
+
+My two judges are running: blind (Niamh) → `review-06.md`, and side by side v5 vs v6 (Kawira) → `compare-05-vs-06.md`. These check whether the model's self-reported scores hold up.

@@ -92,6 +92,7 @@ attribute vec4 rig;
 uniform vec3 anchor;
 uniform float kind,capAge,rail,vessel;
 uniform vec3 landing[3],eject;
+uniform vec4 launch[3];
 uniform vec4 rudder;
 uniform float mast;
 varying vec3 cloth;
@@ -109,95 +110,7 @@ void main(){
   }
   if(vessel==10.&&rig.x==2.)p.y-=smoothstep(1.21,1.7,age)*6.;
   if(rig.x==2.)p.z+= (1.-smoothstep(1.,2.,age)*step(9.,vessel))*rig.y*clamp((p.x+.81)*.42,0.,1.)*(.56*sin(6.*clock-p.x*2.)+.19*cos(9.*clock-p.x*3.));
-  int actor=int(floor(abs(rig.w)/1.8));
-  bool diver=(vessel==0.||vessel==2.)&&actor==0||vessel==10.;
-  float hit=age-eject[actor];
-  if(rig.x>=3.){
-   float role=floor(abs(rig.w)/1.8),sg=sign(rig.w);
-   float center=role<.5?-2.1:role<1.5?.42:2.05;
-   float run=smoothstep(-.83,-.42,age)*(1.-smoothstep(.59,.99,age));
-   float cycle=clamp((age+.77)/1.62,0.,1.)*12.56637;
-   float stride=sin(cycle)*run;
-   float duck=smoothstep(-.46,.26,age)*(1.-smoothstep(2.9,4.8,age));
-   if(diver)duck=.7*smoothstep(-.43,-.1,hit)*(1.-smoothstep(.0,.23,hit));
-   if(role==1.)duck=smoothstep(.76,1.23,age)*(1.-smoothstep(3.4,6.3,age));
-   if(vessel==4.){
-    // The lee stay parts. Everyone drops below the boom.
-    duck=smoothstep(.12*role,.44+.12*role,age)*(1.-smoothstep(3.5,4.9,age));
-    run=0.;stride=0.;
-   }
-   if(vessel==10.){
-    duck=.61*smoothstep(-.47,-.02,hit)*(1.-smoothstep(.0,.3,hit));
-    stride=0.;run=0.;
-   }
-   if(role==2.&&vessel==0.){
-    float startle=smoothstep(-1.32,-.98,age)*(1.-smoothstep(-.78,-.21,age));
-    p.xy=spin(.29*startle*smoothstep(1.09,1.72,p.y))*(p.xy-vec2(center,1.4))+vec2(center,1.4);
-   }
-   if(rig.x==4.||rig.x==7.){
-    vec2 pivot=vec2(center+sg*.19,2.17);
-    float dive=diver&&vessel==0.?smoothstep(-.03,.32,hit):0.;
-    float reach=smoothstep(-.22,.04,capAge)*exp(-max(.0,capAge)*2.56);
-    float alarm=panic*(.83+.23*sin(7.*clock+sg*2.+center));
-    float angle=role==1.?sg*(.16+stride*.96+duck*.71):sg*(.09+.47*alarm);
-    if(role==0.)angle+=sg*(.78*duck+1.51*dive+.49*sin(hit*13.+sg*1.6)*dive);
-    if(role==2.)angle+=sg*(1.15*duck+1.41*reach);
-    // Fold a forearm over the face, brace the other one against the rail.
-    if(rig.x==7.){
-     float bend=role==1.?(.94*run-.63*duck):sg*(.16+alarm*(role==0.?.49:.81)+.84*duck+.64*reach);
-     p.xy=spin(bend)*(p.xy-rig.yz)+rig.yz;
-    }
-    p.xy=spin(angle)*(p.xy-pivot)+pivot;
-   }
-   // Keep planted boots under the hips. Bend knees forward instead
-   // of splaying the two legs sideways when the sailor crouches.
-   if(rig.x==6.){
-    float boot=1.-smoothstep(1.08,1.71,position.y);
-    float knee=max(0.,1.-abs(position.y-1.37)*3.1);
-    p.z+=rail*duck*knee*.26;
-    p.x+=duck*.09*knee;
-    if(role==1.){
-     p.x+=boot*sg*stride*.245;
-     p.y+=boot*.205*max(.0,sg*cos(cycle))*run;
-    }
-   }
-   p.y-=.47*duck*smoothstep(.99,1.72,p.y);
-   p.x-=duck*.31*smoothstep(1.33,2.17,p.y);
-   if(role==1.&&vessel!=4.&&vessel!=10.){
-    p.x-=2.04*clamp((age+.77)/1.62,0.,1.);
-    p.y+=run*.064*abs(stride)*smoothstep(1.04,1.73,p.y);
-    p.x-=run*.19*smoothstep(1.12,2.41,p.y);
-   }
-   if(vessel==4.)p.x+=.58*duck*smoothstep(1.,1.7,position.y);
-   // Counterbalance the deck and turn toward the sound before recoiling.
-   float hips=smoothstep(1.02,1.75,position.y);
-   float look=smoothstep(-1.9+.16*role,-1.03+.16*role,age)*(1.-smoothstep(-.44,.67,age));
-   float facing=look*(role==1.?-1.41:.88)*smoothstep(1.19,2.32,position.y);
-   vec2 neck=vec2(center,(role==1.?-.68:.78)*rail);
-   if(vessel==0.&&role==2.)neck.y=-.78;
-   p.xz=spin(facing)*(p.xz-neck)+neck;
-   p.z-=hips*(rudder.x*.41+.11*sin(4.2*clock+role*2.3));
-   p.x+=hips*(.075*sin(2.8*clock+role*2.)+.081*look);
-   if(diver){
-    float kick=smoothstep(.0,.17,hit)*(1.-smoothstep(.37,.88,hit));
-    p.y+=.19*kick*step(5.5,rig.x)*step(sg,0.);
-    p.z+=.34*kick*sg*smoothstep(.0,.6,1.7-p.y);
-    p.x+=.26*sg*sin(18.*hit)*kick*smoothstep(.0,.8,p.y-1.72);
-   }
-   if(vessel==8.&&role==0.){
-    float stumble=smoothstep(.03,.7,age);
-    p.xy=spin(-stumble*1.24)*(p.xy-vec2(-2.1,1.4))+vec2(-2.1,1.4);
-    p.x+=stumble*.46;
-   }
-  }
-  if(rig.x==5.&&capAge>0.){
-   float h=capAge;
-   vec3 center=vec3(rig.y,2.58,rig.z);
-   p-=center;
-   p.xy=spin(h*5.1)*p.xy;p.yz=spin(h*3.4)*p.yz;
-   p+=center+vec3(h*2.86,3.23*h-2.92*h*h,-.89*h);
-   if(h>2.)p.y=-10.;
-  }
+${deckCrew}
   if(vessel==4.&&(rig.x==1.||rig.x==2.||rig.x<0.)){
    float broken=smoothstep(.14,1.64,mast);
    // One whole spar with cloth still lashed to it falls over the lee side.
@@ -211,45 +124,22 @@ void main(){
    p.y-=fold*.47;
   }
   if(vessel==10.){
-   float tear=smoothstep(1.19,1.79,age);
+   float tear=smoothstep(1.19,1.81,age);
    if(rig.x<0.||rig.x==1.||rig.x==2.){
-    p.yz=spin(1.21*tear)*(p.yz-vec2(1.34,0.))+vec2(1.34,0.);
-    p.y-=tear*.79;
-    tint*=1.-tear*.68;
+    // The failed rig stays laid outboard as the hull rolls. Counter
+    // the list at the hinge, then fold charred canvas onto the spar.
+    float burn=smoothstep(.31,2.3,age);
+    if(rig.x==1.){
+     p.x=mix(p.x,-.82+.19*(p.x+.82),burn);
+     p.z=mix(p.z,.19*sin(13.*p.x+p.y),burn);
+    }
+    p.yz=spin((1.61-rudder.x)*tear)*(p.yz-vec2(1.34,0.))+vec2(1.34,0.);
+    p.y-=tear*.67;
+    tint*=1.-tear*.81;
    }
    p*=vec3(1.34,1.16,1.26);
   }
-  if(diver&&rig.x>=3.&&hit>0.){
-   float side=actor==1?-1.:rail;
-   bool jump=vessel==0.;
-   float h=clamp(hit/1.25,0.,1.);
-   float startX=actor==0?-2.1:actor==1?.42:2.05;
-   vec3 hip=vec3(startX,1.67,side*(actor==1?.68:.78));
-   if(vessel==10.)hip*=vec3(1.34,1.16,1.26);
-   vec3 limb=p-hip;
-   float swim=smoothstep(1.44,2.16,hit);
-   float rotation=jump?2.38*smoothstep(.015,.83,h):(-1.53-.25*float(actor))*smoothstep(.0,.88,h);
-   if(jump){
-    float tuck=sin(3.14159*h);
-    float legs=1.-smoothstep(-.46,.02,limb.y);
-    float lead=sign(rig.w);
-    limb.y+=tuck*.28*legs;
-    limb.x+=tuck*lead*legs*.23;
-    limb.z+=rail*tuck*legs*(.14+.31*lead);
-    limb.z+=tuck*.18*smoothstep(.0,.64,limb.y);
-   }
-   limb.yz=spin(side*rotation*(1.-swim))*limb.yz;
-   if(!jump)limb.xy=spin(sin(h*5.)*.72*(1.-swim))*limb.xy;
-   hip.yz=spin(rudder.x)*hip.yz;
-   hip.xy=spin(rudder.w)*hip.xy;
-   hip.xz=spin(-rudder.y)*hip.xz;
-   vec3 point=mix(hip+anchor,landing[actor],1.-pow(1.-h,1.52));
-   point.y=mix(hip.y+anchor.y,landing[actor].y,h)+(jump?8.4:9.2)*h*(1.-h);
-   point.y+=swim*(.56+.16*sin(4.*clock+float(actor)))-.34*smoothstep(1.17,1.44,hit);
-   at=point+limb;
-   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
-   return;
-  }
+${overboard}
   p.yz=spin(rudder.x)*p.yz;
   p.xy=spin(rudder.w)*p.xy;
   p.xz=spin(-rudder.y)*p.xz;
@@ -280,7 +170,9 @@ void main(){
   lit=mix(lit,vec3(.53,.73,.73),.6*(1.-smoothstep(.1,.75,at.y+seam*.5)));
  }else if(kind==1.){
   if(tint.g>.7&&tint.b<.21)lit+=tint*.57;
-  lit+=.075*rim+.037*(hash(gl_FragCoord.xy)-.5);
+  float spill=smoothstep(.0,.44,damage)*(1.-smoothstep(2.67,6.68,damage));
+  lit+=vec3(.58,.18,.027)*spill*(.78+.22*cos(clock*18.+at.y))*(.5+.5*abs(N.y));
+  lit+=.075*rim+.043*(hash(gl_FragCoord.xy)-.5);
   lit*=.62+.38*smoothstep(-.15,.89,at.y);
  }else{
   lit+=vec3(.8,.91,.99)*(.38*rim+pow(max(0.,dot(reflect(-V,N),normalize(vec3(.34,.89,.28)))),16.)*.92);
@@ -317,7 +209,7 @@ function boatyard(){
  function finish(kind){
   const g=new T.BufferGeometry();
   for(const [name,a,n] of [['position',points,3],['pigment',paint,3],['rig',rigging,4]])g.setAttribute(name,new T.Float32BufferAttribute(a,n));
-  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1},rudder:{value:new T.Vector4()},damage:{value:0},rail:{value:1},vessel:{value:-1},mast:{value:0},landing:{value:Array.from({length:3},()=>new T.Vector3())},eject:{value:new T.Vector3()}});
+  return layer(g,stageVertex,stageFragment,0,false,{kind:{value:kind},anchor:{value:new T.Vector3()},scare:{value:0},capAge:{value:-1},rudder:{value:new T.Vector4()},damage:{value:0},rail:{value:1},vessel:{value:-1},launch:{value:Array.from({length:3},()=>new T.Vector4())},mast:{value:0},landing:{value:Array.from({length:3},()=>new T.Vector3())},eject:{value:new T.Vector3()}});
  }
  return {tri,quad,sheet,orb,rod,finish,bind(...args){id=args.length?args:[0,0,0,0]}};
 }
@@ -358,7 +250,7 @@ function cutter(index){
  bind(2,.43,0,0);sheet(14,3,(u,v)=>[-.81+2.53*u,8.26-v*.62*(1-u)-.14*u,.03+u*.21],(i)=>i<2?rim:stripe);bind();
  if(style===3){
   // Raised quarterdeck, second mast and a black mizzen identify the flagship.
-  rod([3.23,1.,0],[3.23,6.47,0],.113,dark,.061);
+  bind(-1,0,0,0);rod([3.23,1.,0],[3.23,6.47,0],.113,dark,.061);
   bind(1,.09,0,0);
   sheet(14,18,(u,v)=>[3.23+u*(1.-v)*2.63,2.33+v*3.87,.47*sin(u*PI)*(1.-v)],(i,j)=>j<2||i==0?'eeb558':'212132');
   bind();
@@ -383,7 +275,11 @@ function cutter(index){
   bind(3,0,0,phase);
   for(const s of [-1,1]){
    bind(6,0,side,s*phase);
-   rod(point(.17*s,0),point(.13*s,.34),.085,'293140',.099);rod(point(.13*s,.34),point(.108*s,.7),.099,'293140',.126);orb(point(.17*s,0,.054),.11,.071,.17,dark);
+   rod(point(.13*s,.34),point(.108*s,.7),.105,'293140',.126);
+   bind(8,0,side,s*phase);
+   rod(point(.17*s,0),point(.13*s,.34),.077,'39232a',.098);
+   orb(point(.13*s,.34),.101,.113,.108,'293140',8);
+   orb(point(.17*s,0,.054),.106,.083,.178,dark);
   }
   bind(3,0,side,phase);
   // Bloused linen, waist sash, rolled cuffs, kerchief and loose ties.
@@ -402,12 +298,17 @@ function cutter(index){
    orb(point(.157*s,1.385),.033,.062,.044,skin);
    orb(point(.115*s,1.41,-.097),.064,.115,.064,dark);
   }
-  orb(point(0,1.39),.162,.214,.17,skin);orb(point(0,1.496,-.034),.166,.126,.165,dark);
+  bind(9,0,0,phase);
+  orb(point(0,1.39),.162,.214,.17,skin,16);orb(point(0,1.496,-.034),.166,.126,.165,dark);
   if(index===0&&j===2)bind(5,x,z,phase);
   orb(point(0,1.54),.192,.132,.19,j===1?dark:stripe);
-  orb(point(0,1.49),.214,.041,.232,j===1?dark:rim);bind(3,0,0,phase);orb(point(0,1.37,.158),.048,.052,.052,skin);
+  orb(point(0,1.49),.214,.041,.232,j===1?dark:rim);bind(9,0,0,phase);orb(point(0,1.37,.158),.044,.055,.056,skin);
+  orb(point(0,1.305,.149),.045,.029,.016,'3a2120');
   for(const s of [-1,1]){
-   orb(point(.07*s,1.414,.148),.025,.032,.022,'301b1c',6);
+   bind(9,0,0,phase);
+   orb(point(.07*s,1.414,.146),.022,.03,.022,'301b1c',8);
+   rod(point(.036*s,1.447,.159),point(.103*s,1.458,.126),.014,dark);
+   orb(point(.095*s,1.314,-.069),.071,.094,.068,dark,8);
    const shoulder=point(.19*s,1.13),elbow=point(.35*s,.88),hand=point(.46*s,.65,.155);
    bind(4,shoulder[0],shoulder[1],s*phase);
    rod(shoulder,elbow,.115,shirt,.084);orb(shoulder,.115,.108,.111,shirt,9);
@@ -477,7 +378,10 @@ function shoal(bird=false,hero=false){
    drift.z+=dodge*turnSide*(3.+11.*shoal.y);
    drift.y+=dodge*(1.5+8.*fract(id*7.));
    drift.x+=dodge*(3.-9.*shoal.z);
-   float tilt=-1.21*turnSide*dodge;
+   float tilt=-.61*turnSide*dodge;
+   p.y+=abs(p.z)*.38*sin(phase*1.31+id)*dodge;
+   float climb=.69*dodge*(.78+.19*turnSide);
+   p.xy=mat2(cos(climb),-sin(climb),sin(climb),cos(climb))*p.xy;
    p.yz=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p.yz;
    drift.y+=race*pow(abs(shoal.x-.5)*2.,2.)*6.*smoothstep(113.,116.,clock);
    p*=(.48+shoal.x*.27+race*.5)*smoothstep(6.,16.,distance(eye(),anchor+drift));
@@ -656,18 +560,22 @@ function updateWorld(t,origin){
    const h=age-jumps[j];
    rescue.visible=o.visible&&jump&&h>.8&&h<2.68;
    if(!jump)continue;
-   const landing=uniforms.landing.value[j].copy(shipAt(i,alarm[i]+jumps[j]));
-   landing.x+=[-2.8,.45,3.1][j]-fleet[i][2]*1.1;
-   landing.z+=(j===1?-1:1)*(i===10?7.45:4.3);
-   landing.y=swellHeight(landing.x,landing.z,t)*.83-.79;
+   const when=alarm[i]+jumps[j],d=i===0?1.09:i===10?1.26+.09*j:1.12;
+   const scale=i===10?1.3:1;
+   const start=localDeck(i,when,[-2.1,.42,2.05][j]*scale,1.71*scale,(j===1?-.68:.78)*scale);
+   uniforms.launch.value[j].set(start.x,start.y,start.z,d);
+   const landing=uniforms.landing.value[j].copy(start);
+   landing.x+=([-1.28,1.2,2.11][j]-fleet[i][2])*d;
+   landing.z+=(j===1?-1:1)*(i===10?8.14:i===2?5.4:4.86);
+   landing.y=swellHeight(landing.x,landing.z,t)*.83-.76;
    if(rescue.visible){
     place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
-    rescue.material.uniforms.age.value=h-1.03;
+    rescue.material.uniforms.age.value=h-d+.16;
    }
   }
   const past=x=>shipAt(i,t-x/fleet[i][2]).z-p.z;
   U.wakeLine.value[i].set(past(6),past(14),past(28),100);
-  const way=clamp(physical.v/fleet[i][2]);
+  const way=clamp(physical.v/fleet[i][2])**2;
   U.boats.value[i].set(p.x,p.z,way,i===10?1.-smooth(2.,9.,age):.44+.56*way);
  }
  const sites=[[1,-51],[16,59],[22,-64],[42,63],[55,-50],[69,64],[79,-53],[104,64],[115,-56],[125,52],[139,-58],[150,64]];
@@ -765,14 +673,20 @@ function quarry(o){
    vec3 cruising=vec3(-3.4-.61*sin(run*2.),1.14+.71*cos(run*2.37),-.48+.31*sin(run*3.));
    lead=mix(lead,cruising,smoothstep(29.6,30.69,clock)*(1.-smoothstep(32.42,33.61,clock)));
   }
+  if(clock>90.25&&clock<92.22){
+   float flee=clock-90.25;
+   lead.z+=8.21*flee*flee;
+   lead.y+=1.62*flee;
+  }
   vec3 rigPos=mouth+lead+p;
   if(abs(clock-79.58)<3.26){
+   float elapsed=clock-79.08;
    // A single ballistic leap. Keep the prey independent of the muzzle
    // even if the dragon changes speed or checks its head.
    vec3 body=1.66*position;
    body.z+=.21*wag*smoothstep(-.05,.63,position.x);
-   body.xy=rot(atan(9.81*dt+1.5,10.7))*body.xy;
-   vec3 worldFish=goldArc+body+vec3(-10.7*dt,-1.5*dt-4.905*dt*dt,-2.35*dt);
+   body.xy=rot(atan(9.81*elapsed,5.83))*body.xy;
+   vec3 worldFish=goldArc+body+vec3(-5.83*elapsed,-4.905*elapsed*elapsed,-3.2*elapsed);
    rigPos=toRig(worldFish)*.01;
   }
   if(caught>.5){
@@ -848,7 +762,7 @@ function aftermath(){
    p+=trail+vec3(r.x*(1.+1.41*t),h*(.54+.32*t),r.y*(1.+t));
    size*=1.08+1.4*t;
    c=mix(vec3(.97,.88,.67),vec3(.57,.78,.85),seed);
-   alpha*=.043*(1.-smoothstep(1.9,2.87,now));
+   alpha*=.064*(1.-smoothstep(1.9,2.87,now));
    if(seed<.32){size=.047+seed*.15;p.y-=3.*t*t;alpha*=3.5;}
   }
   alpha*=step(0.,start);

@@ -6,8 +6,8 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.91],[93.74,103.73],[40.09,49.68],
- [61.99,68.04],[109.68,115.32],[142.97,163.47]];
+const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,98.68],[35.04,49.68],
+ [61.99,68.04],[109.68,114.94],[142.97,163.75]];
 const runningTime=reels.reduce((s,[a,b])=>s+b-a,0);
 function sourceTime(time){
  for(const [a,b] of reels){if(time<b-a)return a+time;time-=b-a}
@@ -60,7 +60,7 @@ function swellHeight(x,z,t){
 // Meeting time, beam offset, sailing speed, livery. Sailors face the passing dragon.
 // Index, time and sign of each pass also drive the deck choreography.
 const fleet=[[8,9,3.65,0],[12.7,-8,3.2,2],[40.2,-11.6,3.3,1],[61,10,2.9,0],[63.6,-14,3.1,2],
- [96.28,-22,2.4,0],[107.45,-8,3,1],[127,12.6,3.8,2],[131,-11,3.2,0],[138.4,-9,3,1],[149.7,-14.7,3.6,3]];
+ [96.28,-38,2.4,2],[107.45,-8,3,1],[127,12.6,3.8,2],[131,-11,3.2,0],[138.4,-9,3,1],[149.7,-14.7,3.6,3]];
 const attacks=[[12.7,1,0,23],[40.2,2,1,25],[63.6,4,1,24],[149.7,10,1,33]];
 function fireRate(i){return i===4?1.82:i===10?1.61:i===2?1.32:1.42}
 const alarm=[8.52,13.25,40.72,59.76,64.1,100.52,106.52,126.27,129.11,138.93,150.23];
@@ -69,7 +69,7 @@ function strikePoint(cue,s){
  if(i===4)return localDeck(i,s,-.82,3.24,0);
  if(i===10)return localDeck(i,s,1.42,2.18,.09);
  if(hit)return localDeck(i,s,.18,4.84,.44);
- const p=shipAt(i,s);p.z+=i===9?5.7:6.9;p.x+=i===9?1.6:-.14;p.y=0;return p;
+ const p=shipAt(i,s);p.z+=8.6;p.x+=2.26;p.y=0;return p;
 }
 // Azimuth, elevation, camera range, lead in metres, vertical aim relative to the dragon.
 const shots=[
@@ -123,30 +123,35 @@ function stroke(s){
  return [power,track(beats,s)[0]];
 }
 const hunts=[29.37,34,79.58,90.31,96.55];
+function riseAt(state,pull){return 41*state.flex+41*state.angle+57*pull*state.flex}
+function posture(state,s){
+ const roll=rollAt(s)-.79*envelope(158.96,161.5,s,1.16);
+ const dive=s<60?0:s<81?1:2;
+ const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58);
+ const tuck=max(envelope(17.21,18.29,s,.45)*.62,envelope(145.47,147.19,s,.58)*.81);
+ const fold=max(1-state.span,.86*envelope(45.68,46.91,s,.31));
+ return {roll,paddle,tuck,fold,pull:envelope(46.56,48.11,s,.42)};
+}
 function navigate(t){
  // The action has a finite score. The ocean, weather and flight rig
  // continue on the real clock in the closing shot until the viewer pauses.
  const s=clamp(t,0,duration),state=readState(trajectory,s);
  const p=new T.Vector3(state.x,state.y,state.z);
  const {bank,head:heading,stroke:b,submerged:swim}=state;
- const roll=rollAt(s)-.75*envelope(159.61,163.08,s,1.34);
+ const {roll,paddle,tuck,fold,pull}=posture(state,s);
  const [power]=stroke(s);
- const dive=s<60?0:s<81?1:2;
- const u=s-launches[dive];
- const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58);
- const tuck=max(envelope(117.12,119.26,s,.52)*.61,envelope(121.21,123.36,s,.42),envelope(145.47,147.19,s,.6)*.81);
  U.drive.value.set(paddle,state.scull,state.wet,tuck);
- const fold=max(1-state.span,.93*envelope(45.75,46.93,s,.25));
  const glide=max(fold,state.glide);
- const pull=envelope(46.64,47.92,s,.3);
  U.inertia.value.set(state.angle,state.flex,state.angleRate,state.press);
- const pose=new T.Quaternion().setFromEuler(new T.Euler(bank+roll,heading,-state.tilt,'YZX'));
+ // Unweight the tail as the breast clears. The next reach is forward.
+ const trim=.29*envelope(37.55,39.62,s,.79);
+ const pose=new T.Quaternion().setFromEuler(new T.Euler(bank+roll,heading,-state.tilt+trim,'YZX'));
  U.origin.value.copy(p);U.basis.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(pose));
  const glance=fleet.reduce((a,[at,off])=>a+Math.sign(off)*envelope(at-3,at+1.1,s,1.4),0);
  U.action.value.set(glide,fold,swim,bank);
  const nearest=hunts.reduce((a,x)=>abs(x-s)<abs(a-s)?x:a);
  const dt=s-nearest,catching=nearest===96.55;
- const snapTime=nearest===79.58?dt+.24:dt;
+ const snapTime=nearest===79.58?dt+.18:dt;
  const bite=envelope(-.72,.16,snapTime,.23)*smooth(.16,-.04,snapTime);
  const thrust=catching?smooth(-.38,-.16,dt)*(1-smooth(-.13,.08,dt)):envelope(-.44,.51,snapTime,.34);
  const gulp=catching?envelope(.77,1.83,dt,.39):0;
@@ -154,11 +159,20 @@ function navigate(t){
  U.snap.value=catching?clampBite:bite;
  U.hunt.value.set(thrust,catching?gulp-.19*envelope(-.15,.23,dt,.13):-envelope(.17,.96,dt,.35),dt,catching?1:0);
  U.load.value.set(power,pull,roll-rollAt(s-.41),max(fold,tuck,abs(sin(roll)),pull));
- U.gaze.value.set(glance+.18*swim*sin(2.2*s),.3*swim+.74*abs(glance)+.9*envelope(20,24,s)+envelope(79.32,82.5,s));
+ const seek=envelope(90.16,92.46,s,.53);
+ U.gaze.value.set(glance+.18*swim*sin(2.2*s)+seek*.97*sin((s-90.7)*3.84),.3*swim+.74*abs(glance)+.9*envelope(20,24,s)+envelope(79.14,82.5,s)-seek*.36);
+ // Attention leads the body. Check the harmless miss, flinch toward
+ // the cutter that just fired and glance back on the last wingbeat.
+ const lookBack=envelope(14.52,16.43,s,.56);
+ const threat=envelope(38.54,39.99,s,.36);
+ const parting=envelope(158.48,160.86,s,.84);
+ U.gaze.value.x-=1.34*lookBack+.93*threat+1.45*parting;
+ U.gaze.value.y+=.52*lookBack+.38*parting+.62*threat;
+ U.snap.value=max(U.snap.value,.26*envelope(15.24,15.86,s,.27));
  U.beat.value=b+max(0,t-duration)*1.57;
  // The mass is above the nominal shoulder line on recovery, below it
  // on loading. Tail muscles respond later than the breast.
- U.rise.value=41*state.flex+48*state.angle;
+ U.rise.value=riseAt(state,pull);
  U.recoil.value.set(state.tilt-readState(trajectory,s-.39).tilt,state.vy,state.v,state.load);
  const cue=attacks.filter(a=>s>a[0]-.84).at(-1);
  const rate=cue?fireRate(cue[1]):1;
@@ -188,15 +202,15 @@ function coverage(s,p,eye,look){
   look.set(x,y,z);eye.copy(look).add(new T.Vector3(dx,dy,dz));
  }
  if(s<6.62){
-  const k=smooth(.27,6.62,s);
-  setup(-2.9,6-p.y,-.65,-20+34*k,2+6*k,11.34+5*sin(k*PI));
+  const k=smooth(.42,6.62,s);
+  setup(-2.9,6-p.y,-.65,-20+34*k-5.4*sin(k*PI),2+6*k-4.2*sin(k*PI),11.34+5*sin(k*PI));
   return;
  }
  if(s>=16.72&&s<22.14){
   const k=smooth(16.72,22.14,s);
   setup(-3.2,11.76-p.y-6.5*k,0,-4+10*k,3.31-1.3*k,23-4*k);return;
  }
- const event=waterHits.find((h,i)=>i%2?s>=h-1.44&&s<h+(i===1?3.44:i===3?1.76:3.79):s>=h-1.86&&s<=h+.8);
+ const event=waterHits.find((h,i)=>i%2?s>=h-1.44&&s<h+(i===1?1.99:i===3?1.76:3.79):s>=h-1.86&&s<=h+.8);
  if(event){
   const u=s-event,out=launches.includes(event);
   if(out){
@@ -206,12 +220,18 @@ function coverage(s,p,eye,look){
    const lag=1.47*sin(u*2.48)-.76*smooth(1.,3.2,u);
    const back=event===100.12?1.35:0;
    setup(.41*lag+back,lift-p.y,0,-7.35+side*11.+2.18*smooth(1.35,3.18,u),3.28+2.67*smooth(1.21,3.28,u)-lift,12.3+side+2.7*smooth(1.35,3.,u));
-   if(event===100.12){
-    eye.x+=10.2;eye.z+=.53;
-    if(s>101.97){
-     const q=shipAt(6,s).sub(p);
-     setup(q.x*.51,3.7-p.y,q.z*.51,3.,4.58,29.9);
-    }
+   if(event===36.48){
+    // Let the shoulders move up through the frame before following.
+    const run=smooth(36.95,38.22,s);
+    const aim=1.3+3.91*run;
+    const settle=route(36.84).sub(p);
+    const x=mix(settle.x-1.25,-.33,smooth(36.91,38.4,s));
+    setup(x,aim-p.y,-.35,-4.+run*2.22,3.92-aim,16.45+run*2.83);
+    // Establish the blue cutter over the swell before moving broadside.
+    const establish=1-smooth(35.47,37.24,s);
+    const center=new T.Vector3(-3.28,1.3-p.y,-.93);
+    look.lerp(center,establish);
+    eye.lerp(center.add(new T.Vector3(13.,2.61,14.)),establish);
    }
    if(event===76.22){eye.x-=6.4;eye.y+=1.64;eye.z+=2.57;}
   }else{
@@ -220,8 +240,22 @@ function coverage(s,p,eye,look){
   }
   return;
  }
+ if(s>=38.47&&s<42.95){
+  // One take from the muzzle flash through the spray and the answer.
+  const q=shipAt(2,s).sub(p);
+  const k=smooth(38.47,41.97,s);
+  const along=mix(.41,.65,k);
+  const y=mix(3.76,6.28,smooth(38.42,39.82,s))-1.74*smooth(41.32,42.71,s);
+  setup(q.x*along,y-p.y,q.z*.43,-5.7,4.-2.14*k,16.1+.58*abs(q.x));
+  return;
+ }
  if(submerged(s)){
   const second=s>80;
+  if(s>88.68&&s<92.19){
+   const turn=smooth(89.95,90.99,s),v=readState(trajectory,s);
+   const a=(v.head-1.57)*turn,d=12-5.7*turn;
+   setup(-2.73,1.32,1.48*turn,d*sin(a),turn*(6*sin(v.tilt)+1.63)-1.,d*cos(a));return;
+  }
   let attack=0;
   for(const bite of hunts)attack=max(attack,envelope(bite-2.25,bite+2.12,s,.98));
   if(s>94.23&&s<98.68){
@@ -247,9 +281,9 @@ function coverage(s,p,eye,look){
  }
  // Stay on the quarry through the failed leap and the decision to dive again.
  if(s>=77.98&&s<81.62){
-  const dive=smooth(79.82,81.16,s);
-  const headroom=smooth(78.79,79.52,s);
-  setup(-4.2,mix(7.36-p.y,-.5-4.2*dive,headroom),0,1.9,1.46+.39*headroom+3.26*dive,17.8-2.7*headroom+4.2*dive);return;
+  const dive=smooth(79.12,80.42,s);
+  const headroom=smooth(78.49,79.31,s);
+  setup(-4.96,mix(6.-p.y,-.36-6.65*dive,headroom),0,.45,1.46+.39*headroom+7.81*dive,18.4-1.76*headroom+10.5*dive);return;
  }
  // Attack and reverse angle. Light the sail on screen before cutting in to
  // the crew, then hold on the damage as the attacker passes out of shot.
@@ -283,9 +317,9 @@ function coverage(s,p,eye,look){
   if(!hit){
    // Water hits read best along the line of the ship, with clear sea
    // between the jet and the bow. Never put the steam on top of a sail.
-   const d=21.48+wide*.61+max(0,p.y-8)*.81;
+   const d=21.1+wide*.63+max(0,p.y-8)*.79;
    const z=target.z*.44;
-   setup(center.x,center.y+.39,z,-.69*d,.31*d,.76*d);
+   setup(center.x,center.y+.39,z,-.89*d,.41*d,.55*d);
    return;
   }
   setup(center.x,center.y-.42,center.z,2.5,5.7,20+wide);
@@ -302,23 +336,19 @@ function coverage(s,p,eye,look){
   setup(q.x-1.01,q.y+.58,q.z+1.4,-4.68,3.61,9.61);return;
  }
  if(s>109.65&&s<116.38){
-  // Follow the birds peeling away from the red cutter.
-  const k=smooth(109.65,116.38,s);
-  setup(-2.8,-.65+1.26*sin(k*TAU),0,-4.2+9*k,3.6-5*k,16.9);
+  // Low approach across the bows of the flock.
+  const k=smooth(109.68,114.94,s);
+  setup(-3,5.4-p.y,0,-23.1+31.4*k,-3.+5*k,10.+6*k);
   return;
  }
- if(s>42.95&&s<49.73){
-  if(s<46.42){
-   const q=route(43);
-   q.y=15.76;
-   const center=q.sub(p).multiplyScalar(.82);
-   setup(center.x,center.y,center.z,1.2,1.85,42.7);
-  }else{
-   // Let the mass fly into frame and plunge past a low fixed horizon.
-   const lift=5.44+10.1*(1.-smooth(46.34,47.31,s))+2.41*smooth(47.78,49.2,s);
-   const low=smooth(46.46,47.34,s);
-   setup(.32,lift-p.y,0,5.+11.4*low,5.85-lift,20.-9.2*low);
-  }
+ if(s>=42.95&&s<49.73){
+  // Keep the burning boat as a scale reference. Ease into the path
+  // of the descending dragon, not down with it as the wings take load.
+  const k=smooth(45.55,47.4,s),r=smooth(47.88,49.6,s);
+  const axis=route(43).sub(p);
+  const y=mix(15.1,5.68,k)+r*1.26;
+  setup(mix(axis.x-3.,0,k*.82+.18*r),y-p.y,0,
+        4.8+14.6*k-6*r,14.8-k*11.4-y,39.1-k*30+8.26*r);
   return;
  }
  if(s>142.8&&s<=148.22){
@@ -327,7 +357,7 @@ function coverage(s,p,eye,look){
    setup(boat.x+2.8,3.79-p.y,boat.z,3.18,1.64,15.3);
   }else{
    const k=smooth(145.58,147.15,s);
-   setup(-2.1,-.54,0,-9.+6.*k,2.6+1.45*k,18.8+1.72*k);
+   setup(-1.64,-.34,0,-7.+6.*k,2.45+1.81*k,23.3-3.79*k);
   }
   return;
  }
@@ -344,8 +374,8 @@ function coverage(s,p,eye,look){
     setup(shift.x,shift.y-1.69,shift.z,-10.61,4.94+5.48*k,12.72);
    }
   }else{
-   const a=smooth(157.86,164.6,s);
-   setup(-1.6+14.4*a,-1.62-4.*a,0,-16.-76.*a,-4.-7.*a,21.+68.*a);
+   const a=smooth(158.21,163.58,s);
+   setup(-3.2+16.4*a,-1.62-4.*a,0,-16.-58.*a,-4.-7.*a,21.+53.*a);
   }
  }
 }
@@ -386,6 +416,11 @@ function direct(t,w,h){
   const lag=clamp(stable-p.y,-1.83,1.83);
   offset.y+=lag;focus.y+=lag;
   coverage(s,p,offset,focus);
+ }
+ // A manual orbit can cross the surface before the scripted cut.
+ // Don't expose the open bottoms of distant scenery through the ceiling.
+ if(manual&&p.y+offset.y<0){
+  for(const group of [rocks,flotilla,fires])for(const mesh of group)mesh.visible=false;
  }
  // In manual views the rig can be on the far side of a passing sail.
  // Hide a hull only while it lies between the lens and the subject.
