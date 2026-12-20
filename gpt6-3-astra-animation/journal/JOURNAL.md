@@ -259,3 +259,8 @@ The model itself asked for a new input: **real motion reference**, with landmark
 ## Phase C: real-world motion reference (Dakota, resumed, +15 reviewers)
 
 The coordinator delegates the reference hunt to the model: find freely licensed footage (water take-off by heavy birds, dive pull-outs, whole-body swimmers, people climbing onto rafts), log the sources and licences in `journal/reference/SOURCES.md` (clips kept out of git), measure landmark timing, build a comparison view, revise, then the same review gates.
+
+
+## Animation reference: plot source and rig landmarks on a shared phase axis
+
+Six freely licensed or public-domain downloads are stored locally. [Sources, terms and measured timings](reference/SOURCES.md). Free footage yielded an albatross water run, otter turn and an assisted training recovery, not verified exhaustion. A red kite pull-up, gannet bank and pelican entry are partial references; no continuous steep aerial recovery was usable. The [comparison page](../studies/compare.html) overlays hand estimates and samples the live rig. The albatross's feet continue striking while the wings stay high. The otter's tail changes sides after the body. The swimmer folds across the rail long before getting upright. Camera motion, pose and speed differences rule out direct acceleration comparisons.

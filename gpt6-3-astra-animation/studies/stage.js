@@ -3,9 +3,11 @@
 // camera and fragment pass are different. World units here are metres.
 const studyName=new URLSearchParams(location.search).get('study');
 const studies=Object.create(null);
+studies.swim={label:'Underwater turn',start:78,length:16,width:16.4,center:[0,0,0],view:[0,80,.1],prepare(){streamTail()}};
 function makeStage(shot){
  const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
  const target=new T.Vector3(...shot.center);
+ const overhead=shot===studies.swim;
  lens.position.copy(target).add(new T.Vector3(...shot.view));
  lens.lookAt(target);
  const water=`
@@ -24,7 +26,7 @@ function makeStage(shot){
    float depth=surface(w)-w.y;
    vec3 sky=mix(vec3(1.,.93,.78),vec3(.76,.82,.86),uv0.y);
    vec3 sea=mix(vec3(.42,.57,.62),vec3(.22,.34,.42),smoothstep(0.,6.,depth));
-   gl_FragColor=vec4(mix(sky,sea,smoothstep(-.012,.012,depth)),1.);
+   gl_FragColor=vec4(${overhead?'sky':'mix(sky,sea,smoothstep(-.012,.012,depth))'},1.);
   }`}));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;world.add(backdrop);
  function silhouette(obj,ink,part=''){
@@ -51,6 +53,7 @@ function makeStage(shot){
     vec3 w=${part?'pos':'origin+basis*pos*.01'};
     vec3 ink=vec3(${ink});
     gl_FragColor=vec4(mix(ink,vec3(.205,.32,.39),smoothstep(-.01,${part?'.22':'.76'},surface(w)-w.y)),1.);
+    ${overhead?'gl_FragColor=vec4(ink,1.);':''}
    }`;
   const mesh=new T.Mesh(obj.geometry,new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:m.uniforms,side:T.DoubleSide}));
   mesh.frustumCulled=false;world.add(mesh);
@@ -79,6 +82,21 @@ function makeStage(shot){
   const back=document.querySelector('#dragon-back');
   back.href='index.html';back.target='_top';back.textContent='← Film';
  });
+ // The comparison runs in a same-origin, paused study frame.
+ if(location.search.includes('measure=1')){
+  paused=true;
+  const probe=shot===studies.rescue?rescueGauge:makeGauge(overhead);
+  window.measurePose=(t,draw)=>{
+   if(draw||overhead)renderFrame(t);
+   else if(shot===studies.rescue)studyRaft(t);
+   else {U.clock.value=shot.start+t*(shot.speed??1);navigate(U.clock.value)}
+   const pts=probe();
+   return pts.map(p=>{
+    const ndc=p.clone().project(lens);
+    return [(ndc.x+1)/2,(1-ndc.y)/2,p.y,p.z,p.x];
+   });
+  };
+ }
  return t=>{
   const aspect=canvas.width/canvas.height;
   const width=shot.width*max(1,aspect*9/16),height=width/aspect;
@@ -88,6 +106,12 @@ function makeStage(shot){
   const s=shot.start+t*(shot.speed??1);
   U.clock.value=s;
   if(shot===studies.rescue)studyRaft(t);else navigate(s);
+  if(overhead){
+   const a=readState(trajectory,s).head;
+   lens.up.set(-sin(a),0,-cos(a));
+   lens.position.copy(U.origin.value).add(new T.Vector3(0,80,0));
+   lens.lookAt(U.origin.value);
+  }
   renderer.setRenderTarget(null);renderer.render(world,lens);
  };
 }

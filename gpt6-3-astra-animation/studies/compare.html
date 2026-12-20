@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra | Motion measurements</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:22px 4vw;background:#101c23;color:#ebf3ee;font:15px/1.45 system-ui;max-width:1290px}
+header,section,.tools{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-.04em;margin:0}a{color:#91dcd5}button,select{background:#263c47;color:inherit;border:1px solid #58717a;border-radius:5px;padding:7px 12px;cursor:pointer;font:inherit}button:disabled{opacity:.5}
+section{align-items:start}figure{flex:1 1 320px;margin:0;position:relative}canvas{display:block;width:100%;background:#192a34}
+figcaption{font:14px monospace;margin:6px 0;color:#bed6db}p{margin:12px 0;color:#bcced1}#bar{flex:1;min-width:128px;accent-color:#ecb559}#chart{margin-top:8px;cursor:crosshair}
+.tools{margin-top:12px}iframe,video{position:fixed;left:-1800px;width:960px;height:540px;top:0;border:0}
+small{font-size:13px;color:#aec2c4}strong{color:#efb75f}#status{color:#f2c981}
+</style></head><body>
+<header><h1>Motion measurements</h1><select aria-label="Reference" id="ref"></select><a href="../journal/reference/SOURCES.md">Sources &amp; licences</a><a href="../">Film</a></header>
+<p id="note"></p><section>
+<figure><canvas width="960" height="540" id="real"></canvas><figcaption id="rt"></figcaption></figure>
+<figure><canvas width="960" height="540" id="model"></canvas><figcaption id="mt"></figcaption></figure>
+</section>
+<div class="tools"><button id="play">Play</button><button id="prev" aria-label="Previous sample">‹</button><input id="bar" aria-label="Sample" type="range" min="0" value="0"><button id="next" aria-label="Next sample">›</button><span id="status"></span></div>
+<p><strong>Reference</strong> &nbsp; / &nbsp; <b style="color:#67dfd5">Study</b> &nbsp;·&nbsp; <span id="units"></span></p>
+<canvas id="chart" height="335"></canvas>
+<p><small>Left to right: same fraction of each selected action, not equal time. Each trace spans its own observed range. Compare timing, not size. Gaps mean hidden landmarks. Dots on footage are hand estimates; study points come from the rig. Use ← / → to step. Original clips are local, not deployed.</small></p>
+<iframe id="rig" title="Study renderer" tabindex="-1"></iframe><video id="source" muted playsinline preload="auto"></video>
+<script src="landmarks.js"></script><script src="compare.js"></script></body></html>
