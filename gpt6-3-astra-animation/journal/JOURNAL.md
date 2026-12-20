@@ -81,3 +81,15 @@ Prompt style changes completely: no more symptom lists. Tell the model the hones
 **Comparative judge (Horatia), v1 vs v4 side by side:** **v1 = 6/10, v4 = 8/10.** v4 is "much better" in 5 of 9 categories (water entry and exit, hunting, boat attacks, fire readability, story) and "better" in the other 4. Quote: *"In A, I can follow the dragon's route. In B, I can tell what it wants, see it fail and recognize the moment it succeeds."*
 
 **Finding on measurement:** blind absolute scores stalled at 6 while the real progress was large. Each blind judge recalibrates to "a demanding studio bar" and grades what remains, not how far the film has come. **Side-by-side comparison is the better instrument for tracking progress; blind reviews are better for finding the next problems.** From now on, every round gets both.
+
+### Result of iteration 5
+
+Recording: `journal/video/05-film.mp4` (**1:34, re-cut from 2:55**). Client frames: `05-film-*.jpg`; model proof: `05-model-*.jpg`.
+
+The model rebuilt the motion as a **fixed-step simulation**: velocity, gravity, wing loading, water drag, rotational inertia, contact-sampled water displacement, and multi-point hull buoyancy (new `dynamics.js` and `contact.js`). The film was tightened. Boats fight back. There's a gun-deck point of view as the fire approaches. The flagship recoils, floods, rolls and sinks among floating wreckage.
+
+It used its new reviewer allowance: **3 self-launched blind reviews, all 6.5/10**, then iterated once more without a final re-score. It reported honestly: "I can't honestly claim the scoring plateau is broken yet."
+
+Coordinator note: the sailors in deck close-ups are blocky, toy-like figures. They are the weakest asset now that the camera gets close.
+
+Two judges in parallel: blind (Mario) → `review-05.md`; side by side v4 vs v5 (Luisa) → `compare-04-vs-05.md`.
