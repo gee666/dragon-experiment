@@ -1,0 +1,53 @@
+# Motion references for Astra
+
+The six WebMs beside this file are local, unmodified Commons downloads, including the specified Commons transcodes. They are ignored by Git. Each title links to the attribution and licence record; the download links reproduce the exact versions used. No reference footage is composited into the film.
+
+I marked visible silhouettes by hand on decoded frames. A wing root is a shoulder proxy, breast means the lower chest outline, and pelvis means the rear trunk above the leg. None is a joint recovered in 3D. Ambiguity from motion blur and occlusion is several pixels and about one sampling interval. The [comparison](../../studies/compare.html) uses the marked data even without the local WebMs. Times are playback times, indices zero-based. For the swimmer the shoulder and chest are inferred from the back of the jacket; the rail is a local datum. The human footage is an assisted drill, not a diagnosis of exhaustion. I found no reliable continuous steep plunge to airborne recovery shot in the free material reviewed, so the three bird observations are kept separate.
+
+## albatross.webm
+
+[Laysan albatross takes off (54765778696).webm](https://commons.wikimedia.org/wiki/File:Laysan_albatross_takes_off_%2854765778696%29.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/a/a4/Laysan_albatross_takes_off_%2854765778696%29.webm)
+
+Dan Rapp, USFWS Pacific, 2025. Public domain (USFWS, as marked by Commons).
+
+**Water run.** Frames 454–524 of the original 30000/1001 fps WebM, stride 5. Filmed in slow motion by Dan Rapp; the camera pans and the real-time factor isn't specified. I measured relative phase, not metres per second. At 469 the wing is near its upper reversal, with one foot still striking the surface. The low forward swing at 479 is followed by a nearly vertical planting leg at 484; at 489 the wing is down and the foot is driving aft into the last splash. At 490 the foot is lifting free, and by 494 the toes are trailing. About 15–20 frames from the high wing to the loaded foot; last contact and lower wing reversal are almost simultaneous. The eye and breast stay within a much smaller vertical band than the foot. This is a run under a high wing, not successive vertical leaps.
+
+## pelicans.webm
+
+[Pelecanus occidentalis -Jamaica -fishing-8.ogv](https://commons.wikimedia.org/wiki/File:Pelecanus_occidentalis_-Jamaica_-fishing-8.ogv) · [Download](https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/Pelecanus_occidentalis_-Jamaica_-fishing-8.ogv/Pelecanus_occidentalis_-Jamaica_-fishing-8.ogv.480p.vp9.webm)
+
+beltzner. [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+
+**Steep entry, not an air pull-out.** Follow the lower brown pelican that passes left of the floating dock in the 480p Commons transcode. At frame 83 the wings still span the body. By 87–89 they narrow around the diving body; bill meets water around 91–92, and the body disappears by 95. Roughly 8 frames from spread to strike and 3–4 more to submersion at 30000/1001 fps. Useful as the opposite of the flare, not evidence of surviving that dive in air. At this scale I did not assign joint positions.
+
+## gannets.webm
+
+[Northern gannets (Sula bassana) behind a boat.webm](https://commons.wikimedia.org/wiki/File:Northern_gannets_%28Sula_bassana%29_behind_a_boat.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/transcoded/0/01/Northern_gannets_%28Sula_bassana%29_behind_a_boat.webm/Northern_gannets_%28Sula_bassana%29_behind_a_boat.webm.480p.vp9.webm)
+
+Tracy Rudzitis, 2015. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+**Banked aerial recovery.** In the 480p Commons transcode, follow the closest gannet in the foreground from 109.54 to 114.42 s. The low image-left wing moves back up to the body line around 111.4 s, banks down again near 112.2 and opens into a shallower bank by about 113.7. The neck stays extended. About 1.5 s of playback for that last correction, with no sudden symmetric flap. Moving boat and changing camera roll preclude a vertical acceleration measurement. This is not a vertical dive.
+
+## kite.webm
+
+[Bwlch Nant yr Arian, centre near Aberystwyth, Wales.webm](https://commons.wikimedia.org/wiki/File:Bwlch_Nant_yr_Arian%2C_centre_near_Aberystwyth%2C_Wales.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/4/44/Bwlch_Nant_yr_Arian%2C_centre_near_Aberystwyth%2C_Wales.webm)
+
+Natural Resources Wales / Cyfoeth Naturiol Cymru. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Low swoop and flare.** Original 25 fps video, frames 794–820, stride 2. Follow the near red kite, not the passing wing at the top. The image-left tip sweeps from above the root through root height around 798–800, bottoms near 804–808, and is above the root again by 814. The talons stay below the breast throughout; the head stays almost level as the wrist and tip change direction. Roughly 0.40 s from frame 798 to the bottom and 0.16–0.24 s to fold back through the root line. The camera pans and the shot is already low; the field of view does not establish the preceding dive angle. Used for the comparison's recovery panel, with the gannet and pelican as additional checks, not as a matched steep dive.
+
+## otter.webm
+
+[Loutre nageant2.webm](https://commons.wikimedia.org/wiki/File:Loutre_nageant2.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a6/Loutre_nageant2.webm/Loutre_nageant2.webm.480p.vp9.webm)
+
+Inocybe/Piero d'Houin, 2017. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+**Swimming turn.** Eurasian otter, Commons 480p transcode at 30 fps, frames 325–380, stride 5. After subtracting the local wall slope (approximately −0.22 image y per x), the shoulder crosses the head's line between 330–335, mid-back around 340, pelvis between 345–350 and visible trailing tail between 350–355. Shoulder to tail delay roughly 15–25 frames. Hind foot only visible early. The wall and wake make this a more useful bend measurement than a speed estimate. Surface footage, not deep swimming.
+
+## recovery.webm
+
+[Man Overboard Prevention and Recovery.webm](https://commons.wikimedia.org/wiki/File:Man_Overboard_Prevention_and_Recovery.webm) · [Download](https://upload.wikimedia.org/wikipedia/commons/transcoded/7/77/Man_Overboard_Prevention_and_Recovery.webm/Man_Overboard_Prevention_and_Recovery.webm.240p.vp9.webm)
+
+National Institute for Occupational Safety and Health, 2011. Public domain (US federal work, as marked by Commons).
+
+**Assisted recovery.** NIOSH training, not a verified exhausted casualty. Commons 240p transcode, external skiff shot starting at 676.287 s, every eight frames at 30000/1001 fps. Hands are at the rail already. The swimmer's shoulder line rises past the rail in the first 0.27 s, while the yellow bib/hip line is still about 29 sampled pixels below it. The red coat folds over the rail near +1.6 s. The helper reaches lower and the legs kick up spray at +2.9–3.2 s. On the reverse angle, around 680.5–683.5 s, legs rotate over while the upper body stays folded against the side. A hand regrips the gunwale around 683 s. Upright recovery is later, near 686 s. The edit splits the views; no inference of uninterrupted timing across that cut.

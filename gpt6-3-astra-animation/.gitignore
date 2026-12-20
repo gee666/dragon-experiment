@@ -1,2 +1,4 @@
 tmp/
 journal/video/
+journal/reference/*
+!journal/reference/SOURCES.md
