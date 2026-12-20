@@ -309,3 +309,10 @@ The model found and licensed 6 real reference clips, measured landmark timing, a
 ## Phase D: load-bearing skeletal constraints (Dakota, resumed, +15 reviewers)
 
 The model's own next proposal, approved unchanged: wing-root resistance drives the chest (one connected load path), and the sailors' planted contacts drive their bodies. Test in studies first, integrate only if a study clearly beats its previous score, then judge with blind + randomized side by side against v15. The model is asked whether this can break 7.5 or whether the practical limit has been reached.
+
+
+## Animation study: Couple wing pressure to the ribs and deck reactions to the raft
+
+Phase D. I built the solvers separately from the accepted film drivers. In studies/load.js the moving wing mass shares a centre of mass with the sockets. Wing pressure acts there, then paired spring forces pull the sternum and pelvis. The input tracks control muscle aim, span and pitch of the blade, not body height or speed. Four substeps per 96 Hz tick. With air and water off, both studies conserve horizontal momentum and fall at 9.81 m/s² (maximum velocity error below 1e-12 m/s). This is a planar model: pitch and roll follow the load, and immersion uses proxy points rather than a fluid solve on the mesh.
+
+In studies/transfer.js two helper masses pull against the swimmer's shoulders, waist, pelvis and trailing thigh. A shared grip, fixed hand, forearm and knee supports, and a rounded deck edge with friction constrain the two bodies. The contact corrections drive the hatch's heave and pitch. Releasing the deck constraints leaves zero weight and moment on the raft. Limbs still use inverse kinematics; the solver limits extreme reaction spikes at the buoyancy input. These checks test force transmission, not whether it reads on screen.
