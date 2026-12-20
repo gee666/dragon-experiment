@@ -409,10 +409,27 @@ function loadedLaunch(){
   q.wet=q.span*smooth(-.83,.45,depth-4.5*sin(q.angle)+.62);
  }
 }
+// The first stroke catches the upward turn. The second spends
+// the last of the speed. Stop beating at the top; fall over the nose.
+function powerLoop(){
+ const keys=[[42.51,1],[42.99,1.08],[43.47,-1.04],[43.59,-1.08],
+  [43.98,.98],[44.14,1.11],[44.62,-.95],[44.88,-.57],
+  [45.25,-.18],[45.68,.19],[46.13,.11],[46.52,.07]];
+ for(let i=Math.floor(42.52*Hz);i<46.52*Hz;i++){
+  const q=trajectory[i],s=i/Hz,k=envelope(42.52,46.52,s,.35);
+  const a=track(keys,s)[0];
+  const rate=(track(keys,s+dt)[0]-track(keys,s-dt)[0])/(2*dt);
+  q.angle=mix(q.angle,a,k);
+  q.angleRate=mix(q.angleRate,rate,k);
+  q.flex*=1-.54*k;
+  q.glide=max(q.glide,envelope(44.86,46.46,s,.46));
+ }
+}
 function bakeWorld(){
  simulateFlight();
  loadedLaunch();
  easeIntoLoop();
+ powerLoop();
  trajectory.forEach((q,i)=>{
   const t=i/Hz;
   barrel(q,t);
@@ -503,9 +520,12 @@ function solveBody(){
   q.gazePitch+=-.36*sag+.21*smooth(47.82,48.15,t)*(1-smooth(48.19,48.56,t));
   q.flex+=.23*crush-.18*catchAir+.19*envelope(47.14,47.69,t,.22)+.13*tension-.22*spread;
   // Take a bite of air on the way down, not after levelling out.
-  const drive=envelope(47.3,47.94,t,.25);
-  q.flex-=.28*drive;
-  q.scapula-=.39*drive;
+  const drive=smooth(47.28,47.59,t)*(1-smooth(47.7,48.04,t));
+  const heave=envelope(47.3,47.94,t,.25);
+  q.flex+=.094*envelope(47.02,47.64,t,.22)-.28*heave-.19*drive;
+  q.scapula-=.39*heave+.3*drive;
+  q.eyeLift-=.25*envelope(47.46,47.94,t,.21);
+  q.hip-=.31*envelope(47.57,48.12,t,.22);
   const recoil=envelope(38.12,38.89,t,.27);
   q.eyeLift+=.68*recoil;
   q.gazePitch+=.19*recoil;

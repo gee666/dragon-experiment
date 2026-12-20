@@ -6,7 +6,7 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.43],[91.14,99.27],[34.05,49.41],
+const reels=[[0,30.65],[74.79,85.43],[91.14,99.12],[34.16,49.41],
  [109.68,112.84],[61.99,67.86],[143.43,163.05]];
 // A short high-frame-rate insert on the takeoff and the turn. Integrate
 // shutter duration against source seconds so entry and exit have no cut.
@@ -18,6 +18,7 @@ for(const [a,b] of reels){
   const s=a+i*.01;
   samples.push(elapsed);
   elapsed+=.01*(1+.14*envelope(35.27,38.53,s,.39)+.33*envelope(46.59,48.57,s,.49)
+    -.07*envelope(42.9,43.91,s,.39)+.36*envelope(44.29,45.91,s,.48)-.29*envelope(45.88,47.19,s,.41)
     +.47*envelope(151.5,153.49,s,.36)+.25*envelope(154.29,156.51,s,.4)+.28*envelope(158.46,160.42,s,.34));
  }
  edit.push({a,b,samples,length:samples.at(-1)});
@@ -290,7 +291,12 @@ function coverage(s,p,eye,look){
    }
   }else{
    const steep=event===entries[2],lift=max(1.25,p.y-.9);
-   setup(clamp(-u*2,-2,3),lift-p.y,0,steep?11.41:3.4,(steep?11:4.8)-lift,steep?11.8:18.6);
+   if(steep){
+    const k=smooth(81.62,83.45,s);
+    setup(-1.65+4.5*k,1.56+5.63*(1-k)-p.y,0,6.2+7.5*k,1.46+8.5*k,17.6-5.5*k);
+    return;
+   }
+   setup(clamp(-u*2,-2,3),lift-p.y,0,3.4,4.8-lift,18.6);
   }
   return;
  }
@@ -415,26 +421,16 @@ function coverage(s,p,eye,look){
   setup(-3,5.4-p.y,0,-20.1+28.4*k,-3.+5*k,10.+6*k);
   return;
  }
- if(s>=42.95&&s<49.73){
-  // Lead the chest from ahead of the turn. The old trailing angle
-  // let the near wing hide the sternum at maximum load.
-  const k=smooth(45.84,47.52,s),r=smooth(47.88,49.6,s);
-  const axis=route(43).sub(p);
-  const y=mix(16.34,4.45,k)+r*1.94;
-  setup(mix(axis.x-2.,-1.,k*.93+.07*r),y-p.y,0,
-        3.8-7.3*k+6.*r,mix(14.42,4.04,k)-y,43.-25.1*k+3.*r);
-  // Push in on the inverted curl and let the burning cutter return
-  // to frame before the hips sweep through the bottom of the loop.
-  const arc=smooth(43.37,45.07,s)*(1-smooth(45.76,47.43,s));
-  const top=new T.Vector3(.7,23.45-17*smooth(45.53,47.34,s)-p.y,0);
-  const sight=top.clone().add(new T.Vector3(.51*(axis.x-2),-3.55+3.18*smooth(45.44,46.18,s),0));
-  look.lerp(sight,arc*.82);
-  eye.lerp(top.add(new T.Vector3(-3.74+.36*axis.x,-7.5,26.94)),arc*.91);
-  // Let the breast sink past a stationary waterline, then let the
-  // chin follow it down before we tilt up with the recovery.
-  const near=smooth(46.68,47.43,s)*(1-smooth(47.93,49.46,s));
-  look.lerp(new T.Vector3(-1.43,4.55-p.y,0),near);
-  eye.lerp(new T.Vector3(-6.31,2.48-p.y,15.68),near);
+if(s>=42.95&&s<49.73){
+  const mark=route(43).sub(p);
+  // Keep a fixed line across the sea until the nose has gone over.
+  // Let the animal climb across the frame, don't tow it skyward.
+  const crest=smooth(42.91,44.7,s),down=smooth(45.97,47.58,s);
+  const rise=smooth(47.93,49.55,s);
+  const aimY=mix(11.42+8.33*crest,4.55,down)+1.82*rise;
+  const off=mix(mark.x*(1-.27*crest)-2,-1.43,down);
+  setup(off,aimY-p.y,0,mix(3.8-6.3*crest,-6.31,down)+8.8*rise,
+        mix(11.4+2.92*crest,2.48,down)-aimY+1.49*rise,37.-6.48*crest-14.84*down+5.12*rise);
   return;
  }
  if(s>142.8&&s<=148.22){

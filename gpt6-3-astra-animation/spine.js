@@ -6,7 +6,7 @@ const jointCount=36, jointSpacing=40;
 function makeBackbone(){
  const vectors=()=>Array.from({length:jointCount},()=>new T.Vector3());
  const joints=Array.from({length:jointCount},()=>new T.Matrix4());
- const neutral=vectors(),bent=vectors();
+ const neutral=vectors(),bent=vectors(),path=vectors();
  const tangent=new T.Vector3(),axis=new T.Vector3(),d=new T.Vector3(),v=new T.Vector3();
  const spin=new T.Matrix4(),yaw=new T.Matrix4(),pitch=new T.Matrix4();
  const bind=[];
@@ -72,6 +72,10 @@ function makeBackbone(){
    // offset of the tail. The neck leads the shoulder by a quarter beat.
    const phase=q.scull-1.28-.0118*s+.0046*max(0,s-510);
    const wave=(.49+.32*smooth(32,340,s)+.28*lash);
+   // The low wing yanks the shoulder back. The pelvis follows,
+   // then the far wing counters the yaw as the wrist comes free.
+   const impact=t-.25*girdle-.32*lash;
+   side-=.49*envelope(79.04,79.78,impact,.26)-.24*envelope(79.52,80.36,impact,.29);
    side=mix(side,wave*sin(phase)+.61*q.steer*cos(s*.006),paddle);
    up=mix(up,.33*cos(phase-.63)+.24*girdle-.23*neck,paddle);
    twist+=paddle*(.31*cos(phase)+.14*sin(q.scull-s*.006));
@@ -102,6 +106,20 @@ function makeBackbone(){
    v.copy(d).applyMatrix4(joints[j]);
    d.applyMatrix4(joints[i]).add(v).setLength(length);
    bent[i].copy(bent[j]).add(d);
+  }
+  // When the tail is streaming fast in air, distribute the bend
+  // over several links. A tight local kink cannot propagate through
+  // a heavy tail at this speed. Preserve the length of each link.
+  const taut=max(envelope(81.1,84.11,t,.91),envelope(145.28,147.69,t,.53));
+  if(taut>0){
+   for(let j=7;j<jointCount;j++)path[j].copy(bent[j]);
+   for(let i=14;i<jointCount;i++){
+    d.subVectors(path[i],path[i-1]);
+    const len=d.length();
+    v.subVectors(path[min(i+6,jointCount-1)],path[max(0,i-7)]).setLength(len);
+    d.lerp(v,taut*.95).setLength(len);
+    bent[i].copy(bent[i-1]).add(d);
+   }
   }
   // Keep the muzzle registered to its target during a snap or shot.
   const lock=max(fire,striking);

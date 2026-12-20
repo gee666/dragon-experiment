@@ -938,6 +938,15 @@ vec3 flap(vec3 p,float side){
  fin.z=mix(fin.z,side*(60.+v*.218-.21*edge+blade*38.),dart);
  fin.y=mix(fin.y,507.-.105*v+.49*edge+rest.z*.66,dart);
  p=mix(p,fin,paddle);
+ // The near wrist is still buried while the trunk rights itself.
+ // Fold the loaded membrane back along the flow, then flick it dry.
+ if(side>0.){
+  float check=smoothstep(79.01,79.24,clock)*(1.-smoothstep(79.38,79.89,clock));
+  float drag=check*smoothstep(36.,492.,v);
+  p.x+=drag*192.;
+  p.z-=drag*82.;
+  p.y+=drag*(112.+77.*smoothstep(79.22,79.55,clock));
+ }
  return p;
 }
 void main(){

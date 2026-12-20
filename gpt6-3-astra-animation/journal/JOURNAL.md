@@ -204,3 +204,10 @@ The repeated underwater miss lost the fish and stopped the chase. I replaced it 
 Blind 7/10. Randomized pair: 13 (A) 7.2, 12 (B) 7.0. Keep 13.
 
 I chose two small encounters where cause and effect were hard to see. The camera follows the sailor out over the rail to his splash. The flame now dies from mouth to tip, throws steam downwind and leaves the sea churning. The camera stays with the boat as Astra passes. The comparison favored acting, camera and fire, but missed the wider crew reactions. The blind reviewer found the jump rehearsed. Both flagged unearned flight recovery and weak load transfer on the raft. Checked the fall, splash and trailing flame frame by frame.
+
+
+## Round 14 (autonomous): Load the loop and carry the wing catch through the spine
+
+Blind 6/10. Randomized pair: 14 (A) 7.3, 13 (B) 7.0. Keep 14.
+
+I retimed the two climbing strokes, the pause at the apex and the braking stroke because the climb and dive looked equally easy. I also carried the wet wrist's drag through the shoulder and hips, softened two sharp tail bends and tightened the waterline cut. The paired reviewer preferred the recovery after the miss, second dive and water exit, but missed 13's stronger inverted silhouette. Both reviewers still found the dragon and sailors too light. The blind reviewer also saw the fallen mast pass through the flagship hull. Checked the dive, wing contact and pullout at 24 fps and from alternate angles.

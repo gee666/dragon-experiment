@@ -58,8 +58,11 @@ function sparProbe(a,t,side,s){
  const dart=.84*a.streamline*(1-paddle);
  const edge=(x-475)*.48;
  const finUp=517-(507-.105*s+.49*edge)-riseAt(a);
- return [.01*mix(aft,-110+edge+.56*s+22*sin(.79*t),dart),
-         .01*mix(up,finUp,dart),side*.01*mix(span,60+s*.218-.21*edge+38*smooth(0,280,s),dart)];
+ const check=side>0?smooth(79.01,79.24,t)*(1-smooth(79.38,79.89,t)):0;
+ const dragged=check*smooth(36,492,s);
+ return [.01*(mix(aft,-110+edge+.56*s+22*sin(.79*t),dart)+192*dragged),
+         .01*(mix(up,finUp,dart)-dragged*(112+77*smooth(79.22,79.55,t))),
+         side*.01*mix(span,60+s*.218-.21*edge+38*smooth(0,280,s),dart)-.82*dragged];
 }
 // Dynamic pressure streams the wet tail aft. Use the free tip's
 // immersion to load a hinge, then let the stored bend unwind in air.
