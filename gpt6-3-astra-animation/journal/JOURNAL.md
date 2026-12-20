@@ -111,3 +111,13 @@ Recording: `journal/video/06-film.mp4` (1:36). Client frames: `06-film-*.jpg`; m
 The model ran **both reviewer types itself**: two blind reviews at **7.2/10** each, and a side-by-side review scoring v5 at 7.3 and **v6 at 8.1**. This is the first time a blind score went above 6.5. It made a few more tweaks after those reviews and disclosed them as unscored.
 
 My two judges are running: blind (Niamh) → `review-06.md`, and side by side v5 vs v6 (Kawira) → `compare-05-vs-06.md`. These check whether the model's self-reported scores hold up.
+
+**Comparative judge (Kawira), v5 vs v6:** **v5 = 6.5, v6 = 7.5; cut from v6.** v6 is much better on water exit ("I can see what it cost to get out") and on the sailor animation (distinct startle vs. take-cover), better in 7 other categories, and the same on stunts. Losses: the near-miss feel of the cannon roll, and the slow disappearance of the last red sail. Below 9: the climb should check under the load of the wings rising through water; the sailors fold over the rail in sync; let the survivor take a stroke; trim the sunset by about 3 s. The model's self-reported side-by-side scores (7.3 → 8.1) are confirmed in direction, slightly lower in level (6.5 → 7.5).
+
+**Blind judge (Niamh):** 17 items; **6/10**, versus the model's own blind reviewers at 7.2. **The model's self-briefed reviewers grade more leniently** (its briefs probably mention what changed or what to look for). Fix: the coordinator's exact brief is saved as `journal/reviewer-brief.md`, and the model must use it verbatim.
+
+Blind 6/10 for the 6th time. Weight is ranked #1 by six of six blind reviewers: the breach "rises almost vertically as if on a lift"; the tail ploughs a furrow without losing speed.
+
+## Iteration 7: a physical analogy instead of beat lists (Dakota, resumed, +3 reviewers)
+
+Prompt style: **give the model an image to think with rather than a checklist**: how a swan, goose or pelican takes off from water (running along the surface, slapping with feet and wings, travelling far horizontally before it can climb; "the water is like glue"), and the principle that gravity and water get the last word. Plus: connect or escalate the three repetitive boat encounters, end on something that matters, a list of physical cheats, and the drawn-looking water lines.
