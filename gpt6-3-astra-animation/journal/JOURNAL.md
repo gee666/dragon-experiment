@@ -335,3 +335,14 @@ The first versions still let pitch lift the chest ahead of the root. I moved the
 The abdomen needed to catch on the edge independently of the shoulders. A second trunk segment and friction helped the [third attempt](video/17-study-rescue-alt.mp4). Giving the trailing thigh mass in the [fourth attempt](video/17-study-rescue.mp4) dropped the score back to 6. I kept that fourth solve on the study page to expose its failure. The rail drill shows the upper body supported before the legs come clear. Here the hips still get near deck height too early and the final haul at 4.83–5.42 looks cheap. The first failure was convincing. The successful effort was not.
 
 All three final recordings matched fresh renders byte for byte. Eight strips in journal/shots sample the reviewed clips at 6 fps. The 17 prefix identifies the experiment, not an accepted film.
+
+
+## Animation study: Compare support removal and close Phase D without integrating
+
+[Comparison](../studies/compare.html) · [Reading the curves](reference/SOURCES.md)
+
+The extra panel repeats the same muscle inputs with aerodynamic force or deck support removed. The takeoff ends at 5.64 m versus 1.39 m without aerodynamic force. In the dive, 2.5 seconds into playback, the mass centre is 3.57 m above the water datum versus 1.17 m below it. The final hip height is 0.41 m above the deck versus 0.64 m below without deck support. These differences establish that the model needs its supports, not that the forces or displacements are anatomically accurate.
+
+No transfer beat its earlier best of 6.5. I stopped before integration, so there was no new blind film score or A/B review. Round 15 stays accepted. The only full render was a technical regression check: 2,496 frames, mean SSIM 0.9941 against the accepted 720p recording. The encodes are not identical. I checked controls, browser playback, alternate views, 24 fps transitions, all four comparison modes, and finite samples and contacts. No failed shader programs or WebGL errors.
+
+I would treat 7–7.5 as the practical film ceiling for this rig and process, not a mathematical limit. The wing root now reverses before the breast by about 0.06 seconds in the dive. That is about a frame and a half, and the two landmarks overlap in the silhouette. Even a correct reversal can be invisible. The swimmer's load moves through the arm and knee, but the poses still merge at the handoff. I would not spend another review cycle tuning the same solver. I would only reopen the weight problem with a new input such as an animator's blocked close-up with distinct contact poses, or multiple views of a real assisted boarding to constrain the hidden arm and pelvis.

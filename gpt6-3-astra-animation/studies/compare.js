@@ -82,6 +82,44 @@ function plot(){
  });
  c.fillStyle='#ffffff99';c.fillRect(left+step*slider.value,0,1.3,h);
  chart.onclick=e=>show(Math.round((e.offsetX-left)/step));
+ plotLoad();
+}
+// Continuous 24 fps study time. Unlike the landmark rows the two
+// height traces share a scale. The marker follows the selected sample.
+function plotLoad(){
+ const test=frame.contentWindow.loadTestData;
+ if(!test)return;
+ const {rows,rescue}=test;
+ const titles=rescue?['Hip above deck','No deck contacts','Deck load','Pitch moment']:
+   ['Body height','No air force','Wing force','Rib link'];
+ const units=rescue?['m','m','BW','BW·m']:['m','m','BW','BW'];
+ $('loads').hidden=false;$('loads').style.display='flex';
+ $('legend').textContent='Same muscle inputs · simulated loads in body weights (BW) · one sailor = 1 BW';
+ const canvas=$('force'),c=canvas.getContext('2d'),w=canvas.clientWidth;
+ canvas.width=w*2;canvas.height=330;c.scale(2,2);
+ const t=at(+slider.value)[1],sample=Math.round(t*24);
+ const x=i=>12+(w-24)*i/(rows.length-1);
+ c.font='11px system-ui';c.textAlign='center';
+ for(let i=0;i<rows.length;i+=(w<470?48:24)){
+  c.fillStyle='#30434a';c.fillRect(x(i),0,1,151);
+  c.fillStyle='#bed6db';c.fillText(i/24+'s',x(i),163);
+ }
+ const ink=['#67dfd5','#efb75f','#c5a5fd','#93bafa'];
+ const read=$('reading');
+ read.replaceChildren(document.createTextNode(t.toFixed(2)+' s   '));
+ for(let k=0;k<4;k++){
+  const pair=k<2?0:2,values=rows.flatMap(row=>row.slice(pair,pair+2));
+  const min=Math.min(...values,0),max=Math.max(...values,.01);
+  const y=v=>10+pair*39+65*(max-v)/(max-min);
+  if(k%2===0){c.fillStyle='#43545a';c.fillRect(12,y(0),w-24,1)}
+  c.strokeStyle=ink[k];c.lineWidth=1.8;c.beginPath();
+  rows.forEach((row,i)=>c.lineTo(x(i),y(row[k])));
+  c.stroke();
+  const label=document.createElement('span');label.style.color=ink[k];
+  label.textContent=titles[k]+': '+rows[sample][k].toFixed(2)+' '+units[k];
+  read.append(label,k===3?'':'  ·  ');
+ }
+ c.fillStyle='#fff9';c.fillRect(x(sample),0,1.5,151);
 }
 function show(i){
  if(!ready)return;
@@ -102,6 +140,7 @@ function show(i){
 }
 function stop(){clearInterval(clock);clock=0;$('play').textContent='Play'}
 function load(){
+ $('loads').style.display='none';
  stop();ready=false;model=[];data=observations[ref.value];
  points=data.rows.map(row=>data.labels.map((_,i)=>row[i*2]===null?[null,null]:[row[i*2]/320,row[i*2+1]/data.height]));
  slider.max=points.length-1;slider.value=0;

@@ -19,5 +19,11 @@ small{font-size:13px;color:#aec2c4}strong{color:#efb75f}#status{color:#f2c981}
 <p><strong>Reference</strong> &nbsp; / &nbsp; <b style="color:#67dfd5">Study</b> &nbsp;·&nbsp; <span id="units"></span> &nbsp; <label><input type="checkbox" id="absolute"> Use frame coordinates</label></p>
 <canvas id="chart" width="1080" height="335"></canvas>
 <p><small>Left to right: same fraction of each selected action, not equal time. Each trace spans its own observed range. Compare timing, not size. On wide screens the numbers give peak-to-peak travel in source pixels, followed by study metres (pixels for plan view or frame coordinates). Gaps mean hidden landmarks. Dots on footage are hand estimates; study points come from the rig. Use ← / → to step. Original clips are local, not deployed.</small></p>
+<section id="loads" hidden style="display:none">
+<h2 style="margin:0;font-size:18px">Support test</h2>
+<small id="legend"></small>
+<canvas id="force" style="height:165px" height="165"></canvas>
+<small id="reading"></small>
+</section>
 <iframe id="rig" title="Study renderer" tabindex="-1"></iframe><video id="source" muted playsinline preload="auto"></video>
 <script src="landmarks.js"></script><script src="compare.js"></script></body></html>

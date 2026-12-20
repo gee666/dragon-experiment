@@ -8,7 +8,19 @@ I marked visible silhouettes by hand on decoded frames. A wing root is a shoulde
 
 The [sample rows](../../studies/landmarks.js) are x,y pairs in each listed crop scaled to 320 pixels wide. Each interval is linear in playback time. By default the graph subtracts the wing root, rail or snout to reduce camera movement. Use frame coordinates to see the datum move too. Each line is scaled independently. The comparison shows isolated study time, not edited film time.
 
-Dragon markers sample deformed vertices. The sailors use pose handles. I checked the revised studies at 0.1 s intervals:
+Dragon markers sample deformed vertices. The sailors use pose handles.
+
+### Phase D: support test
+
+The comparison page now uses the Phase D studies. The panel below the six landmarks covers the **whole study** in playback seconds at 24 fps. Its marker follows the selected sample, rounded to the nearest study frame. The top curves share a scale in metres. Teal shows the simulation and gold repeats the same controls with one support removed. The lower curves show simulated loads. BW means the weight of the dragon or of one sailor. These are model outputs, not forces measured from footage.
+
+- Takeoff (3.93–6.31 s in the landmark panel) and dive (1.91–3.67 s): mass-weighted height relative to the water datum, with and without aerodynamic force. Water still acts. Violet shows the wing reaction normal to the modelled flight axis, including water. Blue shows the vertical component transmitted through the shoulder-to-sternum link.
+- Rescue (2.68–6.27 s): swimmer's hip relative to the top plank with and without deck contacts. Violet is the estimated load on the deck and blue the pitch moment in BW·m. These are raw reactions before the buoyancy model limits individual spikes.
+- The otter comparison is unchanged. The swim has no experimental support solver.
+
+### Phase C: historical checks
+
+These times refer to the earlier clips in journal/video/16-study-*.mp4, not the current studies. I checked them at 0.1 s intervals:
 
 - Takeoff, 4.81–7.60 s. Wingtip high at about 5.41. Breast and hip bottom near 5.51. The sampled toe clears mean water level between 5.91 and 6.01, before the wingtip bottoms near 6.31. The delay is longer than in the bird. The wing root loses 1.21 m from 6.61 to 7.01 while the hip loses only 0.12 m.
 - Dive, 1.67–3.23 s. Breast bottoms near 2.07 and wing root near 2.17. The hip levels near 2.27–2.47. The lowest foot and tip are near 2.57. The breast starts up before the root, the opposite of the intended shoulder-led arrest.
