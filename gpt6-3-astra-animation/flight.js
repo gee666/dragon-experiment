@@ -6,21 +6,41 @@ const duration=170,loopStart=43;
 // changes only the exposed frames; no simulation is restarted at a cut.
 // The hunt now plays as one continuous pursuit, with the two sides
 // of the blue cutter coverage joined at the top of the last breach.
-const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,98.68],[35.04,49.68],
- [61.99,68.04],[109.68,114.94],[142.97,163.75]];
-const runningTime=reels.reduce((s,[a,b])=>s+b-a,0);
+const reels=[[0,30.65],[74.79,85.91],[88.69,92.18],[94.24,98.68],[33.46,49.68],
+ [109.68,112.57],[61.99,67.86],[143.43,163.05]];
+// A short high-frame-rate insert on the takeoff and the turn. Integrate
+// shutter duration against source seconds so entry and exit have no cut.
+const edit=[];
+for(const [a,b] of reels){
+ let elapsed=0;
+ const samples=[];
+ for(let i=0;i<=Math.round((b-a)*100);i++){
+  const s=a+i*.01;
+  samples.push(elapsed);
+  elapsed+=.01*(1+.39*envelope(35.27,38.16,s,.59)+.33*envelope(46.59,48.57,s,.49));
+ }
+ edit.push({a,b,samples,length:samples.at(-1)});
+}
+const runningTime=edit.reduce((t,e)=>t+e.length,0);
 function sourceTime(time){
- for(const [a,b] of reels){if(time<b-a)return a+time;time-=b-a}
+ for(const {a,b,samples,length} of edit){
+  if(time<length){
+   let lo=0,hi=samples.length-1;
+   while(hi-lo>1){const i=(lo+hi)>>1;if(samples[i]>time)hi=i;else lo=i;}
+   return min(b,a+.01*(lo+(time-samples[lo])/(samples[hi]-samples[lo])));
+  }
+  time-=length;
+ }
  return reels.at(-1)[1]+time;
 }
-const entries=[24,71.72,83.48], launches=[36.48,76.22,100.12];
+const entries=[24,71.72,83.48], launches=[34.9,76.22,100.12];
 const waterHits=entries.flatMap((a,i)=>[a,launches[i]]);
 // Navigation marks for the pilot's altitude and lateral steering. The
 // actual path, including launch, is integrated in dynamics.js.
 const course=[
  [-4,10,-5],[0,7,0],[2.78,4.8,2],[3.47,6.04,1.8],[4.26,5.42,1.6],[5.05,6.84,.94],[6,6,0],[8,4.1,-1],[10,6,0],[13,9,8],[16,13,15],[19,8,7],
  [21.3,5,1],[22.63,8,-1.4],[23.48,4.52,-2],[24,0,-2.4],[24.49,-2.56,-2.5],[25.2,-3.17,-2.6],[26.9,-8.73,0],
- [29,-11,4],[31,-10,8],[33,-11,10],[34.25,-9.88,9],[35.1,-6.12,5],[36.48,1,4],[39.68,9,0],
+ [29,-11,4],[31,-10,8],[32.47,-9.62,7],[33.54,-6.27,6],[34.9,1,5],[37.5,2.5,3],[39.68,8,0],
  [40.21,10.42,-2],[42.5,6,-7],[43,5.8,-8],[51,5.8,-8],
  [51.33,5.42,-8],[52.21,9.94,-8],[54,13,-6],[57,7,6],[60,4.3,9],[62.65,14.1,1],[64.04,10,-3],[65.44,4.8,-5],[66,5,-5.9],[66.92,12,-5],[68.3,15,-2],
  [70.16,8.39,11],[70.95,5.83,13],[71.72,0,14],[72.29,-3.31,14],[72.99,-5.35,13],[73.94,-7.03,12],
@@ -41,11 +61,11 @@ function track(keys,t){
   return mix(v,c[j],u*u*(3-2*u))+span*u*(1-u)*((1-u)*s-u*e);
  });
 }
-function smooth(a,b,t){const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
+function smooth(a,b,t){const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
 function envelope(a,b,t,r=1){return smooth(a,a+r,t)*smooth(b,b-r,t)}
 // Integrate drag and sculling as distance, not as an offset to the camera.
 function rollAt(s){
- return TAU*(smooth(16.72,19.12,s)-smooth(67.11,69.77,s)+smooth(116.94,119.18,s)-smooth(121.46,123.27,s)-smooth(145.42,147.32,s));
+ return TAU*((.112*envelope(16.43,19.58,s,1.21))-smooth(67.11,69.77,s)+smooth(116.94,119.18,s)-smooth(121.46,123.27,s)-smooth(145.61,147.12,s));
 }
 // Sample the four dominant terms of the ocean shader at the keel.
 const waveTrain=[[.36,-.933,19.4,.49,1],[.71,-.704,12.7,.287,4.7],[-.16,-.987,8.3,.183,2],[.52,-.854,5.45,.112,5.1]];
@@ -61,7 +81,7 @@ function swellHeight(x,z,t){
 // Index, time and sign of each pass also drive the deck choreography.
 const fleet=[[8,9,3.65,0],[12.7,-8,3.2,2],[40.2,-11.6,3.3,1],[61,10,2.9,0],[63.6,-14,3.1,2],
  [96.28,-38,2.4,2],[107.45,-8,3,1],[127,12.6,3.8,2],[131,-11,3.2,0],[138.4,-9,3,1],[149.7,-14.7,3.6,3]];
-const attacks=[[12.7,1,0,23],[40.2,2,1,25],[63.6,4,1,24],[149.7,10,1,33]];
+const attacks=[[12.7,1,0,25],[40.2,2,1,22],[63.6,4,1,24],[149.7,10,1,33]];
 function fireRate(i){return i===4?1.82:i===10?1.61:i===2?1.32:1.42}
 const alarm=[8.52,13.25,40.72,59.76,64.1,100.52,106.52,126.27,129.11,138.93,150.23];
 function strikePoint(cue,s){
@@ -69,7 +89,7 @@ function strikePoint(cue,s){
  if(i===4)return localDeck(i,s,-.82,3.24,0);
  if(i===10)return localDeck(i,s,1.42,2.18,.09);
  if(hit)return localDeck(i,s,.18,4.84,.44);
- const p=shipAt(i,s);p.z+=8.6;p.x+=2.26;p.y=0;return p;
+ const p=shipAt(i,s);p.z+=10.48-2.24*smooth(12.79,14.1,s);p.x+=3.07-5.89*smooth(12.9,14.5,s);p.y=0;return p;
 }
 // Azimuth, elevation, camera range, lead in metres, vertical aim relative to the dragon.
 const shots=[
@@ -90,7 +110,7 @@ const shots=[
 // Key a loaded upstroke, a fast drive and a longer recovery. At a breach
 // the shoulders break the surface at full extension. Lift follows the drive.
 const drives=[0,2.65,4.18,8.45,10.71,12.3,18.95,21.54,
- 36.48,37.81,38.93,40.19,42.67,43.99,45.22,46.4,47.77,49.38,50.97,52.27,
+ 34.9,36.11,37.33,38.53,40.19,42.67,43.99,45.22,46.4,47.77,49.38,50.97,52.27,
  55.4,59.95,61.21,65.65,67.02,69.12,76.22,77.55,78.67,79.93,
  100.12,101.45,102.57,103.83,110,113.64,115.22,116.54,120.15,123.44,126,130,133,136,138.4,141.6,146.3,149.4,152.14,153.49,154.91,157.25,160.4,165,170];
 // Phase is unwrapped and monotonically increasing. A wet wing meets the
@@ -122,13 +142,13 @@ function stroke(s){
  const power=max(...drives.filter(h=>h>0&&h<160).map(h=>envelope(-.51,1.19,s-h,.42)));
  return [power,track(beats,s)[0]];
 }
-const hunts=[29.37,34,79.58,90.31,96.55];
-function riseAt(state,pull){return 41*state.flex+41*state.angle+57*pull*state.flex}
+const hunts=[29.37,78.42,90.31,96.55];
+function riseAt(state,pull){return 36*state.flex+37*state.angle+65*pull*state.flex}
 function posture(state,s){
- const roll=rollAt(s)-.79*envelope(158.96,161.5,s,1.16);
+ const roll=rollAt(s)-.61*envelope(160.17,162.82,s,1.21);
  const dive=s<60?0:s<81?1:2;
  const paddle=envelope(entries[dive]+.46,launches[dive]-1.14,s,.58);
- const tuck=max(envelope(17.21,18.29,s,.45)*.62,envelope(145.47,147.19,s,.58)*.81);
+ const tuck=max(envelope(17.21,18.29,s,.45)*.42,envelope(145.47,147.19,s,.58)*.92);
  const fold=max(1-state.span,.86*envelope(45.68,46.91,s,.31));
  return {roll,paddle,tuck,fold,pull:envelope(46.56,48.11,s,.42)};
 }
@@ -137,35 +157,49 @@ function navigate(t){
  // continue on the real clock in the closing shot until the viewer pauses.
  const s=clamp(t,0,duration),state=readState(trajectory,s);
  const p=new T.Vector3(state.x,state.y,state.z);
- const {bank,head:heading,stroke:b,submerged:swim}=state;
+ let {bank,head:heading,stroke:b,submerged:swim}=state;
  const {roll,paddle,tuck,fold,pull}=posture(state,s);
  const [power]=stroke(s);
  U.drive.value.set(paddle,state.scull,state.wet,tuck);
+ const u=s-closeTo(launches,s);
+ U.runStep.value.set(runStride(u,state.v),surfaceStride(u,p.y));
  const glide=max(fold,state.glide);
  U.inertia.value.set(state.angle,state.flex,state.angleRate,state.press);
  // Unweight the tail as the breast clears. The next reach is forward.
- const trim=.29*envelope(37.55,39.62,s,.79);
- const pose=new T.Quaternion().setFromEuler(new T.Euler(bank+roll,heading,-state.tilt+trim,'YZX'));
+ const trim=0;
+ // After the wreck the dragon banks in a wide arc behind the survivors.
+ let pitch=state.tilt;
+ if(t>154.16){
+  const u=t-154.16,arc=min(PI,.7*u),leave=max(0,u-PI/.7);
+  p.copy(route(154.16));
+  p.x+=-19*sin(arc)+15*leave;
+  p.z+=-19*(1-cos(arc))-7*leave;
+  p.y-=.35*min(10,u);
+  heading=-arc+.44*smooth(3.78,5.3,u);
+  bank=-.71*envelope(0,4.94,u,.99);
+  pitch=-.05+.16*sin(1.3*u)*exp(-.19*u);
+ }
+ const pose=new T.Quaternion().setFromEuler(new T.Euler(bank+roll,heading,-pitch+trim,'YZX'));
  U.origin.value.copy(p);U.basis.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(pose));
  const glance=fleet.reduce((a,[at,off])=>a+Math.sign(off)*envelope(at-3,at+1.1,s,1.4),0);
  U.action.value.set(glide,fold,swim,bank);
  const nearest=hunts.reduce((a,x)=>abs(x-s)<abs(a-s)?x:a);
  const dt=s-nearest,catching=nearest===96.55;
- const snapTime=nearest===79.58?dt+.18:dt;
+ const snapTime=nearest===78.42?dt+.02:dt;
  const bite=envelope(-.72,.16,snapTime,.23)*smooth(.16,-.04,snapTime);
  const thrust=catching?smooth(-.38,-.16,dt)*(1-smooth(-.13,.08,dt)):envelope(-.44,.51,snapTime,.34);
- const gulp=catching?envelope(.77,1.83,dt,.39):0;
+ const gulp=catching?envelope(.81,1.64,dt,.28)-.33*envelope(1.6,1.93,dt,.135):0;
  const clampBite=track([[-1,0],[-.49,.21],[-.29,1],[-.206,.97],[-.137,.18],[.41,.21],[.72,.18],[1.04,.63],[1.29,.52],[1.55,.02],[1.89,0]],dt)[0];
  U.snap.value=catching?clampBite:bite;
  U.hunt.value.set(thrust,catching?gulp-.19*envelope(-.15,.23,dt,.13):-envelope(.17,.96,dt,.35),dt,catching?1:0);
  U.load.value.set(power,pull,roll-rollAt(s-.41),max(fold,tuck,abs(sin(roll)),pull));
  const seek=envelope(90.16,92.46,s,.53);
- U.gaze.value.set(glance+.18*swim*sin(2.2*s)+seek*.97*sin((s-90.7)*3.84),.3*swim+.74*abs(glance)+.9*envelope(20,24,s)+envelope(79.14,82.5,s)-seek*.36);
+ U.gaze.value.set(glance+.18*swim*sin(2.2*s)+seek*.97*sin((s-90.7)*3.84),.3*swim+.74*abs(glance)+.9*envelope(20,24,s)+1.57*envelope(78.12,81.41,s,.47)-seek*.36);
  // Attention leads the body. Check the harmless miss, flinch toward
  // the cutter that just fired and glance back on the last wingbeat.
  const lookBack=envelope(14.52,16.43,s,.56);
- const threat=envelope(38.54,39.99,s,.36);
- const parting=envelope(158.48,160.86,s,.84);
+ const threat=envelope(38.54,39.99,s,.36)+.61*envelope(110.8,113.,s,.61);
+ const parting=envelope(159.77,161.71,s,.68);
  U.gaze.value.x-=1.34*lookBack+.93*threat+1.45*parting;
  U.gaze.value.y+=.52*lookBack+.38*parting+.62*threat;
  U.snap.value=max(U.snap.value,.26*envelope(15.24,15.86,s,.27));
@@ -194,8 +228,9 @@ function navigate(t){
 }
 // Cut on action. The sea camera is already set up outside the water when
 // the snout arrives, and stays on the entry until the splash folds over.
+function entryHold(h){return h===entries[2]?.35:.8}
 function submerged(s){
- return waterHits.some((start,i)=>i%2===0&&s>start+.8&&s<waterHits[i+1]-1.44);
+ return waterHits.some((start,i)=>i%2===0&&s>start+entryHold(start)&&s<waterHits[i+1]-1.44);
 }
 function coverage(s,p,eye,look){
  function setup(x,y,z,dx,dy,dz){
@@ -210,7 +245,7 @@ function coverage(s,p,eye,look){
   const k=smooth(16.72,22.14,s);
   setup(-3.2,11.76-p.y-6.5*k,0,-4+10*k,3.31-1.3*k,23-4*k);return;
  }
- const event=waterHits.find((h,i)=>i%2?s>=h-1.44&&s<h+(i===1?1.99:i===3?1.76:3.79):s>=h-1.86&&s<=h+.8);
+ const event=waterHits.find((h,i)=>i%2?s>=h-1.44&&s<h+(i===1?3.56:i===3?1.37:3.79):s>=h-1.86&&s<=h+entryHold(h));
  if(event){
   const u=s-event,out=launches.includes(event);
   if(out){
@@ -220,33 +255,33 @@ function coverage(s,p,eye,look){
    const lag=1.47*sin(u*2.48)-.76*smooth(1.,3.2,u);
    const back=event===100.12?1.35:0;
    setup(.41*lag+back,lift-p.y,0,-7.35+side*11.+2.18*smooth(1.35,3.18,u),3.28+2.67*smooth(1.21,3.28,u)-lift,12.3+side+2.7*smooth(1.35,3.,u));
-   if(event===36.48){
-    // Let the shoulders move up through the frame before following.
-    const run=smooth(36.95,38.22,s);
-    const aim=1.3+3.91*run;
-    const settle=route(36.84).sub(p);
-    const x=mix(settle.x-1.25,-.33,smooth(36.91,38.4,s));
-    setup(x,aim-p.y,-.35,-4.+run*2.22,3.92-aim,16.45+run*2.83);
-    // Establish the blue cutter over the swell before moving broadside.
-    const establish=1-smooth(35.47,37.24,s);
-    const center=new T.Vector3(-3.28,1.3-p.y,-.93);
-    look.lerp(center,establish);
-    eye.lerp(center.add(new T.Vector3(13.,2.61,14.)),establish);
+   if(event===34.9){
+    // Travelling low and side-on, letting the animal run from right
+    // to left across the frame. The cutter is already on that line.
+    const turn=smooth(33.8,35.87,s),f=smooth(34.66,38.25,s),rise=smooth(36.63,38.42,s);
+    const a=1.17-1.49*turn,d=22-6.9*turn+4.2*rise;
+    const release=smooth(36.54,38.38,s),low=smooth(34.74,35.74,s);
+    setup(-5.33+8.21*f,1.6+5.82*rise-p.y,0,d*sin(a)+low*(1.3-5.04*release),
+     2.98+1.12*(1-turn)-3.3*rise-1.14*low,d*cos(a)+1.42*release);
+    look.y-=1.48*low*sin(release*PI);
    }
-   if(event===76.22){eye.x-=6.4;eye.y+=1.64;eye.z+=2.57;}
+   if(event===76.22){
+    const rise=smooth(76.12,77.61,s);
+    setup(-3.52,1.62-p.y,0,8.+1.9*rise,2.9-1.3*rise,15.33);
+   }
   }else{
-   const sign=1,lift=max(1.25,p.y-.9);
-   setup(clamp(-u*2,-2,3),lift-p.y,0,3.4,(event===83.48?6:4.8)-lift,sign*18.6);
+   const steep=event===entries[2],lift=max(1.25,p.y-.9);
+   setup(clamp(-u*2,-2,3),lift-p.y,0,steep?11.41:3.4,(steep?11:4.8)-lift,steep?11.8:18.6);
   }
   return;
  }
- if(s>=38.47&&s<42.95){
+ if(s>=38.46&&s<42.95){
   // One take from the muzzle flash through the spray and the answer.
   const q=shipAt(2,s).sub(p);
   const k=smooth(38.47,41.97,s);
-  const along=mix(.41,.65,k);
-  const y=mix(3.76,6.28,smooth(38.42,39.82,s))-1.74*smooth(41.32,42.71,s);
-  setup(q.x*along,y-p.y,q.z*.43,-5.7,4.-2.14*k,16.1+.58*abs(q.x));
+  const along=mix(.4,.64,k);
+  const y=mix(5.38,6.47,smooth(38.42,39.82,s))-1.74*smooth(41.32,42.71,s);
+  setup(q.x*along,y-p.y,q.z*.43,-5.7,4.-2.14*k,17.2+.62*abs(q.x));
   return;
  }
  if(submerged(s)){
@@ -280,10 +315,10 @@ function coverage(s,p,eye,look){
   return;
  }
  // Stay on the quarry through the failed leap and the decision to dive again.
- if(s>=77.98&&s<81.62){
-  const dive=smooth(79.12,80.42,s);
-  const headroom=smooth(78.49,79.31,s);
-  setup(-4.96,mix(6.-p.y,-.36-6.65*dive,headroom),0,.45,1.46+.39*headroom+7.81*dive,18.4-1.76*headroom+10.5*dive);return;
+ if(s>=77.59&&s<81.62){
+  const dive=smooth(78.22,79.34,s);
+  const banking=smooth(78.63,81.51,s);
+  setup(-4.35,2.6-p.y+5.9*banking,0,-.62+12.*banking,1.46+4.*dive,14.4+7.87*dive);return;
  }
  // Attack and reverse angle. Light the sail on screen before cutting in to
  // the crew, then hold on the damage as the attacker passes out of shot.
@@ -297,8 +332,12 @@ function coverage(s,p,eye,look){
    // Look down the dive. The dragon flies through the top of the shot
    // and we stay with the cutter as its spar falls across the waves.
    const q=shipAt(i,s).sub(p);
-   if(u<1.18)setup(center.x,center.y,center.z,6.,18.3,21.8);
-   else setup(q.x-.36,2.18-p.y,q.z-2.28,-10.12,4.71,-10.16);
+   if(u<1.18)setup(.52*q.x,.52*q.y,.52*q.z,8.,20.8,20.);
+   else{
+    const k=smooth(66.23,67.88,s);
+    look.copy(q).add(new T.Vector3(2.3+5*k,2.14+1.06*k,12*k));
+    eye.copy(q).add(new T.Vector3(-10+9*k,6.88-1.1*k,-10.6+11*k));
+   }
    return;
   }
   if(i===10){
@@ -307,8 +346,8 @@ function coverage(s,p,eye,look){
    const q=shipAt(i,s).sub(p);
    if(u<.45){
     // Hold the bow lookout in the left of frame until the fire reaches us.
-    eye.copy(q).add(new T.Vector3(-5.3,2.68,2.85));
-    look.set(-1,-3.,1.2);
+    eye.copy(q).add(new T.Vector3(-6.84,2.55,2.81));
+    look.set(-.23,-3.13,-1.39);
    }else if(u<1.74){
     setup(q.x+1.7,3.28-p.y,q.z,-6.,2.76,18.7);
    }else setup(q.x,3.46-p.y,q.z,-7.,3.78,19.9);
@@ -331,39 +370,50 @@ function coverage(s,p,eye,look){
   }
   return;
  }
- if(s>=8.57&&s<10.35){
+ if(s>=8.16&&s<10.35){
   const q=shipAt(0,s).sub(p);
-  setup(q.x-1.01,q.y+.58,q.z+1.4,-4.68,3.61,9.61);return;
+  const bend=smooth(8.73,9.91,s);
+  setup(q.x-1.74-bend*1.52,1.5-.78*bend-p.y,q.z+1.44+bend*1.37,2.06,2.16,7.86);return;
  }
  if(s>109.65&&s<116.38){
   // Low approach across the bows of the flock.
-  const k=smooth(109.68,114.94,s);
-  setup(-3,5.4-p.y,0,-23.1+31.4*k,-3.+5*k,10.+6*k);
+  const k=smooth(109.68,113.92,s);
+  setup(-3,5.4-p.y,0,-20.1+28.4*k,-3.+5*k,10.+6*k);
   return;
  }
  if(s>=42.95&&s<49.73){
   // Keep the burning boat as a scale reference. Ease into the path
   // of the descending dragon, not down with it as the wings take load.
-  const k=smooth(45.55,47.4,s),r=smooth(47.88,49.6,s);
+  const k=smooth(45.62,47.47,s),r=smooth(47.88,49.6,s);
   const axis=route(43).sub(p);
   const y=mix(15.1,5.68,k)+r*1.26;
-  setup(mix(axis.x-3.,0,k*.82+.18*r),y-p.y,0,
-        4.8+14.6*k-6*r,14.8-k*11.4-y,39.1-k*30+8.26*r);
+  setup(mix(axis.x-3.,-.28,k*.82+.18*r),y-p.y,0,
+        4.8+8.87*k-4*r,14.8-k*11.4-y,39.1-k*24.3+4.53*r);
   return;
  }
  if(s>142.8&&s<=148.22){
   const boat=shipAt(10,s).sub(p);
   if(s<145.51){
-   setup(boat.x+2.8,3.79-p.y,boat.z,3.18,1.64,15.3);
+   setup(boat.x+2.,boat.y+3.,boat.z,2.,1.6,-14.);
   }else{
    const k=smooth(145.58,147.15,s);
-   setup(-1.64,-.34,0,-7.+6.*k,2.45+1.81*k,23.3-3.79*k);
+   setup(-1.64,-.34,0,-7.+6.*k,2.45+1.81*k,21.6-2.94*k);
   }
   return;
  }
  if(s>=152.31){
   const k=smooth(152.31,156.41,s);
-  if(s<158.39){
+  if(s>=157.26){
+   const grip=U.cast.value.clone().sub(p);
+   const k=smooth(157.33,159.68,s);
+   setup(grip.x,grip.y+.5,grip.z+1.03,-6.57+2.4*k,2.45-.68*k,1.53);
+   // Stay on the raft. Their eye-line reveals the departing dragon.
+   const up=smooth(159.39,161.85,s);
+   look.lerp(grip.clone().add(new T.Vector3(.63,1.4,-.26)),up);
+   eye.lerp(grip.add(new T.Vector3(-5.22,1.68,4.71)),up);
+   return;
+  }
+  if(s<157.26){
    const target=shipAt(10,s);
    target.y=2.7+1.6*(1.-k);
    const shift=target.sub(p);
@@ -373,16 +423,13 @@ function coverage(s,p,eye,look){
    }else{
     setup(shift.x,shift.y-1.69,shift.z,-10.61,4.94+5.48*k,12.72);
    }
-  }else{
-   const a=smooth(158.21,163.58,s);
-   setup(-3.2+16.4*a,-1.62-4.*a,0,-16.-58.*a,-4.-7.*a,21.+53.*a);
   }
  }
 }
 function direct(t,w,h){
  const {s,p,heading,pose}=navigate(t);
  const [az,el,range,lead,aim]=track(shots,s);
- const deck=!manual&&s>=6.62&&s<8.57;
+ const deck=!manual&&s>=6.62&&s<8.16;
  const b=U.breath.value;
  const targetBlast=manual?0:envelope(-.53,3.41,b,1.03);
  blast=mix(blast,targetBlast,lastShadow<0?1:.106);
@@ -436,7 +483,7 @@ function direct(t,w,h){
  camera.up.copy(up).applyQuaternion(inv);
  camera.lookAt(focus.applyQuaternion(inv).multiplyScalar(100));
  camera.aspect=w/h;camera.fov=2*Math.atan(h/(3320*mag)*(deck?1.15:1))*180/PI;
- camera.zoom=U.lens.value.x*(manual?1:1+.1*smooth(158.3,164,s));
+ camera.zoom=U.lens.value.x;
  const correction=manual?clamp((1.56-w/h)*2)*94*cos(u)*min(1,1/camera.zoom):0;
  camera.setViewOffset(w,h,(-U.lens.value.y+correction)*mag,(-U.lens.value.z+11)*mag,w,h);
  camera.updateMatrixWorld();

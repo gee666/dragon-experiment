@@ -24,11 +24,36 @@ function tailProbe(i,t,h){
  point[0]+=w*17*sin(1.35*t-r);
  point[2]+=w*((1-h.submerged)*101*sin(1.21*t-r)+h.submerged*146*sin(h.scull-r)-154*h.bank+.24*(point[1]-786));
  rotate(1,2,581,0,(roll-rollAt(t-.41))*w*w*.54);
- point[1]+=w*(97*pull+101*h.wet+59*h.flex-172*w*smooth(37.73,38.38,t)*(1-smooth(38.91,39.87,t)));
+ point[1]+=w*(97*pull+101*h.wet+59*h.flex-172*w*smooth(37.05,37.88,t)*(1-smooth(38.31,39.12,t)));
  rotate(0,1,604,626,clamp(h.tilt-trajectory[max(0,Math.round((t-.39)*Hz))].tilt,-.61,.61)*w*.65);
  rotate(0,1,481,566,.038*sin(t*1.5)+.049*cos(b-.6)-.06*paddle*sin(h.scull));
  rotate(1,2,550,0,.108*sin(t*.87)+.063*sin(b));
  return [(point[0]-507+22*sin(.79*t))*.01,(517-point[1]-riseAt(h,pull))*.01,point[2]*.01];
+}
+// Match the wet edge to the bent spar. A simple rigid span would
+// penetrate the sea while the membrane was still supported by lift.
+function sparProbe(a,t,side,s){
+ const {paddle,pull,fold}=posture(a,t);
+ const b=a.stroke+.072*side*sin(.76*t),sweep=sin(b-.22);
+ const recovery=smooth(.02,.98,-sweep);
+ const u=t-closeTo(launches,t);
+ const haul=smooth(-.73,-.14,u)*(1.-smooth(.08,.46,u));
+ const foot=surfaceStride(u,a.y);
+ const root=mix(.21+.87*a.angle+side*.09*a.bank,.024+.37*a.flex,pull)+.38*haul+.13*foot;
+ const outer=mix(-.23+.96*a.angle-.127*a.angleRate+1.22*a.flex,1.38*a.flex-.32,pull)+.48*haul+.23*foot;
+ const bend=.5*(outer-root)*s/625,angle=root+2*bend;
+ const length=s*(abs(bend)<.001?1.:sin(bend)/bend);
+ const x=558+.49*max(0,s-345),f=s/645;
+ const depth=-19+.21*(69-116*sin(b-.4-.58*f)+15*recovery-119*haul);
+ const tuck=fold*smooth(0,320,s);
+ const aft=x+17-28*sweep+41*recovery-507+tuck*s*.64+22*sin(.79*t);
+ const localY=502-length*sin(root+bend)+27*sweep+9*sin(b-.8)+21*f*f+depth*cos(angle)
+   -(129+113*pull)*a.flex*smooth(0,345,s)+tuck*.11*s;
+ const span=(54+length*cos(root+bend)+23*sweep-12*recovery+depth*sin(angle)+f*(48+38*sweep-36*recovery))*(1-tuck*.58);
+ const bank=.038*sin(t*1.5)+.049*cos(b-.6)-.06*paddle*sin(a.scull);
+ const roll=.108*sin(t*.87)+.063*sin(b);
+ const up=517-localY-aft*bank+side*span*roll-riseAt(a,pull);
+ return [aft*.01,up*.01,side*span*.01];
 }
 function recordContacts(){
  const previous=new Map();
@@ -56,7 +81,7 @@ function recordContacts(){
   const t=n/32;
   const a=trajectory[n*3];
   if(abs(a.y)<12){
-   M.makeRotationFromEuler(new T.Euler(a.bank+rollAt(t),a.head,-a.tilt+.29*envelope(37.55,39.62,t,.79),'YZX'));
+   M.makeRotationFromEuler(new T.Euler(a.bank+rollAt(t),a.head,-a.tilt,'YZX'));
    const point=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).add(q.set(a.x,a.y,a.z));
    // The leading radii are small. The breast, back and hips displace
    // the bulk of the water. The dragging tail releases it progressively.
@@ -67,18 +92,24 @@ function recordContacts(){
    sample(t,4,point(1.21,-1.26,0),.88,1.52);
    for(let j=0;j<11;j++){
     const tail=tailProbe(60+j*7,t,a);
-    sample(t,40+j,point(...tail),.55-.029*j,.69,1.64);
+    sample(t,40+j,point(...tail),.51-.029*j,.61,1.22);
    }
    for(let j=0;j<2;j++){
     const side=2*j-1;
-    sample(t,12+j,point(.67,-2.11,side*.74),.42,.75);
+    // Plant on alternate sides and throw a narrow rooster tail on push-off.
+    const u=t-closeTo(launches,t);
+    const run=surfaceStride(u,a.y),step=runStride(u,a.v)+PI*(1-j);
+    const plant=max(0,sin(step));
+    const toe=point(1.19-run*1.52*cos(step),-1.87-run*(1.07*sin(step)+.18),side*1.15);
+    sample(t,12+j,toe,.42,.81,5.61*run*plant);
+    if(plant*run>.7&&toe.y<swellHeight(toe.x,toe.z,t)+.3){
+     impacts.push({t,x:toe.x,y:swellHeight(toe.x,toe.z,t),z:toe.z,r:.31,
+      energy:6.4*run*plant,swell:0,vx:7,vy:-3.31,vz:side*5.64});
+    }
     // Match the integral of the spar angle used in the vertex shader.
     for(let k=0;k<6;k++){
-     const span=1.23+k*.91,angle=a.angle+.15*a.flex;
-     const y=span*sin(angle)-.19;
-     const z=.49+span*cos(angle);
-     sample(t,14+j*6+k,point(-.57+.19*span+(1.-a.span)*span*.72,
-      y*a.span-.84*(1.-a.span),side*z*(.43+.57*a.span)),.48,.46+.47*a.span,15*a.press,true);
+     const span=128+k*92;
+     sample(t,14+j*6+k,point(...sparProbe(a,t,side,span)),.35,.41+.42*a.span,9.2*a.press,true);
     }
    }
   }
@@ -122,8 +153,8 @@ function buildWater(){
  recordContacts();
  for(let i=0;i<8;i++){
   const p=U.goldArc.value;
-  const t=79.08+sqrt(p.y/4.905)+.022*i,age=t-79.08;
-  impacts.push({t,x:p.x-5.83*age,y:0,z:p.z-3.2*age,energy:7.7-i*.5,r:.36,swell:0,vx:-5.83,vy:-12,vz:-3.2});
+  const t=78.16+sqrt(p.y/4.905)+.022*i,age=t-78.16;
+  impacts.push({t,x:p.x-8.17*age,y:0,z:p.z+1.31*age,energy:7.7-i*.5,r:.36,swell:0,vx:-8.17,vy:-12,vz:1.31});
  }
  drain=drainage();
  broadside();
@@ -138,12 +169,12 @@ function buildWater(){
  const launch=[],velocity=[],look=[];
  for(const e of impacts){
   const {t,x,y,z,vx,vz,vy,r,energy,skirt}=e;
-  const force=17.1*(1-exp(-energy/12));
+  const force=16.8*(1-exp(-energy/12));
   const count=Math.floor((e.skirt?.6:1)*(3.7*force+2.38*pow(force,1.69)));
   for(let k=0;k<count;k++){
    const a=rand()*TAU,dirX=cos(a),dirZ=sin(a);
    const spread=r*(.81+.64*rand());
-   const speed=sqrt(force)*(.47+rand()*.82);
+   const speed=sqrt(force)*(.45+rand()*.8);
    const high=(.52+rand()**2)*speed*(skirt?1.46:2.11);
    const lateral=skirt?1.46:1.5;
    launch.push(x+spread*dirX,y+rand()*.24-.11,z+spread*dirZ,t);
@@ -288,7 +319,7 @@ function broadside(){
   end.y=i<5?end.y+shot.miss:0.;
   end.z+=shot.boat?.91*shot.miss:0.;
   if(shot.boat===2){end.x-=6.38;end.y=0.;end.z+=1.12;}
-  if(shot.boat===4)end.y+=4.61;
+  if(shot.boat===4)continue;
   const v=end.clone().sub(start).multiplyScalar(1/shot.flight);
   v.y+=.5*gravity*shot.flight;
   // Ballistic intersection with the moving wave field.
@@ -348,10 +379,10 @@ function broadside(){
 // Thin, short rivulets. Each row of the mesh represents a different
 // release time; after leaving the skin it retains its velocity and falls.
 function drainage(){
- const strip=new T.PlaneGeometry(1,1,1,14),g=new T.InstancedBufferGeometry();
- g.index=strip.index;g.attributes={...strip.attributes};
- g.instanceCount=184;
- g.setAttribute('strand',new T.InstancedBufferAttribute(motes(184).attributes.position.array,3));
+ // Release drops in bursts, not continuous ribbons. Each particle
+ // samples the pose that shed it, then falls on its own clock.
+ const g=motes(4700);
+ g.setAttribute('strand',motes(4700).attributes.position);
  const wing=wetWing('phaseAtRelease').replaceAll('inertia.x','drainAngle');
  const history=Array.from({length:15},()=>new T.Vector4());
  const poses=Array.from({length:15},()=>new T.Matrix4());
@@ -362,9 +393,10 @@ function drainage(){
  varying vec2 flow;
  varying float intensity;
  void main(){
-  int i=int(uv.y*14.+.5);
+  float life=fract(clock*(1.43+.41*position.y)+position.z);
+  int i=int(life*14.+.5);
   vec4 record=history[i];
-  float u=strand.x,side=strand.z>.5?1.:-1.,age=uv.y*.49;
+  float u=strand.x,side=strand.z>.5?1.:-1.,age=life*.49;
   phaseAtRelease=record.y;drainAngle=record.x;
   vec3 N=vec3(0.),q;
   if(strand.y<.62){
@@ -377,28 +409,29 @@ function drainage(){
   }
   vec3 p=(poses[i]*vec4(q,1.)).xyz;
   float id=strand.z*460.;
-  p.x+=position.x*(.029+.112*pow(fract(id),3.))*(1.-.75*uv.y);
-  p.z+=.056*sin(id+uv.y*12.);
+  p.x+=(position.x-.5)*(.2+.35*life);
+  p.z+=.076*sin(id+life*12.);
   p.x+=.065*sin(id+age*24.)+.17*uv.y;
-  float discharge=sin(id+5.*(clock-age))*.5+.5;
+  float discharge=sin(id+9.*(clock-age))*.5+.5;
   intensity=smoothstep(-.14,.41,p.y)*smoothstep(.1,.71,discharge);
   p+=vec3(-.46*record.z*age,age*(.36*record.w-2.48-4.91*age),age*side*.8);
   float wet=1.-smoothstep(1.62,4.18,impact.z);
-  if(strand.y<.62)wet*=1.-smoothstep(1.3,2.68,impact.z);
-  intensity*=smoothstep(-.5,.22,impact.z-age)*wet*(1.-smoothstep(.08,.98,uv.y));
-  flow=uv;
+  if(strand.y<.62)wet*=smoothstep(.22,.82,fract(id))*(1.-smoothstep(.1,.36,age));
+  intensity*=smoothstep(-.5,.22,impact.z-age)*wet*(1.-smoothstep(.12,.87,life))*smoothstep(.05,.66,sin(id+age*31.)*.5+.5);
+  flow=position.xy;
   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);
+  gl_PointSize=clamp((1.12+5.23*position.x)*50.*projectionMatrix[1][1]*frame.y/(100.*gl_Position.w),1.,12.);
  }`,`varying vec2 flow;varying float intensity;
  void main(){
-  gl_FragColor=vec4(.71,.92,1.,intensity*.65*(1.-smoothstep(.18,.5,abs(flow.x-.5))));
- }`,2,true,{history:{value:history},poses:{value:poses}});
+  gl_FragColor=vec4(.76,.94,1.,intensity*.88*(1.-smoothstep(.12,.5,length(gl_PointCoord-.5))));
+ }`,2,true,{history:{value:history},poses:{value:poses}},true);
  return t=>{
   film.visible=U.impact.value.w>0&&U.impact.value.z<4.2&&U.impact.value.z>-.51;
   if(!film.visible)return;
   for(let i=0;i<15;i++){
    const time=t-i*.49/14,h=readState(trajectory,time);
    history[i].set(h.angle,h.stroke,h.v,h.vy);
-   poses[i].makeRotationFromEuler(new T.Euler(h.bank+rollAt(time),h.head,-h.tilt+.29*envelope(37.55,39.62,time,.79),'YZX')).setPosition(h.x,h.y,h.z);
+   poses[i].makeRotationFromEuler(new T.Euler(h.bank+rollAt(time),h.head,-h.tilt,'YZX')).setPosition(h.x,h.y,h.z);
   }
  };
 }
@@ -435,7 +468,8 @@ function wreckage(){
   q.xy=roll(mix(salt+t*speed,.18*cos(3.*clock+a),bob))*q.xy;
   q.xz=roll(a*7.+min(t,2.)*3.+bob*.51*sin(.97*t+salt))*q.xz;
   vec3 loc=vec3(center.x+displacement.x,mix(h,water+.06,bob),center.z+displacement.y);
-  loc.y-=smoothstep(6.,9.,t)*2.;
+  loc.y-=smoothstep(5.38,7.1,t)*2.;
+  loc.y-=1.7*(1.-smoothstep(1.75,2.92,distance(loc.xz,hatchFrame[3].xz)));
   shade=mix(vec3(.18,.073,.025),vec3(.67,.35,.12),fract(salt*9.))*(.72+.19*normal.y);
   shade=mix(shade,vec3(.32,.065,.032)+.12*normal.y,panel);
   shade+=vec3(1.,.33,.01)*exp(-2.4*t);

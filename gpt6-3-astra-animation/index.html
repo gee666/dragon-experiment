@@ -53,6 +53,7 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="flight.js"></script>
 <script src="dynamics.js"></script>
 <script src="contact.js"></script>
+<script src="rescue.js"></script>
 <script src="crew.js"></script>
 <script src="sea.js"></script>
 <script>
@@ -67,7 +68,7 @@ let seed=523712;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const U={breath:{value:0},orbit:{value:new T.Vector2()},clock:{value:0},frame:{value:new T.Vector2()},turn:{value:new T.Vector2()},lens:{value:new T.Vector3(1,0,0)},bolt:{value:0},beat:{value:0},rise:{value:0}};
 U.unproject={value:new T.Matrix4()};
-U.recoil={value:new T.Vector4()};U.runner={value:new T.Vector3()};U.goldArc={value:new T.Vector3()};U.inertia={value:new T.Vector4()};U.pressure={value:null};U.patchOrigin={value:new T.Vector2()};
+U.recoil={value:new T.Vector4()};U.runner={value:new T.Vector3()};U.hatchFrame={value:new T.Matrix4()};U.cast={value:new T.Vector3()};U.runStep={value:new T.Vector2()};U.goldArc={value:new T.Vector3()};U.inertia={value:new T.Vector4()};U.pressure={value:null};U.patchOrigin={value:new T.Vector2()};
 U.releaseBeat={value:0};U.origin={value:new T.Vector3()};U.basis={value:new T.Matrix3()};
 for(const name of ['load','hunt','aim','drive'])U[name]={value:new T.Vector4()};
 U.snap={value:0};U.action={value:new T.Vector4()};U.gaze={value:new T.Vector2()};
@@ -354,6 +355,7 @@ mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,float opening){
  p=(p-vec3(301.,400.,0.))*(1.+.2*head)+vec3(301.,400.,0.);
  float nod=head*(.048*sin(phase-.65)+.052*sin(t*1.33)+.105*opening-.34*gaze.y+.42*hunt.y+.15*hunt.x);
+ nod-=head*.61*smoothstep(78.16,78.59,t)*(1.-smoothstep(78.82,79.76,t));
  float twist=head*(-.12+.17*sin(.91*t)-.48*gaze.x);
  float cruise=(1.-action.z)*(.55+.45*action.x);
  float bank=.038*sin(t*1.5)+.049*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
@@ -873,8 +875,13 @@ vec3 flap(vec3 p,float side){
  // Draw the wrist clear before the first power stroke; feather
  // the back edge rather than dragging the full chord on recovery.
  float haul=impact.w>0.?smoothstep(-.73,-.14,impact.z)*(1.-smoothstep(.08,.46,impact.z)):0.;
- root+=.38*haul;
- outer+=.48*haul;
+ root+=.38*haul+.13*runStep.y;
+ outer+=.48*haul+.23*runStep.y;
+ // During a committed entry, pin both spars aft until the first
+ // submerged recovery. Do not let the next free-flight beat lift them.
+ float spear=action.y*(1.-rowing.x)*step(impact.w,-.5)*(1.-smoothstep(.92,1.49,impact.z));
+ root=mix(root,.17,spear);
+ outer=mix(outer,-.24,spear);
  float halfBend=.5*(outer-root)*s/625.;
  float angle=root+2.*halfBend;
  float sinc=abs(halfBend)<.001?1.:sin(halfBend)/halfBend;
@@ -954,8 +961,11 @@ void main(){
   vec2 heel=vec2(658.,692.)+farOffset;
   vec2 palm=(hind?vec2(684.,773.):vec2(288.,704.))+farOffset;
   float phase=clock*.85+.13*sign(limb);
+  float stride=runStep.x+(limb<0.?3.141593:0.);
+  float kick=runStep.y*(hind?1.:.15);
   float drag=rowing.z*smoothstep(.28,1.17,impact.z);
   float stow=.89+.09*effort.w-.48*drag-.24*rowing.w*sign(limb);
+  stow=mix(stow,.12-1.21*cos(stride),kick);
   float w=smoothstep(-6.,62.,position.y-anchor.y)*leg;
   float upper=((hind?-.06:.06)+.027*sin(phase)-stow*(hind?.83:1.39)+rowing.x*(hind?.32:.19)*cos(rowing.y-.77))*w;
   float lower=((hind?-.04:-.27)+.027*sin(phase-.82)-.035*gape())*leg*
@@ -964,6 +974,9 @@ void main(){
   float ankle=hind?(-.17+.032*sin(phase-1.28))*leg*smoothstep(0.,27.,position.y-heel.y):0.;
   float flex=leg*smoothstep(-19.,3.,position.y-palm.y)*
              ((hind?-.081:.11)+.03*cos(phase-1.77)+.045*gape());
+  float recovery=max(0.,-sin(stride));
+  ankle+=kick*leg*recovery*.74*smoothstep(-2.,32.,position.y-heel.y);
+  flex+=kick*leg*(.36*sin(stride)-.18)*smoothstep(-19.,3.,position.y-palm.y);
   // Curl each set of distal joints around a local hinge, not the wrist.
   // Work in the same oblique frame as the pad, bones and claw sheaths.
   vec3 rel=p-vec3(palm,hind?94.:111.);
@@ -992,13 +1005,14 @@ void main(){
   p.xy=heel+rot(ankle)*(p.xy-heel);
   p.xy=joint+rot(lower)*(p.xy-joint);
   p.xy=anchor+rot(upper)*(p.xy-anchor);
+  p.y+=kick*w*(24.*sin(stride)-87.*recovery);
   p.z+=sign(p.z)*w*(1.+2.*sin(phase)-17.*smoothstep(.0,.84,-inertia.x));
   N.xy=rot(upper+lower+ankle+flex)*N.xy;
   float chest=exp(-dot((p.xy-vec2(383.,574.))/132.,(p.xy-vec2(383.,574.))/132.));
   float inhale=chest*(.032*sin(clock*2.1)+.059*gape())*(1.-leg);
   if(hunt.w>.5){
    float dist=length(vec2(p.x-324.,p.y-392.-(hunt.z-.98)*211.));
-   p.z*=1.+.52*exp(-dist*dist/2520.)*smoothstep(.82,1.2,hunt.z)*(1.-smoothstep(1.51,1.9,hunt.z));
+   p.z*=1.+.93*exp(-dist*dist/2140.)*smoothstep(.82,1.13,hunt.z)*(1.-smoothstep(1.72,1.93,hunt.z));
   }
   p.yz+=vec2(p.y-537.,p.z)*inhale;
   float lift=chest*smoothstep(39.,116.,abs(p.z))*(1.-leg);
@@ -1026,7 +1040,7 @@ void main(){
   if(tail>0.){
    float lag=effort.z*tail*tail*.54;
    p.yz=rot(lag)*(p.yz-vec2(581.,0.))+vec2(581.,0.);
-   float release=smoothstep(37.73,38.38,clock)*(1.-smoothstep(38.91,39.87,clock));
+   float release=smoothstep(37.05,37.88,clock)*(1.-smoothstep(38.31,39.12,clock));
    p.y+=tail*(97.*effort.y+101.*rowing.z+59.*inertia.y-172.*tail*release);
    // Undo part of the instantaneous pitch at the distal end of the spine.
    p.xy=rot(clamp(recoil.x,-.61,.61)*tail*.65)*(p.xy-vec2(604.,626.))+vec2(604.,626.);
@@ -2190,7 +2204,7 @@ void main(){
 }`,4,true,{},true);
 bakeWorld();
 U.runner.value.copy(route(96.39)).add(new T.Vector3(-5.18,-.37,-1.72));
-U.goldArc.value.copy(route(79.08)).add(new T.Vector3(-7.4,2.63,.23));
+U.goldArc.value.copy(route(78.16)).add(new T.Vector3(-7.25,0.,-.71));U.goldArc.value.y=4.39;
 makeWorld();
 buildWater();
 let ignition=-100;

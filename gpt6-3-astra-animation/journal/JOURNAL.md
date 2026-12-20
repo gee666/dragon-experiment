@@ -121,3 +121,13 @@ Blind 6/10 for the 6th time. Weight is ranked #1 by six of six blind reviewers: 
 ## Iteration 7: a physical analogy instead of beat lists (Dakota, resumed, +3 reviewers)
 
 Prompt style: **give the model an image to think with rather than a checklist**: how a swan, goose or pelican takes off from water (running along the surface, slapping with feet and wings, travelling far horizontally before it can climb; "the water is like glue"), and the principle that gravity and water get the last word. Plus: connect or escalate the three repetitive boat encounters, end on something that matters, a list of physical cheats, and the drawn-looking water lines.
+
+### Result of iteration 7
+
+Recording: `journal/video/07-film.mp4` (1:36). Client frames: `07-film-*.jpg`; model proof: `07-model-*.jpg` (16).
+
+The model took the swan analogy literally and **quantified it**: a surface run alternating feet, covering ~30 m while accelerating from 4 to 14 m/s before it climbs; tail immersion braking the pull-out from 19 to 12 m/s. The battle is linked (the flagship is visible behind its escort before the mast falls). **The new ending**: a survivor pulls another onto a floating section of the wreck, and the two watch the dragon leave against the sunset.
+
+Its own reviewers, briefed verbatim with `reviewer-brief.md`: 6, 6.5, 6.5. With the same brief, the model's reviewers now **agree with mine** (6–6.5), which confirms that the earlier 7.2 came from leading briefs. Its own read: "the simulation produces measurable acceleration and drag, but the reviewers didn't consistently *feel* that change through the dragon's posture."
+
+Side by side v6 vs v7 (Felipe) → `compare-06-vs-07.md`.

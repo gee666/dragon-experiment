@@ -4,7 +4,9 @@ uniform mat3 basis;
 uniform vec3 origin;
 uniform vec4 action,impact,boats[11],wakeLine[11],effort,hunt,aim;
 uniform vec4 rowing,inertia,recoil;
+uniform vec2 runStep;
 uniform vec3 goldArc,runner;
+uniform mat4 hatchFrame;
 uniform sampler2D pressure;
 uniform vec2 patchOrigin;
 uniform float releaseBeat;
@@ -85,7 +87,7 @@ const surfaceEffects=`
 `;
 
 // World-space geometry has its own metre-scale projection and atmospheric falloff.
-const stageVertex=`
+const stageVertex=armSolver+`
 varying vec3 tint,at;
 attribute vec3 pigment;
 attribute vec4 rig;
@@ -123,6 +125,7 @@ ${deckCrew}
    p.yz=spin(-mast)*(p.yz-vec2(1.39,0.))+vec2(1.39,0.);
    p.y-=fold*.47;
   }
+  if(vessel==0.&&p.y<.77)p.y-=.48*(1.-smoothstep(-.66,.77,p.y));
   if(vessel==10.){
    float tear=smoothstep(1.19,1.81,age);
    if(rig.x<0.||rig.x==1.||rig.x==2.){
@@ -144,7 +147,7 @@ ${overboard}
   p.xy=spin(rudder.w)*p.xy;
   p.xz=spin(-rudder.y)*p.xz;
  }
- at=p+anchor;
+ at=kind==4.?(hatchFrame*vec4(p,1.)).xyz:p+anchor;
  gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
 }`;
 const stageFragment=`
@@ -391,11 +394,11 @@ function shoal(bird=false,hero=false){
    vec3 delta=anchor+drift-origin;
    float parting=1.-smoothstep(.0,8.,length(delta+vec3(3.,0.,0.)));
    drift.zy+=normalize(shoal.zy-.5)*parting*4.;
-   float leap=mod(clock*1.06+id,2.91)-.77;
+   float leap=mod(clock*1.23+id,4.21)-.77;
    float pitch=.33*cos(clock*2.+id);
    if(scare>0.){
-    drift.y=2.9*max(-.7,1.-leap*leap*2.5)+shoal.y*.93;
-    pitch=-leap*1.91*(1.-smoothstep(.6,1.24,abs(leap)));
+    drift.y=2.18*max(-.7,1.-leap*leap*3.6)+shoal.y*.77;
+    pitch=-leap*2.52*(1.-smoothstep(.49,.71,abs(leap)));
    }
    p.z+=.155*smoothstep(-.2,.65,p.x)*sin(phase*1.87-p.x*6.);
    p.xy=mat2(cos(pitch),-sin(pitch),sin(pitch),cos(pitch))*p.xy;
@@ -501,8 +504,8 @@ function fishFans(school){
  varying float opacity;
  void main(){
   float id=fish.x*413.;
-  float leap=mod(clock*1.06+id,2.91)-.77;
-  float age=leap-(leap<.18?-.56:.56)-position.x*.12;
+  float leap=mod(clock*1.23+id,4.21)-.77;
+  float age=leap-(leap<.18?-.43:.43)-position.x*.12;
   vec3 p=anchor+(fish-.5)*vec3(18.,0.,10.);
   p.z+=1.36*sin(clock*1.45+fish.y*5.);
   p.y+=1.08+age*(3.6*position.z-5.6*age);
@@ -520,6 +523,7 @@ function fishFans(school){
  school.add(fans);
 }
 function makeWorld(){
+ makeHatch();
  for(let k=0;k<fleet.length;k++)flotilla.push(cutter(k));
  for(let k=0;k<6;k++)rocks.push(reef());
  for(let i=0;i<4;i++)schools.push(shoal(i===3));
@@ -530,6 +534,7 @@ function makeWorld(){
 }
 function place(o,p){o.material.uniforms.anchor.value.copy(p)}
 function updateWorld(t,origin){
+ setLifeline(t);
  for(const [i,cue] of attacks.entries()){
   const [at,k,hit]=cue,age=t-at-.46/fireRate(k),o=fires[i];
   o.visible=age>0&&age<(hit?17:4.4)&&!submerged(t);
@@ -540,7 +545,14 @@ function updateWorld(t,origin){
   o.material.uniforms.effect.value.set(age,hit,k===4?-1:k===10?-2:hit?0:2.1);
  }
  for(const [i,o] of flotilla.entries()){
-  const p=shipAt(i,t),d=origin.distanceTo(p);
+  // The red flagship travels in formation behind her escort. Show
+  // the convoy from the lee side of the falling yard before cutting in.
+  const p=shipAt(i,t);
+  if(i===10&&t>61&&t<69){
+   p.copy(route(63.6)).add(new T.Vector3(-.5-(t-63)*3.6,0,11));
+   p.y=swellHeight(p.x,p.z,t)-.18;
+  }
+  const d=(!manual&&t>157.26?U.cast.value:origin).distanceTo(p);
   o.visible=d<245&&!submerged(t);place(o,p);
   const {yaw,heel,age,damage}=helm(i,t);
   const uniforms=o.material.uniforms;
@@ -553,7 +565,7 @@ function updateWorld(t,origin){
   uniforms.vessel.value=i;
   // The flagship's bow lookout jumps first. The port and aft hands
   // are pitched out in different directions by the magazine blast.
-  const jumps=i===10?[.34,1.23,1.38]:[0,0,0];
+  const jumps=i===10?[.34,1.23,1.38]:i===0?[.21,0,0]:[0,0,0];
   uniforms.eject.value.fromArray(jumps);
   for(let j=0;j<3;j++){
    const rescue=rescues[i][j],jump=i===10||((i===0||i===2)&&j===0);
@@ -565,15 +577,15 @@ function updateWorld(t,origin){
    const start=localDeck(i,when,[-2.1,.42,2.05][j]*scale,1.71*scale,(j===1?-.68:.78)*scale);
    uniforms.launch.value[j].set(start.x,start.y,start.z,d);
    const landing=uniforms.landing.value[j].copy(start);
-   landing.x+=([-1.28,1.2,2.11][j]-fleet[i][2])*d;
-   landing.z+=(j===1?-1:1)*(i===10?8.14:i===2?5.4:4.86);
+   landing.x+=([i===0?-3.49:-2.22,1.2,2.11][j]-fleet[i][2])*d;
+   landing.z+=(j===1?-1:1)*(i===10?(j===0?5.15:7.23):i===2?5.4:4.86);
    landing.y=swellHeight(landing.x,landing.z,t)*.83-.76;
    if(rescue.visible){
     place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
     rescue.material.uniforms.age.value=h-d+.16;
    }
   }
-  const past=x=>shipAt(i,t-x/fleet[i][2]).z-p.z;
+  const past=x=>i===10&&t<69?0:shipAt(i,t-x/fleet[i][2]).z-p.z;
   U.wakeLine.value[i].set(past(6),past(14),past(28),100);
   const way=clamp(physical.v/fleet[i][2])**2;
   U.boats.value[i].set(p.x,p.z,way,i===10?1.-smooth(2.,9.,age):.44+.56*way);
@@ -581,7 +593,7 @@ function updateWorld(t,origin){
  const sites=[[1,-51],[16,59],[22,-64],[42,63],[55,-50],[69,64],[79,-53],[104,64],[115,-56],[125,52],[139,-58],[150,64]];
  const nearest=sites.map(([at,z],i)=>{
   const p=route(at);p.y=0;p.z=z;
-  return {p,i,d:origin.distanceTo(p)};
+  return {p,i,d:(!manual&&t>157.26?U.cast.value:origin).distanceTo(p)};
  }).sort((a,b)=>a.d-b.d);
  for(const o of rocks)o.visible=false;
  for(const {p,d,i} of nearest.slice(0,6)){
@@ -652,7 +664,7 @@ function quarry(o){
   if(abs(dt)>3.26||(clock>=35.04&&clock<60.)){gl_Position=vec4(2.,2.,2.,1.);return;}
   float caught=hunt.w;
   float miss=(1.-caught)*smoothstep(-.49,.15,dt);
-  float swallow=smoothstep(.94,1.49,dt)*caught;
+  float swallow=(.24*smoothstep(.88,1.07,dt)+.76*smoothstep(1.13,1.31,dt))*caught;
   vec3 N=vec3(0.);
   vec3 mouth=fly(vec3(134.,423.,0.),N,1.)*.01;
   vec3 p=position;
@@ -679,14 +691,14 @@ function quarry(o){
    lead.y+=1.62*flee;
   }
   vec3 rigPos=mouth+lead+p;
-  if(abs(clock-79.58)<3.26){
-   float elapsed=clock-79.08;
+  if(abs(clock-78.42)<3.26){
+   float elapsed=clock-78.16;
    // A single ballistic leap. Keep the prey independent of the muzzle
    // even if the dragon changes speed or checks its head.
-   vec3 body=1.66*position;
+   vec3 body=1.48*position;
    body.z+=.21*wag*smoothstep(-.05,.63,position.x);
-   body.xy=rot(atan(9.81*elapsed,5.83))*body.xy;
-   vec3 worldFish=goldArc+body+vec3(-5.83*elapsed,-4.905*elapsed*elapsed,-3.2*elapsed);
+   body.xy=rot(atan(9.81*elapsed,8.17))*body.xy;
+   vec3 worldFish=goldArc+body+vec3(-8.17*elapsed,-4.905*elapsed*elapsed,1.31*elapsed);
    rigPos=toRig(worldFish)*.01;
   }
   if(caught>.5){
@@ -783,8 +795,8 @@ function manOverboard(){
  varying float alpha;
  void main(){
   float u=age-position.z*.37+.123;
-  float h=u*(2.65+position.x*5.59-6.94*u);
-  float a=position.y*6.283185,r=.11+u*(1.4+2.3*position.z)+.39*position.x*position.z;
+  float h=u*(2.41+position.x*4.38-7.46*u);
+  float a=position.y*6.283185,r=.14+u*(.88+3.08*fract(position.x*77.14))+.42*position.x*position.z;
   vec3 p=anchor+vec3(r*cos(a)+u*.36,h,r*sin(a));
   alpha=smoothstep(0.,.08,u)*(1.-smoothstep(.33,1.08,u))*.36;
   gl_Position=projectionMatrix*viewMatrix*vec4(toRig(p),1.);

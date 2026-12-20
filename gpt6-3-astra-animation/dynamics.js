@@ -21,6 +21,40 @@ function spring(q,key,target,f,damping=.85){
 function closeTo(list,t){
  return list.reduce((a,b)=>abs(a-t)<abs(b-t)?a:b);
 }
+// Alternating foot plants use one stride clock in the forces, rig and spray.
+// angle 0 = forward extension, pi/2 = deepest point, pi = kick spent.
+function surfaceStride(u,height){
+ return envelope(-.4,3.9,u,.41)*smooth(4.74,2.39,height);
+}
+function runStride(u,v){
+ return u*(7.35+.11*min(14,v))+.12;
+}
+function feathering(q){return smooth(-.2,2.57,q.angleRate)}
+function launchRun(q,u,submerged,water,press,spread,short){
+ const power=max(0,-q.angleRate),up=max(0,q.angleRate);
+ const speed=q.v;
+ const support=smooth(3.38,1.82,q.y)*smooth(-.83,.42,q.y);
+ const strike=abs(sin(runStride(u,speed)));
+ const contact=support*smooth(.13,.97,strike);
+ // Water pushes back on each foot; it can't kick when the toes are clear.
+ // At planing speed the wet cross section of the breast falls sharply.
+ const hull=1.-smooth(.45,1.98,q.y);
+ const drag=.034+.118*submerged*hull+.029*support;
+ const shove=(3.8+press*11+2.14*power)*spread;
+ const plow=water*(1-feathering(q))*min(.026*speed*speed,10.);
+ const ax=shove+contact*11.2-drag*speed*speed-plow;
+ // The first drives are shallow thrust strokes. Only a fully extended wing
+ // with enough relative airspeed can carry the entire weight.
+ const plane=clamp(speed/11.6);
+ const release=smooth(11.5,15.4,speed);
+ const waterLift=9.6*submerged+5.42*contact+press*10.1+2.47*support*plane;
+ const air=plane*plane*(2.11+5.2*release)*spread;
+ const strokeLift=(.64+4.56*release)*power*spread;
+ const effort=clamp(1.-.095*max(0,q.y-(short?3.6:6))-.067*max(0,q.vy-4),.16,1.);
+ const lift=waterLift+(air+strokeLift)*effort;
+ const ay=lift-gravity-(.32+.83*support)*q.vy-1.56*up*support;
+ return {ax,ay,lift};
+}
 function simulateFlight(){
  trajectory=[];
  const q={x:0,y:7,z:0,v:9,vy:0,vz:0,tilt:0,tiltRate:0,bank:0,bankRate:0,
@@ -34,7 +68,7 @@ function simulateFlight(){
   const [goal,across]=track(course,t+.49);
   const evade=envelope(145.03,147.05,t,.45);
   const phase=stroke(t)[1];
-  const surge=end===launches[0]&&u>-.94&&u<3.7;
+  const short=end===launches[1];
   const drive=max(0,sin(phase-.14));
   const scull=3.85*(t-a-1.08);
   const paddle=kicking?max(0,sin(scull-.4))**2:0;
@@ -47,17 +81,18 @@ function simulateFlight(){
   const height=q.y-surface;
   const unfolding=smooth(-.93,.05,u);
   const spread=1-max(plunge,(inSea?1:0)*(1-unfolding));
-  const takingOff=u>-.86&&u<3.61;
+  const takingOff=u>-.68&&u<(short?3.8:4.69);
   const glide=max(...glides.map(([l,r])=>envelope(l,r,t,.91)));
   const pilot=1-glide;
   const feather=1-.53*max(0,-sin(phase));
   const target=mix(.052,.05+.96*cos(phase-.27),pilot);
+  const reach=takingOff?mix(.32,.0,smooth(7.,13.,q.v)):0;
   // Rotational inertia: the down-going membrane experiences a much
   // greater torque in water. Upstroke feathers, unloading the joints.
   const bladeY=height+4.5*sin(q.angle)-.62;
   const water=spread*smooth(.83,-.45,bladeY);
-  const torque=(target-q.angle)*155-q.angleRate*15;
-  const resistance=water*q.angleRate*(q.angleRate<0?20:4.4);
+  const torque=(target+reach-q.angle)*155-q.angleRate*15;
+  const resistance=water*q.angleRate*(q.angleRate<0?29:4.4);
   q.angleRate+=dt*(torque-resistance);
   q.angle+=dt*q.angleRate;
   const press=water*clamp(-torque/76);
@@ -90,22 +125,8 @@ function simulateFlight(){
    if(u> -1.97)ay+=clamp(8.2-q.vy,0,9);
   }
   if(takingOff){
-   // A loaded stroke accelerates the mass; between strokes only
-   // residual lift and buoyancy oppose gravity. No height keys here.
-   const power=max(0,-q.angleRate);
-   const effort=clamp(1.-.077*max(0,q.y-5)-.063*max(0,q.vy-5),.18,1.);
-   // In deep water the spars brace against the water for one full
-   // power stroke. The release is limited by the velocity of the blades.
-   const purchase=surge?max(0,1-q.vy/14):0;
-   const launchForce=(72*press+2.1*power*water)*purchase;
-   lift=(.051*q.v*q.v+(u<1.17?3.55:6.03)*power*spread+19*press)*effort+launchForce;
-   ay=lift-gravity+submerged*8.4-.43*q.vy-2.25*max(0,q.angleRate)*clamp(1-q.y/5)*unfolding;
-   if(u<.18)ay+=submerged*3.48-.69*q.vy;
-   // Wet membrane resists the return stroke. Carrying that water gives
-   // the chest a brief negative acceleration before the next catch.
-   if(u>.62&&u<1.65)ay-=max(0,q.angleRate)*(surge?3.58:1.52);
-   ax=1.4+1.92*power+press*4.3-drag*q.v*q.v;
-   if(surge)ax+=.51*launchForce-4.8*water-.51*submerged*q.v*q.v;
+   const run=launchRun(q,u,submerged,water,press,spread,short);
+   lift=run.lift;ay=run.ay;ax=run.ax;
   }
   ay-=submerged*.182*abs(q.vy)*q.vy;
   if(kicking)ax-=.9;
@@ -115,7 +136,15 @@ function simulateFlight(){
    loop=true;
    q.v=max(q.v,17.8);
   }
-  if(!loop&&t>40.8&&t<loopStart)ax+=6.35;
+  if(!loop&&t>40.8&&t<loopStart)ax+=5.63;
+  // A submerged tail is a brake. Estimate its swept area from the
+  // downward reach and the local swell, and remove kinetic energy from
+  // both phases of the manoeuvre, not just the straight exit.
+  const hauling=loop||exited&&t<49.54;
+  const reachDown=4.6+1.1*q.flex+1.42*sin(q.tilt);
+  const tailWet=hauling&&arc>4.7?smooth(-.2,2.32,reachDown+swellHeight(q.x+4,q.z,t)-q.y):0;
+  const tailDrag=tailWet*.046*q.v*q.v;
+  ax-=tailDrag;
   let load=lift/gravity;
   if(loop){
    const upper=sin(.5*arc)**2;
@@ -123,7 +152,7 @@ function simulateFlight(){
    const speed=max(6.8,q.v);
    const normal=speed*speed/radius+gravity*cos(arc);
    const motor=arc<PI?3.04+3.61*drive:.22;
-   q.v+=dt*(motor-gravity*sin(arc)-.011*speed*speed);
+   q.v+=dt*(motor-gravity*sin(arc)-.011*speed*speed-tailDrag);
    const cap=arc>PI?mix(7.,42.5,smooth(4.08,5.34,arc)):44;
    const applied=clamp(normal,-3.,cap);
    arc+=dt*(applied-gravity*cos(arc))/speed;
@@ -141,8 +170,8 @@ function simulateFlight(){
    let pitch=Math.atan2(q.vy,q.v)-.13;
    if(plunge>0&&t<a)pitch=mix(pitch,-.96,plunge*.87);
    if(inSea)pitch=clamp(pitch,-.89,.8);
-   if(t-a>0&&t-a<1.58)pitch=mix(-.92,pitch,smooth(.72,1.57,t-a));
-   if(takingOff)pitch=mix(pitch,.44,.64);
+   if(t>a&&t-a<1.92)pitch=mix(-.87,pitch,smooth(.56,1.92,t-a));
+   if(takingOff)pitch=mix(.25,clamp(Math.atan2(q.vy,q.v),-.11,.36),smooth(-.22,1.,u));
    spring(q,'tilt',pitch,7.4);
   }
   q.vz+=az*dt;q.z+=q.vz*dt;
@@ -153,7 +182,7 @@ function simulateFlight(){
   q.load=load;
   q.wet=water;
   q.head=Math.atan2(q.vz,max(3,q.v));
-  trajectory.push({...q,tilt:q.tilt+(exited?TAU:0),arc,glide,paddle,scull,submerged,press});
+  trajectory.push({...q,tailWet,tailDrag,tilt:q.tilt+(exited?TAU:0),arc,glide,paddle,scull,submerged,press});
  }
 }
 const glides=[[1.08,2.28],[8.61,11],[15,19.36],[21.97,23.78],[41,42.16],[46.18,48.12],
@@ -167,10 +196,10 @@ const guns=[
  // The cutter shoots across the water. In the reverse shot the dragon
  // fires back, giving the chase a cause rather than another flyby.
  {boat:2,fire:38.58,flight:1.18,miss:2.8,kick:1},
- {boat:4,fire:62.36,flight:1.05,miss:-1.91,kick:1},
- {fire:144.51,flight:1.49,miss:8.7,kick:1},
- {fire:144.83,flight:1.54,miss:-10.8,kick:-1},
- {fire:145.4,flight:1.44,miss:9.8,kick:1},
+ {boat:4,fire:62.01,flight:1.02,miss:3.42,kick:1},
+ {fire:144.51,flight:1.49,miss:7.64,kick:1},
+ {fire:144.83,flight:1.54,miss:-7.87,kick:-1},
+ {fire:145.4,flight:1.44,miss:8.74,kick:1},
  {fire:146.47,flight:1.64,miss:-4.9,kick:-1},
  {fire:146.79,flight:1.45,miss:3.4,kick:1}
 ];
@@ -191,7 +220,7 @@ function hullRun(i){
   f.damage=pass?.[2]?max(0,age):0;
   if(i===4&&age>.71&&!broken){broken=true;f.spin=.71;}
   for(const salvo of guns){
-   if(i!==(salvo.boat??10))continue;
+   if(salvo.boat===4||i!==(salvo.boat??10))continue;
    if(t>=salvo.fire&&t-dt<salvo.fire){
     f.v-=.32;f.heelRate+=salvo.kick*.42;f.pitchRate-=.15;
    }
@@ -215,7 +244,7 @@ function hullRun(i){
    const force=max(0,gravity*immersion-2.88*rate*min(1,immersion))*.25;
    buoy+=force;right-=dz*force;trim+=dx*force;
   }
-  const hazard=smooth(-.52,.4,age)*exp(-max(0,age-.4)*.64);
+  const hazard=smooth(-.52,.4,age)*exp(-max(0,age-.4)*.64)*(i===1?1.28:i===0?.73:1);
   const side=Math.sign(beam);
   const loss=broken?smooth(.26,1.41,f.spar):ruptured?1:smooth(0,6,f.damage)*.73;
   const thrust=.177*speed*speed*(1.-loss);
@@ -246,6 +275,13 @@ function hullRun(i){
   f.pitchRate+=dt*(trim*.127-1.13*f.pitchRate-2.8*f.pitch-3.17*vanishing)/mass;
   f.vy+=dt*((buoy+.13*(h-f.y))/mass-gravity-.49*f.vy);
   f.y+=dt*f.vy;f.pitch+=dt*f.pitchRate;f.heel+=dt*f.heelRate;
+  // A short fishing hull follows the local trough; cap overshoot by
+  // its remaining draft. Unlike the flagship it has no explosive recoil.
+  if(i===0){
+   const maxHeight=.38*h+.62*swellHeight(f.x-2.72,f.z+.9,t)-.47-.55*max(0,-f.heel);
+   if(f.y>maxHeight)f.y=mix(f.y,maxHeight,.58);
+   f.y-=dt*.27;
+  }
   f.heel=clamp(f.heel,-1.67,1.67);
   f.pitch=clamp(f.pitch,-.76,.76);
   out.push({...ship});

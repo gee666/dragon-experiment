@@ -23,10 +23,12 @@ const deckCrew=`
    float shield=crouch;
    float volley=0.;
    if(vessel==4.){
-    float slap=age-1.95-.071*role;
+    float slap=age-1.83-.22*role;
     crouch=max(.38*crouch,smoothstep(-.24,.07,slap)*(1.-smoothstep(1.,2.14,slap)));
     shield=crouch;
     recoil=smoothstep(-.18,.18,slap)*(1.-smoothstep(.18,.68,slap));
+    if(actor==1){recoil=0.;crouch=.38*panic;shield=.33*panic;}
+    if(actor==2){crouch=max(crouch,smoothstep(.07,.4,slap));shield=.54*crouch;}
    }
    if(vessel==10.){
     volley=smoothstep(144.23,144.62,clock)*(1.-smoothstep(145.,145.37,clock));
@@ -48,9 +50,9 @@ const deckCrew=`
    float lean=.14*sin(clock*1.52+role)+.51*crouch-.44*recoil;
    float yaw=actor==0?-.37:actor==1?.61:-.19;
    yaw+=look*(actor==0?.86:-.58);
-   if(lookout){yaw=-1.06+.37*shield;lean-=.89*recoil+.48*shield;}
-   if(dive){yaw=mix(yaw,3.14,smoothstep(-.8,-.22,hit));lean+=.71*crouch;}
-   if(vessel==4.)lean+=.91*recoil;
+   if(lookout){yaw=-1.22+.25*shield;lean=.11+.57*crouch-.17*recoil;}
+   if(dive){yaw=mix(yaw,2.32,smoothstep(-.77,-.22,hit));lean+=.3*crouch+.39*jump;}
+   if(vessel==4.)lean+=actor==0?.43*recoil:actor==2?.21*recoil:.0;
    bool legs=rig.x==6.||rig.x==8.;
    float kick=inAir*(.48+.48*sin(hit*8.+sg+role));
    if(legs){
@@ -74,8 +76,10 @@ const deckCrew=`
       float grab=smoothstep(-.28,.03,capAge)*(1.-smoothstep(.07,.58,capAge));
       if(sg>0.){lift+=.67*grab;outward+=1.31*grab;bend+=.68*grab;}
      }
-     if(lookout){lift+=(sg>0.?1.71:.97)*shield;outward+=.5*shield;bend+=(sg>0.?.28:.6)*shield;}
-     if(vessel==4.){lift+=recoil*sg;outward+=recoil*.71;}
+     if(lookout){lift+=(sg>0.?1.35:.54)*shield;outward+=.12*shield;bend+=(sg>0.?.31:.38)*shield;}
+     if(vessel==4.){lift+=recoil*sg;outward+=recoil*.71;
+      if(actor==1){lift=.93+sg*.51;bend=.58;outward=sg<0.?1.48:.3;}
+     }
      if(!dive){lift+=inAir*(.94*sin(8.*hit+2.*sg)+.44);outward+=inAir*(1.18+.61*sg);}
      if(rig.x==7.){
       v.yz=spin(-side*bend)*(v.yz-elbow.yz)+elbow.yz;
@@ -95,9 +99,16 @@ const deckCrew=`
    v.xz=spin(yaw)*v.xz;
    v.y-=.707*(1.-cos(.91*crouch));
    v.x-=1.38*scuttle;
-   if(lookout)v.x-=.52*shield;
-   if(vessel==4.)v.z+=.44*recoil;
-   if(lookout)v.x+=.44*recoil;
+   if(lookout){v.x-=.72*shield;v.z-=.47*shield;}
+   if(vessel==4.){
+    v.z+=.27*recoil;
+    if(actor==1)v.x-=panic*.68;
+    if(actor==2){
+     float fall=smoothstep(2.24,2.72,age);
+     v.xy=spin(-fall*.93)*v.xy;
+     v.y-=.21*fall;v.x-=.6*fall;
+    }
+   }
    p=hip+v;
    if(rig.x==5.&&capAge>0.){
     float h=capAge;
@@ -117,13 +128,15 @@ const overboard=`
    vec3 limb=p-hip*(vessel==10.?vec3(1.34,1.16,1.26):vec3(1.));
    float swim=smoothstep(duration+.14,duration+.88,hit);
    float direction=actor==1?-1.:1.;
-   float rotation=jump?1.71*smoothstep(.0,.75,h)+.87*h*h:(-1.61-.52*role)*h;
+   float rotation=jump?1.05*smoothstep(.05,.69,h)+.65*h*h:(-1.61-.52*role)*h;
    limb.yz=spin(direction*rotation*(1.-swim))*limb.yz;
    if(!jump)limb.xy=spin((role-1.43)*h*3.2*(1.-swim))*limb.xy;
    vec3 point=mix(launch[actor].xyz,landing[actor],h);
-   point.y+=4.905*duration*duration*h*(1.-h);
+   point.y+=(jump?7.4:4.905)*duration*duration*h*(1.-h);
+   if(jump)limb.xy=spin(1.04*smoothstep(.0,.62,h)*(1.-swim))*limb.xy;
    point.y+=swim*(.45+.14*sin(4.*clock+role));
    at=point+limb;
+   ${helpingHand}
    gl_Position=projectionMatrix*viewMatrix*vec4(toRig(at),1.);
    return;
   }
