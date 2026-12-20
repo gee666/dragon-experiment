@@ -90,7 +90,13 @@ function strikePoint(cue,s){
  if(i===4)return localDeck(i,s,-.82,3.24,0);
  if(i===10)return localDeck(i,s,1.42,2.18,.09);
  if(hit)return localDeck(i,s,.18,4.84,.44);
- const p=shipAt(i,s);p.z+=10.48-2.24*smooth(12.79,14.1,s);p.x+=3.07-5.89*smooth(12.9,14.5,s);p.y=0;return p;
+ // The swept end nearly catches the stern, then overshoots as
+ // the crew heels away. Keep churning the last patch after shutoff.
+ const p=shipAt(i,s);
+ p.z+=12.37-5.08*envelope(12.84,14.64,s,.83);
+ p.x+=1.57-4.8*smooth(13.2,14.49,s);
+ p.y=0;
+ return p;
 }
 // Azimuth, elevation, camera range, lead in metres, vertical aim relative to the dragon.
 const shots=[
@@ -381,6 +387,10 @@ function coverage(s,p,eye,look){
    const d=21.1+wide*.63+max(0,p.y-8)*.79;
    const z=target.z*.44;
    setup(center.x,center.y+.39,z,-.89*d,.41*d,.55*d);
+   // Keep the fleeing cutter in view under the roll.
+   const swing=smooth(14.71,16.72,s);
+   const roll=new T.Vector3(-1.5,11.2-p.y,0);
+   look.lerp(roll,swing);eye.lerp(roll.add(new T.Vector3(-3.38,2.4,22.7)),swing);
    return;
   }
   setup(center.x,center.y-.42,center.z,2.5,5.7,20+wide);
@@ -393,9 +403,11 @@ function coverage(s,p,eye,look){
   return;
  }
  if(s>=8.54&&s<10.35){
-  const q=shipAt(0,s).sub(p);
-  const bend=smooth(8.73,9.91,s);
-  setup(q.x-1.74-bend*1.52,1.5-.78*bend-p.y,q.z+1.44+bend*1.37,2.06,2.16,7.86);return;
+  const ship=shipAt(0,s).sub(p),fall=smooth(8.72,9.89,s);
+  const k=smooth(8.63,9.64,s);
+  setup(ship.x-2.1-4.16*fall,2.26-2.47*fall-p.y,ship.z+.84+5.86*fall,
+    1.24+1.38*k,1.21+1.59*k,5.66+.63*fall);
+  return;
  }
  if(s>109.65&&s<116.38){
   // Low approach across the bows of the flock.

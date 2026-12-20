@@ -601,8 +601,8 @@ function updateWorld(t,origin){
    const start=localDeck(i,when,[-2.1,.42,2.05][j]*scale,1.71*scale,(j===1?-.68:.78)*scale);
    uniforms.launch.value[j].set(start.x,start.y,start.z,d);
    const landing=uniforms.landing.value[j].copy(start);
-   landing.x+=([i===0?-3.49:-2.22,midships?.41:1.2,2.11][j]-fleet[i][2])*d;
-   landing.z+=(j===1?-1:1)*(i===10?(midships?4.15:j===0?5.15:7.23):i===2?5.4:4.86);
+   landing.x+=([i===0?-4.47:-2.22,midships?.41:1.2,2.11][j]-fleet[i][2])*d;
+   landing.z+=(j===1?-1:1)*(i===10?(midships?4.15:j===0?5.15:7.23):i===2?5.4:5.46);
    landing.y=swellHeight(landing.x,landing.z,max(t,when+d))*.83-.76;
    if(i===10&&j<2&&t>153.11){
     // Keep the swimmer on the local swell all the way to the hatch.
@@ -613,7 +613,7 @@ function updateWorld(t,origin){
    }
    if(rescue.visible){
     place(rescue,landing.clone().add(new T.Vector3(0,.81,0)));
-    rescue.material.uniforms.age.value=h-d+(i===0?.012:.16);
+    rescue.material.uniforms.age.value=h-d+(i===0?.09:.16);
    }
   }
   const past=x=>i===10&&t<69?0:shipAt(i,t-x/fleet[i][2]).z-p.z;
@@ -811,13 +811,17 @@ function aftermath(){
     alpha*=1.-smoothstep(4.7,6.9,now);
    }
   }else{
-   vec3 trail=vec3(t*effect.z*1.45,0.,0.);
-   float h=t*(4.+seed*4.)-4.8*t*t;
-   p+=trail+vec3(r.x*(1.+1.41*t),h*(.54+.32*t),r.y*(1.+t));
-   size*=1.08+1.4*t;
-   c=mix(vec3(.97,.88,.67),vec3(.57,.78,.85),seed);
-   alpha*=.064*(1.-smoothstep(1.9,2.87,now));
-   if(seed<.32){size=.047+seed*.15;p.y-=3.*t*t;alpha*=3.5;}
+   // The core flashes white and shears downwind.
+   float spent=max(.0,now-1.66);
+   float alive=t*life+spent;
+   float drift=alive*(2.2+seed*5.44);
+   vec2 wind=vec2(drift+sin(4.*start)*.22,drift*.39);
+   p.xz+=wind+r*(.6+alive*4.7);
+   p.y+=alive*(2.1+6.47*seed)-alive*alive*.88+.26*sin(14.*start);
+   size*=1.08+1.92*alive;
+   c=mix(vec3(1.,.91,.77),vec3(.6,.78,.85),seed);
+   alpha*=.058*(1.-smoothstep(.48,1.39,alive))*(1.-smoothstep(1.54,1.71,start));
+   if(seed<.34){size=.056+seed*.17;p.y-=3.3*alive*alive;alpha*=3.;}
   }
   alpha*=step(0.,start);
   pigment=vec4(c,alpha);

@@ -278,6 +278,11 @@ function hullRun(i){
    buoy+=force;right-=dz*force;trim+=dx*force;
   }
   const hazard=smooth(-.52,.4,age)*exp(-max(0,age-.4)*.64)*(i===1?1.28:i===0?.73:1);
+  if(i===1){
+   const slam=envelope(13.66,14.18,t,.19);
+   f.heelRate+=dt*(2.83*slam-2.47*envelope(14.15,14.83,t,.29));
+   f.vz-=dt*3.8*slam;
+  }
   const side=Math.sign(beam);
   const loss=broken?smooth(.26,1.41,f.spar):ruptured?1:smooth(0,6,f.damage)*.73;
   const thrust=.177*speed*speed*(1.-loss);

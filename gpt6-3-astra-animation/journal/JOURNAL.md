@@ -197,3 +197,10 @@ I tackled the lost upward speed at the surface. Astra clears the water, falls ba
 Blind 6/10. Randomized pair: 11 (A) 7.1, 12 (B) 7.3. Keep 12.
 
 The repeated underwater miss lost the fish and stopped the chase. I replaced it with a foreground pass, a searching turn and a continuous pursuit into the bite. I also separated the airborne fish from the teeth and lengthened the soaked wing recovery. The comparison favored the hunt and edit but missed some comic frustration. The blind reviewer still saw too little resistance at water contacts, an abrupt cut to the search and a weak mast break. Checked the pass, bite and upstroke at 24 fps.
+
+
+## Round 13 (autonomous): Follow the fall and let the missed blast tear a wake
+
+Blind 7/10. Randomized pair: 13 (A) 7.2, 12 (B) 7.0. Keep 13.
+
+I chose two small encounters where cause and effect were hard to see. The camera follows the sailor out over the rail to his splash. The flame now dies from mouth to tip, throws steam downwind and leaves the sea churning. The camera stays with the boat as Astra passes. The comparison favored acting, camera and fire, but missed the wider crew reactions. The blind reviewer found the jump rehearsed. Both flagged unearned flight recovery and weak load transfer on the raft. Checked the fall, splash and trailing flame frame by frame.

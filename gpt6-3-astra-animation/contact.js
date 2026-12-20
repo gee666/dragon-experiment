@@ -159,6 +159,27 @@ function recordContacts(){
     }
    }
   }
+  // The sailor falls short of the crest feet first. Carry his
+  // horizontal speed into the splash instead of spawning it later.
+  if(t>=8.68&&t<=9.93){
+   const age=t-8.68,k=clamp(age/1.19);
+   const point=localDeck(0,8.68,-2.1,1.71,.78);
+   point.x-=(4.47+fleet[0][2])*1.19*k;
+   point.z+=5.46*k;
+   const h=swellHeight(point.x,point.z,t);
+   point.y=mix(point.y,h*.83-.76,k)+4.905*1.19*1.19*k*(1-k);
+   sample(t,91,point,.32,.91,1.3);
+   point.y-=.5;
+   sample(t,92,point,.17,.48);
+  }
+  // Break up the surface along the moving burn. Only the
+  // unarmoured boat gets a water strike.
+  if(t>13.03&&t<14.86){
+   const hit=strikePoint(attacks[0],t);
+   const strength=envelope(13.03,14.86,t,.27);
+   impacts.push({t,x:hit.x,y:swellHeight(hit.x,hit.z,t),z:hit.z,
+    energy:5.65*strength,swell:2.2*strength,r:1.03,vx:-5.8,vy:-7,vz:1.3});
+  }
   if(t>152.8&&t<160.65){
    // Slap at the leading corners, followed by the opposite edge as
    // the hatch rights itself. Keep the contacts as the men climb.

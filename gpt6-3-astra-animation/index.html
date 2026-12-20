@@ -152,7 +152,7 @@ vec3 skyAt(vec3 d,float roughness){
 }
 
 // Inhale, hold the jaw open for the entire discharge, then close it.
-// Extinguish the whole jet together, never a detached travelling end.
+// Emission at the mouth. The jet samples a delayed cutoff downstream.
 float gape(){return max(.84*snap,smoothstep(-.31,.11,breath)*(1.-smoothstep(2.53,2.96,breath)));}
 float burning(){return smoothstep(.04,.23,breath)*(1.-smoothstep(2.2,2.55,breath));}
 `;
@@ -288,7 +288,7 @@ float mainFork(float y){return .146-.31*y+walk(y,3.+floor(clock/14.));}
 vec3 lightning(vec3 d){
  float y=d.y;
  if(bolt<.012)return vec3(0.);
- float x=atan(d.x,-d.z)+.23*sin(floor(clock/14.)*47.);
+ float x=atan(d.x,-d.z)+.23*sin(floor(clock/14.)*47.)+.32;
  if(x<-.24||x>.45||y>.42)return vec3(0.);
  float dx=abs(x-mainFork(y));
  float pixel=1./(frame.y*1.37*lens.x);
@@ -2179,14 +2179,17 @@ void main(){
  float distanceAlongRay=begin+dt*(.41+.18*hash(gl_FragCoord.xy));
  float first=end,trans=1.;
  vec3 sum=vec3(0.);
- float discharge=burning(),after=max(0.,breath-2.18);
+ float after=max(0.,breath-2.18);
  for(int i=0;i<154;i++){
   vec3 p=cam+dir*distanceAlongRay;
   float t=p.x;
   vec2 lateral=p.yz-jetPath(t);
   float r=length(lateral);
   float width=(.021+.123*t+.013*smoothstep(.085,.46,t))*clamp(950./reach,.58,1.28);
-  float front=smoothstep(.0,.112,breath-t*.49);
+  // The last fuel leaves the jaw before the tip burns out.
+  float localAge=breath-.49*t;
+  float front=smoothstep(.0,.112,localAge);
+  float discharge=smoothstep(.04,.23,breath)*(1.-smoothstep(2.16,2.5,localAge));
   float gas=0.,soot=0.;
   vec3 source=vec3(0.);
   if(discharge>0.&&t<1.&&r<width*1.83&&front>0.){
@@ -2297,7 +2300,7 @@ void main(){
  float flicker=.45+.55*pow(.5+.5*sin(20.*clock+position.x*436.),3.);
  float size=(1.5+3.4*position.z)*flicker;
  gl_PointSize=clamp(size*projectionMatrix[1][1]*frame.y*.5/gl_Position.w,1.,14.);
- float life=burning()*smoothstep(.03,.18,breath-t*.49)*sin(t*3.14159);
+ float life=(1.-smoothstep(2.16,2.5,breath-t*.49))*smoothstep(.03,.18,breath-t*.49)*sin(t*3.14159);
  flame=vec4(1.,.32+.52*flicker,.086,life*flicker);
 }`,`
 varying vec4 flame;

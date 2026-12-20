@@ -52,8 +52,8 @@ const deckCrew=`
    yaw+=look*(actor==0?.86:-.58);
    if(lookout){yaw=-1.22+.25*shield;lean=.11+.57*crouch-.17*recoil;}
    if(dive){
-    yaw=mix(yaw,-2.35,smoothstep(-.83,-.23,hit));
-    lean=.86*crouch+.45*jump;
+    yaw=mix(yaw,-2.35,smoothstep(-.83,-.23,hit))+2.53*smoothstep(.03,.68,hit);
+    lean=.91*crouch+.46*jump-.95*inAir;
    }
    if(vessel==4.)lean+=actor==0?.43*recoil:actor==2?.21*recoil:.0;
    bool legs=rig.x==6.||rig.x==8.;
@@ -62,7 +62,7 @@ const deckCrew=`
     vec3 joint=vec3(.108*sg,.03,0.);
     vec3 knee=vec3(.13*sg,-.33,0.);
     vec3 offset=vec3(-.045*sg,0.,0.);
-    float bend=.91*crouch+.33*max(.0,sg*stride)+kick*(dive?.63:1.14)+inAir*(dive?.09:.21);
+    float bend=.91*crouch+.33*max(.0,sg*stride)+kick*(dive?1.01:1.14)+inAir*(dive?.09:.21);
     if(dive)bend+=.93*smoothstep(-.05,.123,hit)*(1.-smoothstep(.14,.44,hit));
     if(rig.x==8.)v.yz=spin(2.*side*bend)*(v.yz-knee.yz)+knee.yz;
     v.yz=spin(-side*(bend+.23*inAir))*(v.yz-joint.yz)+joint.yz;
@@ -80,6 +80,9 @@ const deckCrew=`
       float reachBack=smoothstep(.03,.27,hit)*(1.-smoothstep(.55,.93,hit));
       lift-=reachBack*(sg>0.?1.91:.09);
       outward=mix(outward,.53+.32*sg,jump)+reachBack*(sg>0.?1.31:.24);
+      float flail=smoothstep(.12,.47,hit);
+      outward=mix(outward,1.45+.76*sin(9.6*hit+sg*2.),flail);
+      lift=mix(lift,.59+.73*cos(8.*hit+sg),flail);
       bend*=1.-.69*jump;
      }
      if(vessel==0.&&actor==2){
@@ -146,15 +149,15 @@ const overboard=`
     limb.xy=spin(planted*rudder.w)*limb.xy;
     limb.xz=spin(-planted*rudder.y)*limb.xz;
    }
-   float rotation=jump?.65*smoothstep(.02,.71,h)+.39*h*h:(-1.61-.52*role)*h;
+   float rotation=jump?.57*sin(5.1*h)-.18*h:(-1.61-.52*role)*h;
    limb.yz=spin(direction*rotation*(1.-swim))*limb.yz;
    if(!jump)limb.xy=spin((role-1.43)*h*3.2*(1.-swim))*limb.xy;
    vec3 point=mix(launch[actor].xyz,landing[actor],h);
    point.y+=4.905*duration*duration*h*(1.-h);
    if(jump){
-    limb.xy=spin(.83*smoothstep(.0,.7,h)*(1.-swim))*limb.xy;
-    limb.xz=spin(-.88*smoothstep(.12,.82,h)*(1.-swim))*limb.xz;
-    point.y+=.26*smoothstep(.93,1.,h);
+    limb.xy=spin(.67*sin(6.7*h)*(1.-swim))*limb.xy;
+    limb.xz=spin(-.63*smoothstep(.12,.82,h)*(1.-swim))*limb.xz;
+    point.y+=.37*smoothstep(.94,1.,h);
    }
    point.y+=swim*(.45+.14*sin(4.*clock+role));
    at=point+limb;
