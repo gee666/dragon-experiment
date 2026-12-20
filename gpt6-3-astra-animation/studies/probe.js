@@ -51,11 +51,34 @@ function makeGauge(swim){
   })).applyMatrix3(U.basis.value).add(U.origin.value));
  };
 }
+// Repeat the solve with the same muscles and initial state, but no
+// aerodynamic force (or no deck contacts). Leave the live cache alone.
+function loadTest(shot){
+ const rescue=shot===studies.rescue;
+ const count=Math.round(shot.length*24)+1,rate=shot.speed??1;
+ const off=rescue?solveTransfer(0):Array.from({length:Math.ceil(shot.length*Hz*rate)+3},()=>({}));
+ if(!rescue){
+  const build=shot===studies.takeoff?studyLaunch:studyDive;
+  build(off,0,shot.length*rate,{air:0,water:1});
+ }
+ const rows=Array.from({length:count},(_,i)=>{
+  const t=i*rate/24;
+  const q=rescue?readState(transferPath,t):readState(trajectory,shot.start+t);
+  const unloaded=readState(off,t);
+  // Swimmer height is relative to the top plank; dragon height is
+  // the mass-weighted displacement datum, not the eye or wing tip.
+  return rescue?[q.py-.16,unloaded.py-.16,q.weight,q.torque]:
+   [q.comY,unloaded.comY,q.load,q.transmitted/gravity];
+ });
+ return {rows,rescue};
+}
 function rescueGauge(){
  const j=U.pairPose.value;
  const joint=(n,d=0)=>new T.Vector3(j[n].x,j[n].y+d*cos(j[n].w),j[n].z+(n?1:-1)*d*sin(j[n].w));
  const head=joint(8,.57);
  head.y+=.14*cos(j[15].x);head.z+=.14*sin(j[15].x);
- return [head,joint(0,.46),joint(0,.29),joint(0),joint(13),new T.Vector3(0,.16,1.21)]
+ const shoulder=joint(0).add(new T.Vector3(0,j[7].z,j[7].w));
+ const waist=joint(0).add(new T.Vector3(0,j[1].w,j[2].w));
+ return [head,shoulder,waist.lerp(shoulder,.26),joint(0),joint(13),new T.Vector3(0,.16,1.21)]
   .map(p=>p.applyMatrix4(U.hatchFrame.value));
 }

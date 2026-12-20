@@ -57,8 +57,10 @@ const t="170",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},n={ROTATE:0,PAN
 <script src="rescue.js"></script>
 <script src="crew.js"></script>
 <script src="studies/stage.js"></script>
+<script src="studies/load.js"></script>
 <script src="studies/takeoff.js"></script>
 <script src="studies/dive.js"></script>
+<script src="studies/transfer.js"></script>
 <script src="studies/rescue.js"></script>
 <script src="studies/film-motion.js"></script>
 <script src="studies/cut.js"></script>
@@ -79,6 +81,7 @@ const backbone=makeBackbone();
 U.joints={value:backbone.joints};
 U.pairPose={value:makePair()};
 U.strokeRig={value:new T.Vector4()};
+U.coupling={value:new T.Vector3()};
 U.pivots={value:backbone.neutral};
 U.bubbleTrack={value:Array.from({length:22},()=>new T.Vector3())};
 U.unproject={value:new T.Matrix4()};
@@ -375,6 +378,7 @@ vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,flo
  float cruise=(1.-action.z)*(.55+.45*action.x);
  float bank=.023*sin(t*1.5)+.016*cos(phase-.6)-.06*rowing.x*sin(rowing.y);
  float roll=.072*sin(t*.87)+.035*sin(phase);
+ ${loadedStudy?'bank=0.;roll=0.;':''}
  // Undo the body transforms to aim the open jaw itself, not a ray
  // pivoting independently behind the teeth. The jaw bisector is ~20°.
  if(head>0.&&aim.w>.5){
@@ -404,7 +408,7 @@ vec3 flyAt(vec3 p,inout vec3 N,float head,float t,float phase,float altitude,flo
  p.yz=rot(roll)*(p.yz-vec2(550.,0.))+vec2(550.,0.);
  N.yz=rot(roll)*N.yz;
  p-=vec3(507.,517.,0.);
- p.xy+=vec2(22.*sin(.79*t),altitude);
+ p.xy+=vec2(${loadedStudy?'0.':'22.*sin(.79*t)'},altitude);
  return vec3(p.x,-p.y,p.z);
 }
 vec3 fly(vec3 p,inout vec3 N,float head){
@@ -856,6 +860,7 @@ U.lightVP={value:keyMatrix};U.depthMap={value:null};U.caster={value:atlas.textur
 const actors=[];
 const anim=flight+`
 uniform float part;
+uniform vec3 coupling;
 uniform vec3 pivots[${jointCount}];
 attribute vec3 dye;
 attribute float metal;
@@ -926,7 +931,7 @@ vec3 flap(vec3 p,float side){
  p.x+=28.+elbow*(21.*fold-6.*drive)-reach*(11.+28.*drive-41.*fold);
  p.x-=aft*(59.*fold+27.*sin(phase-1.07));
  p.y=502.+axis.x+pelvis*77.-17.*elbow-(99.+95.*effort.y)*inertia.y*reach;
- p.y-=trunk.y*(.55+.45*wrist);
+ ${loadedStudy?'p.y-=trunk.y; p.x+=coupling.x;':'p.y-=trunk.y*(.55+.45*wrist);'}
  float dist=54.+axis.y-27.*pelvis;
  dist+=121.*smoothstep(550.,766.,p.x)*(1.-smoothstep(0.,184.,s));
  // Sweep the spars aft in a dive. On the swim stroke the wrists scull.
@@ -1023,7 +1028,7 @@ void main(){
   float drag=max(rowing.z*smoothstep(.28,1.17,impact.z),runStep.y*.71);
   float stow=.89+.09*effort.w-.48*drag-.24*rowing.w*sign(limb);
   stow=mix(stow,.04-.92*cos(stride-.27),kick);
-  ${studyName==='takeoff'||studyName==='dive'?`
+  ${loadedStudy?`
   stow=mix(stow,-.39+.62*sin(stride),kick*strokeRig.x);
   stow-=swimBend.w*(hind?1.21:.45);`:''}
   stow-=.24*strain.y*float(hind);
@@ -1080,8 +1085,14 @@ void main(){
   }
   p.yz+=vec2(p.y-537.,p.z)*inhale;
   float lift=chest*smoothstep(39.,116.,abs(p.z))*(1.-leg);
+  // Carry the wing socket and the dorsal shoulder together. The
+  // ventral breast follows the keel, not the elevated attachments.
+  ${loadedStudy?`
+  float socketLift=chest*(1.-leg)*(1.-smoothstep(508.,636.,position.y));
+  p.y-=socketLift*trunk.y+4.*lift;
+  p.x+=socketLift*coupling.x;`:`
   p.y-=lift*(trunk.y*.61+4.);
-  p.x-=lift*8.*sin(beat);
+  p.x-=lift*8.*sin(beat);`}
   float lengthAlong=metal==19.?vane.z:vane.x;
   float tail=part==0.?(1.-leg)*smoothstep(478.,1027.,lengthAlong):0.;
   float arc=(lengthAlong-510.)*.0054;
@@ -1142,6 +1153,7 @@ void main(){
  float lash=part==0.?smoothstep(490.,1240.,axis)*(1.-leg):0.;
  float keel=mix(trunk.x,trunk.x*.57,lash);
  p.y-=pelvis*keel;
+ ${loadedStudy?'p.x+=pelvis*coupling.y*(1.-.43*lash);':''}
  if(part==0.){
   float back=smoothstep(244.,368.,axis)*(1.-smoothstep(368.,497.,axis));
   float bridge=(1.-leg)*back;

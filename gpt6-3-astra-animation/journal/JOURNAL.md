@@ -316,3 +316,22 @@ The model's own next proposal, approved unchanged: wing-root resistance drives t
 Phase D. I built the solvers separately from the accepted film drivers. In studies/load.js the moving wing mass shares a centre of mass with the sockets. Wing pressure acts there, then paired spring forces pull the sternum and pelvis. The input tracks control muscle aim, span and pitch of the blade, not body height or speed. Four substeps per 96 Hz tick. With air and water off, both studies conserve horizontal momentum and fall at 9.81 m/s² (maximum velocity error below 1e-12 m/s). This is a planar model: pitch and roll follow the load, and immersion uses proxy points rather than a fluid solve on the mesh.
 
 In studies/transfer.js two helper masses pull against the swimmer's shoulders, waist, pelvis and trailing thigh. A shared grip, fixed hand, forearm and knee supports, and a rounded deck edge with friction constrain the two bodies. The contact corrections drive the hatch's heave and pitch. Releasing the deck constraints leaves zero weight and moment on the raft. Limbs still use inverse kinematics; the solver limits extreme reaction spikes at the buoyancy input. These checks test force transmission, not whether it reads on screen.
+
+
+## Animation study: Test the connected launch, flare and recovery on the silhouette rigs
+
+Four fresh single-question reviews per transfer. All twelve saw only their assigned recording. I treated 6.5, the previous best on each task, as the score to beat, not as a pass. None reached 8.
+
+### [Water takeoff](../studies/takeoff.html) · 6, 6, 6, 6
+
+The long second lift still looked like a hoist. I shortened the run to 6.5 seconds, introduced successive supporting strokes, and made the foot reaction depend on speed through the surface and pad depth. The last reviewer believed the failed lift but still saw the feet scrambling without carrying the trunk at 2.75–4.65. On the final study the near root turns up near 4.63 s, breast 4.70, hip 4.72. The toe is already rising before the low wing reversal; the albatross leaves them much closer together. [Final clip](video/17-study-takeoff.mp4).
+
+### [Dive recovery](../studies/dive.html) · 6, 6, 6, 6.5
+
+The first versions still let pitch lift the chest ahead of the root. I moved the pivot to the sternum, separated the initial flare from a renewed catch and made the tail drag resist the hips. The final shot reverses the sampled order from Phase C. At 48 samples per second the root bottoms near 2.27, breast 2.33, hip 2.48. The kite only supplies the low-flare comparison. The reviewer still saw an easy pull-out and a held pose on the next downstroke. [Final clip](video/17-study-dive.mp4).
+
+### [Rescue](../studies/rescue.html) · 6, 6, 6.5, 6
+
+The abdomen needed to catch on the edge independently of the shoulders. A second trunk segment and friction helped the [third attempt](video/17-study-rescue-alt.mp4). Giving the trailing thigh mass in the [fourth attempt](video/17-study-rescue.mp4) dropped the score back to 6. I kept that fourth solve on the study page to expose its failure. The rail drill shows the upper body supported before the legs come clear. Here the hips still get near deck height too early and the final haul at 4.83–5.42 looks cheap. The first failure was convincing. The successful effort was not.
+
+All three final recordings matched fresh renders byte for byte. Eight strips in journal/shots sample the reviewed clips at 6 fps. The 17 prefix identifies the experiment, not an accepted film.

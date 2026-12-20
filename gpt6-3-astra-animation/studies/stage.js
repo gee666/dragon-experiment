@@ -3,6 +3,7 @@
 // camera and fragment pass are different. World units here are metres.
 const studyName=new URLSearchParams(location.search).get('study');
 const studies=Object.create(null);
+const loadedStudy=studyName==='takeoff'||studyName==='dive';
 studies.swim={label:'Underwater turn',start:78,length:16,width:19.3,center:[0,0,0],view:[0,80,.1],prepare(){streamTail()}};
 function makeStage(shot){
  const world=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,300);
@@ -12,8 +13,15 @@ function makeStage(shot){
   navigate(s);
   if(shot===studies.takeoff||shot===studies.dive){
    const q=readState(trajectory,s);
+   U.coupling.value.set(q.rootX*100,q.hipX*100,1);
    U.swimBend.value.w=q.diveMix*q.reach;
-   U.runStep.value.set(1.1+q.reach*PI,q.diveMix?0:envelope(3.96,6.33,s-34,.34));
+   U.runStep.value.set(1.1+q.reach*PI,q.run);
+   if(shot===studies.dive){
+    // Pivot about the sternum, not the old whole-animal origin.
+    // Otherwise pitching up alone lifts the chest before the catch.
+    const rib=new T.Vector3(-1.27,-1.49,0);
+    U.origin.value.add(rib).sub(rib.applyMatrix3(U.basis.value));
+   }
   }
  }
  lens.position.copy(target).add(new T.Vector3(...shot.view));
@@ -76,7 +84,8 @@ function makeStage(shot){
   silhouette(flotilla[10],'.065,.095,.136','boat');
  }else for(const a of actors){
   // One lighter ink for the receding wing and feet, no lighting.
-  silhouette(a.obj,a.regular.uniforms.part.value<0?'.195,.255,.305':'.065,.095,.136');
+  const id=a.regular.uniforms.part.value;
+  silhouette(a.obj,id<0?'.195,.255,.305':loadedStudy&&id===1?'.123,.17,.215':'.065,.095,.136');
  }
  const controls=document.querySelector('nav');
  for(const id of ['detail','breath'])document.getElementById(id).hidden=true;
@@ -99,6 +108,7 @@ function makeStage(shot){
  if(location.search.includes('measure=1')){
   paused=true;
   const probe=shot===studies.rescue?rescueGauge:makeGauge(overhead);
+  if(!overhead)window.loadTestData=loadTest(shot);
   window.measurePose=(t,draw)=>{
    if(draw||overhead)renderFrame(t);
    else if(shot===studies.rescue)studyRaft(t);
