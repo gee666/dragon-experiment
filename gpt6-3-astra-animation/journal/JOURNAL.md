@@ -271,3 +271,10 @@ Six freely licensed or public-domain downloads are stored locally. [Sources, ter
 Fresh silhouette scores: 6.5, 6.5, 6, 6.5. Below 8. The albatross's last foothold arrives close to the bottom of the beat; the old study swung a hind foot above the hip instead. Gave the legs an independent running cycle, added a loaded return at the wrist, and held the last stroke down longer. The shoulder sample now drops about a metre from the top of the last recovery to the next catch. The shared leg rig also accepts a separate flare extension for the dive. All four reviewers believed the failed attempt more than the release. The final reviewer still saw a hoist at 5.65–6.50. No numerical gain over the earlier best.
 
 [Study](../studies/takeoff.html) · [Local recording](video/16-study-takeoff.mp4)
+
+
+## Animation study: Spread before the low turn and carry the tail through
+
+Fresh silhouette scores: 6, 6, 6. Below 8. The kite's wing tip crosses the shoulder line on the way down and folds back through it quickly. The legs are still down. I separated the opening from the flare, extended the feet during the turn, let the outer wing yield to pressure and spread the change of heading over more forward travel. The final reviewer singled out the tail following late, but saw little shoulder load at 1.79–2.29. The reference shows a low swoop, not a matched descent. The model's support curve is still an assumption.
+
+[Study](../studies/dive.html) · [Local recording](video/16-study-dive.mp4)
