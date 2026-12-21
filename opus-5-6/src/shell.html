@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Above the cloud sea</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0d1114;color:#f1ece0;font:15px/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+  canvas{display:block;position:fixed;inset:0;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0d1114;transition:opacity 1.4s ease .1s;z-index:9;pointer-events:none}
+  #load i{width:150px;height:1px;background:linear-gradient(90deg,transparent,#e0b06a,transparent);background-size:200% 100%;animation:s 1.6s linear infinite}
+  @keyframes s{from{background-position:200% 0}to{background-position:-200% 0}}
+  #load.gone{opacity:0}
+  nav{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;transition:opacity .4s}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:auto;padding:0 12px}
+  button{font:inherit;color:inherit;cursor:pointer;border:1px solid rgba(255,244,220,.22);background:rgba(16,22,25,.50);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border-radius:4px;padding:10px 17px;transition:background .2s,border-color .2s,color .2s}
+  button:hover{background:rgba(38,50,54,.68);border-color:rgba(255,226,170,.6)}
+  button:focus-visible{outline:2px solid #f0c070;outline-offset:2px}
+  button.on{background:rgba(226,160,74,.88);border-color:#f3cf94;color:#1b1208}
+  .views{background:rgba(16,22,25,.46);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:4px;padding:2px 6px;gap:0;margin:0 12px}
+  .views button{border-color:transparent;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:5px 11px;font-size:14px;color:rgba(247,241,226,.82);text-shadow:0 1px 5px rgba(0,0,0,.75)}
+  .views button:hover{color:#fff}
+  .views button.on{color:#ffd694;background:none;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+  .bare nav{opacity:0}
+  .bare nav .row{pointer-events:none}
+  @media(max-width:640px){button{padding:9px 13px;font-size:14px}.views button{padding:4px 8px;font-size:13px}}
+  @media(prefers-reduced-motion:reduce){#load i{animation:none}}
+</style>
+</head>
+<body>
+<div id="load"><span>Waking the dragon</span><i></i></div>
+<nav aria-label="Dragon controls">
+  <div class="row">
+    <button id="fire" title="F">Breathe fire</button>
+    <button id="flap" title="W">Flap wings</button>
+    <button id="roar" title="R">Roar</button>
+    <button id="rear" title="E">Rear up</button>
+    <button id="wings" title="S">Fold wings</button>
+    <button id="show" title="Space">Show off</button>
+  </div>
+  <div class="row views">
+    <button data-v="hero" class="on" title="1">Whole dragon</button>
+    <button data-v="face" title="2">Face</button>
+    <button data-v="wing" title="3">Wings</button>
+    <button data-v="claws" title="4">Claws</button>
+    <button data-v="abyss" title="5">The drop</button>
+    <button id="orbit">Turn slowly</button>
+    <button id="snd">Sound off</button>
+  </div>
+</nav>
+<script type="module">/*BUNDLE*/</script>
+</body>
+</html>

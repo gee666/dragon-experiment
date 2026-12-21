@@ -2,10 +2,11 @@
 
 [Open the gallery on GitHub Pages](https://gee666.github.io/dragon-experiment/)
 
-Four models were asked to build a dragon in Three.js. Each card in the gallery shows an animated preview rendered from the live scene. The gallery includes both Qwen attempts so you can compare them side by side in separate tabs.
+Five models were asked to build a dragon in Three.js. Each card in the gallery shows an animated preview rendered from the live scene. The gallery includes both Qwen attempts so you can compare them side by side in separate tabs.
 
 | Model | Live scene |
 | --- | --- |
+| Opus 5.6 | [Above the cloud sea](https://gee666.github.io/dragon-experiment/opus-5-6/) |
 | Fable 5.2 | [Dragon on the cliff](https://gee666.github.io/dragon-experiment/fable5-2/) |
 | GPT 6.3 Astra | [Astra · Over the Turquoise Sea](https://gee666.github.io/dragon-experiment/gpt6-3-astra/) |
 | GPT 6.3 Astra | [Astra · Coordinated refinement](https://gee666.github.io/dragon-experiment/gpt6-3-astra-improvements/) ([journal](gpt6-3-astra-improvements/journal/JOURNAL.md)) |
@@ -14,6 +15,10 @@ Four models were asked to build a dragon in Three.js. Each card in the gallery s
 | Qwen4 35B A3B | [After 24 hours of improvements](https://gee666.github.io/dragon-experiment/qwen4-35b-a3b/) |
 | Mistral 5 Nano | [Emberwing · First attempt](https://gee666.github.io/dragon-experiment/mistral-5-nano-first/) |
 | Mistral 5 Nano | [Emberwing · Coordinated refinement](https://gee666.github.io/dragon-experiment/mistral-5-nano/) ([journal](mistral-5-nano/journal/JOURNAL.md)) |
+
+## Opus controls
+
+Drag to orbit, right-drag to pan, scroll to zoom. **F** breathes fire, **W** flaps, **R** roars, **E** rears up, **S** folds or opens the wings, **Space** runs the whole show. Keys **1** to **5** change the camera and **H** hides the buttons.
 
 ## Emberwing controls
 
